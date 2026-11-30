@@ -241,6 +241,9 @@ window.LudiTextes = {
       freeOnlySet: '{g}, certains jours seulement',
       freeOnlyOff: '{g}, tous les jours',
       tryMe: 'Essayer moi-même (temps non compté)',
+      // La fiche d'un jeu qui a une activité pas à pas (Julien, 2026-11-23)
+      activite: 'L’activité hors écran',
+      activiteVoir: 'Voir les étapes',
       remove: 'Retirer',
       newTab: 'S’ouvre dans un nouvel onglet : le temps n’y est pas compté.',
 
@@ -610,6 +613,8 @@ window.LudiTextes = {
       freeOnlySet: '{g}, some days only',
       freeOnlyOff: '{g}, every day',
       tryMe: 'Try it myself (time not counted)',
+      activite: 'The off-screen activity',
+      activiteVoir: 'See the steps',
       remove: 'Remove',
       newTab: 'Opens in a new tab: time isn’t counted there.',
 

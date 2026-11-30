@@ -569,7 +569,7 @@
   // Le ciel et le soleil suivent le temps qui reste.
   function partSoleil() {
     var root = vues.enfant;
-    var nuit = resteDuJour().total <= 0;
+    var nuit = resteDuJour().total <= 0 || !!essaiNuit;
     var part = partDuJour();
     var sky = skyAt(part);
     var p = 1 - part;
@@ -686,7 +686,8 @@
   // La pastille « Encore 25 min » : mise à jour chaque seconde sans tout redessiner.
   var lastPill = '';
   function pillEnfant() {
-    var r = regles(), rt = resteDuJour().total, hors = Temps.horsPlage(r), nuit = rt <= 0;
+    var r = regles(), rt = resteDuJour().total, hors = Temps.horsPlage(r), nuit = rt <= 0 || !!essaiNuit;
+    if (essaiNuit) hors = null;
     // Arrêté pour aujourd'hui par un parent : c'est fini, même avant l'heure d'ouverture.
     if (r.fini === Temps.cleJour()) hors = null;
     var txt = hors === 'avant' ? t('kid.opensAt', { h: heure(r.heures.debut) }) : nuit ? t('kid.gameDone') : rt === Infinity ? t('kid.leftNoLimit') : t('kid.left', { t: minutesLeft(rt) });
@@ -714,13 +715,15 @@
       box.appendChild(el('p', { text: t('kid.waitText') }));
       return;
     }
-    if (Temps.horsPlage(r) === 'avant' && r.fini !== Temps.cleJour()) {
+    if (!essaiNuit && Temps.horsPlage(r) === 'avant' && r.fini !== Temps.cleJour()) {
       box.appendChild(el('h2', { text: t('kid.wakeTitle') }));
       box.appendChild(el('p', { text: t('kid.wakeText', { h: heure(r.heures.debut) }) }));
       return;
     }
     box.appendChild(el('h2', { text: t('kid.sleepTitle') }));
     box.appendChild(el('p', { text: bits.length ? t('kid.sleepText', { n: f.enfant.nom }) : t('kid.sleepTextNone') }));
+    var ga = ideeDeLaNuit(f);
+    if (ga) box.appendChild(carteIdeeNuit(ga));
     if (bits.length) { box.appendChild(el('p', { class: 'dodo-titre', text: t('kid.sleepToday') })); box.appendChild(el('ul', { class: 'dodo-liste' }, bits)); }
   }
 
@@ -1677,6 +1680,9 @@
     var o = { lang: lang, actions: actions };
     // o.avant : posé juste après les boutons, avant les images. Un module du catalogue plus ancien ne le connaît pas : sections.
     if (typeof LudiCatalogue.sujets === 'function') o.avant = [sectionEnfant(f, g)]; else o.sections = [sectionEnfant(f, g)];
+    // « L'activité hors écran » : avant « Ce qu'on y apprend », seulement si le jeu en a une.
+    var sa = sectionActivite(g);
+    if (sa) o.sections = (o.sections || []).concat([sa]);
     // « Votre avis » : juste après l'avis des parents, pour tout parent connecté, sur n'importe quel jeu (Julien, 2026-11-18).
     if (avisPossible()) o.apresAvis = blocAvis(g);
     LudiCatalogue.ouvrir(g, o);
@@ -2284,12 +2290,48 @@
     if (!store.apresVu || typeof store.apresVu !== 'object') store.apresVu = {};
     if (store.apresVu[qui] === k) return null;
     store.apresVu[qui] = k;
+    // Le jeu de l'idée, pour la retrouver la nuit sur l'écran de l'enfant (Julien, 2026-11-23).
+    if (!store.apresJeu || typeof store.apresJeu !== 'object') store.apresJeu = {};
+    store.apresJeu[qui] = { jour: k, jeu: g.id };
     saveStore();
     noterUsage('idee_montree', g, activiteDe(g) ? { activite: true } : null);
     return el('div', { class: 'rideau-apres' }, [
       LudiCatalogue.icone(g, 52),
-      el('p', { text: phrase.replace(/ ([?!:;»])/g, '\u00a0$1') }),
+      el('p', { text: insecables(phrase) }),
       activiteDe(g) ? el('button', { type: 'button', class: 'btn-activite', onclick: function () { ouvrirActivite(g); } }, [icon('book'), t('kid.howTo')]) : null
+    ]);
+  }
+  function insecables(s) { return String(s).replace(/ ([?!:;»])/g, '\u00a0$1'); }
+
+  // La nuit, sur l'écran de l'enfant : l'idée vue ce soir reste là (Julien, 2026-11-23 et 2026-11-30, pour tous les jeux).
+  // Si son jeu a une activité pas à pas, le papier entier l'ouvre d'un toucher ; le jeu est arrêté, le temps ne compte pas.
+  var essaiNuit = null; // serveur de dev seulement : ?nuit=<jeu>
+  function ideeDeLaNuit(f) {
+    if (essaiNuit) return essaiNuit;
+    var v = store.apresJeu && f ? store.apresJeu[f.id] : null;
+    if (!v || v.jour !== Temps.cleJour()) return null;
+    var g = byId[v.jeu];
+    return g && g.after && pick(g.after) ? g : null;
+  }
+  function carteIdeeNuit(g) {
+    var enfants = [LudiCatalogue.icone(g, 52), el('span', { class: 'dodo-activite-idee', text: insecables(pick(g.after)) })];
+    if (!activiteDe(g)) return el('div', { class: 'dodo-activite dodo-idee-seule' }, enfants);
+    var b = el('button', { type: 'button', class: 'dodo-activite', onclick: function () { ouvrirActivite(g, 0, { depuis: 'nuit', bouton: b }); } },
+      enfants.concat([el('span', { class: 'btn-activite' }, [icon('book'), t('kid.howTo')])]));
+    return b;
+  }
+
+  // La fiche du jeu côté parent : « L'activité hors écran », pour la faire avec l'enfant quand il veut (Julien, 2026-11-23) ;
+  // la phrase de l'idée pour tous les jeux qui en ont une, « Voir les étapes » s'il y a une activité pas à pas (Julien, 2026-11-30).
+  function sectionActivite(g) {
+    var phrase = g.after ? pick(g.after) : '';
+    var a = activiteDe(g);
+    if (!phrase && !a) return null;
+    var b = a ? el('button', { type: 'button', class: 'btn-ghost pa-activite-voir', onclick: function () { ouvrirActivite(g, 0, { depuis: 'fiche', bouton: b }); } }, [icon('book'), t('parent.activiteVoir')]) : null;
+    return el('section', { class: 'cat-sec pa-activite' }, [
+      el('h3', { text: t('parent.activite') }),
+      phrase ? el('p', { text: insecables(phrase) }) : null,
+      b
     ]);
   }
 
@@ -2324,11 +2366,24 @@
   try { if (window.speechSynthesis) window.speechSynthesis.getVoices(); } catch (e) { /* rien */ }
   function taire() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) { /* rien */ } }
   var activiteOuverte = null; // la fonction qui la ferme, tant qu'elle est ouverte
-  function ouvrirActivite(g, etape) {
-    var a = activiteDe(g); if (!a) return;
+  var activiteDepuis = null;   // d'où elle a été ouverte : 'fin', 'nuit' ou 'fiche'
+  // o.depuis : 'fin' (par-dessus « C'est fini pour aujourd'hui », par défaut), 'nuit' (l'écran de nuit de l'enfant),
+  // 'fiche' (la fiche du jeu côté parent : l'activité se pose dans sa boîte de dialogue, sinon elle serait inerte dessous).
+  // o.bouton : le bouton qui l'a ouverte, qui reprend la main à la fermeture.
+  function ouvrirActivite(g, etape, o) {
+    var a = activiteDe(g); if (!a || activiteOuverte) return;
+    o = o || {};
+    var depuis = o.depuis || 'fin';
+    var hote = depuis === 'fin' ? rideau
+      : depuis === 'fiche' ? (document.querySelector('dialog.cat-fiche[open]') || document.body)
+      : vues.enfant;
+    var dlgFiche = depuis === 'fiche' && hote.tagName === 'DIALOG' ? hote : null;
+    // Échap ferme l'activité, pas la fiche qui est dessous.
+    function retenirFiche(e) { e.preventDefault(); }
+    if (dlgFiche) dlgFiche.addEventListener('cancel', retenirFiche);
     var n = a.steps.length, i = -1; // -1 : ce qu'il faut
     var plusLoin = 0; // l'étape la plus loin vue (0 : ce qu'il faut), pour les statistiques
-    var boite = el('div', { class: 'p-activite', role: 'dialog', 'aria-modal': 'true', 'aria-label': pick(a.title) });
+    var boite = el('div', { class: 'p-activite' + (depuis === 'fin' ? '' : ' act-fixe'), role: 'dialog', 'aria-modal': 'true', 'aria-label': pick(a.title) });
     // un texte qu'on entend en appuyant dessus
     // sans voix sur l'appareil, pas de haut-parleur : il promettrait ce qui ne vient pas (audit des situations, n° 2)
     function phrase(cls, texte) {
@@ -2338,15 +2393,17 @@
     }
     // parRetour : true (retour du téléphone), 'fini' (« J'ai fini »), rien (croix, Échap)
     function fermer(parRetour) {
-      taire(); document.removeEventListener('keydown', touche); boite.remove(); activiteOuverte = null;
-      noterUsage('activite_fermee', g, { etape: plusLoin, etapes: n, finie: parRetour === 'fini' });
+      taire(); document.removeEventListener('keydown', touche); boite.remove(); activiteOuverte = null; activiteDepuis = null;
+      if (dlgFiche) dlgFiche.removeEventListener('cancel', retenirFiche);
+      noterUsage('activite_fermee', g, { etape: plusLoin, etapes: n, finie: parRetour === 'fini', depuis: depuis });
       if (parRetour === 'fini') parRetour = false;
       // fermée par un bouton : on retire le pas d'historique posé à l'ouverture
       if (!parRetour && history.state && history.state.ludiActivite) { ignorePop++; history.back(); }
-      var b = rideau.querySelector('.btn-activite'); if (b) b.focus();
+      derniereActivite = Date.now(); // côté parent : les 90 s sans toucher repartent de la fermeture
+      var b = o.bouton && o.bouton.isConnected ? o.bouton : rideau.querySelector('.btn-activite'); if (b) b.focus();
     }
     function touche(e) {
-      if (e.key === 'Escape') fermer();
+      if (e.key === 'Escape') { e.preventDefault(); fermer(); }
       else if (e.key === 'ArrowRight' && i < n - 1) { i++; montrer(); }
       else if (e.key === 'ArrowLeft' && i > -1) { i--; montrer(); }
     }
@@ -2389,10 +2446,10 @@
       var surVoix = function () { synth.removeEventListener('voiceschanged', surVoix); if (boite.isConnected && voixLocale()) montrer(); };
       synth.addEventListener('voiceschanged', surVoix);
     }
-    rideau.appendChild(boite);
-    noterUsage('activite_ouverte', g);
+    hote.appendChild(boite);
+    noterUsage('activite_ouverte', g, { depuis: depuis });
     history.pushState({ ludiActivite: 1 }, '');
-    activiteOuverte = fermer;
+    activiteOuverte = fermer; activiteDepuis = depuis;
     if (etape) i = Math.max(-1, Math.min(n - 1, etape - 1));
     montrer();
   }
@@ -2406,7 +2463,7 @@
   setInterval(function () {
     if (playing) boucle();
     else if (vue === 'enfant') renderEnfantSiChange();
-    else if (vue === 'parent' && Date.now() - derniereActivite > CARNET_INACTIF) {
+    else if (vue === 'parent' && activiteDepuis !== 'fiche' && Date.now() - derniereActivite > CARNET_INACTIF) {
       // Côté parent laissé ouvert : on revient côté enfant (le parent a sans doute rendu l'appareil).
       closeGate(); fermerCarnet();
     }
@@ -2582,10 +2639,18 @@
     }
     finEssai();
   });
-  // Pour essayer l'écran de fin et l'activité sans jouer jusqu'au bout : seulement sur le serveur de dev (localhost:7357).
+  // Pour essayer l'écran de fin et l'activité sans jouer jusqu'au bout : seulement sur un serveur local (jamais en ligne).
   function finEssai() {
-    if (!(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.port === '7357')) return;
+    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return; // tout serveur local (une copie de travail peut servir sur un autre port)
     var q = new URLSearchParams(location.search), g = byId[q.get('fin')];
+    // ?nuit=<jeu> : l'écran de nuit de l'enfant, avec l'idée de ce jeu à rouvrir (&etape=N ouvre une étape).
+    var gn = byId[q.get('nuit')];
+    if (gn && gn.after && !playing && !essaiNuit) {
+      essaiNuit = gn; lastEnfantKey = ''; renderEnfantSiChange();
+      var en = parseInt(q.get('etape'), 10);
+      if (en >= 0 && activiteDe(gn)) ouvrirActivite(gn, en, { depuis: 'nuit' });
+      return;
+    }
     if (!g || playing) return;
     var f = fam(), phrase = g.after ? pick(g.after) : '';
     rideau.textContent = '';

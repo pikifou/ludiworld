@@ -1220,10 +1220,46 @@ def run():
         fin = [e for e in file if e["evt"] == "jeu_fini"][0]
         assert fin["jeu"] == "jeu-kit" and fin["details"]["raison"] == "total" and fin["details"]["minutes"] >= 0, fin
         fermees = [e["details"] for e in file if e["evt"] == "activite_fermee"]
-        assert fermees[0] == {"etape": 2, "etapes": 2, "finie": True}, fermees
+        assert fermees[0] == {"etape": 2, "etapes": 2, "finie": True, "depuis": "fin"}, fermees
         assert fermees[1]["finie"] is False, ("le retour du téléphone n'est pas « J'ai fini »", fermees)
         assert all(e["age"] == "8-10" and e["format"] in ("telephone", "tablette", "ordi") and e["langue"] == "fr" for e in file), file[0]
         assert "Petit Loup" not in json.dumps(file) and len({e["appareil"] for e in file}) == 1, "jamais le prénom ; un seul numéro d'appareil"
+        # La nuit, l'idée de ce soir se rouvre d'un toucher, sans compter de temps (Julien, 2026-11-23)
+        assert page.inner_text(".e-dodo .dodo-activite-idee") == APRES_FR, "la nuit, l'idée de ce soir est là"
+        assert page.inner_text(".e-dodo .dodo-activite .btn-activite") == "Comment faire\u00a0?"
+        page.wait_for_timeout(1500)
+        page.screenshot(path=str(OUT / "tablette-11a-nuit-activite.png"))
+        avant = temps()
+        page.click(".e-dodo .dodo-activite")
+        page.wait_for_selector(".p-activite.act-fixe")
+        assert page.inner_text(".p-activite h2") == "Le chapeau"
+        page.click(".p-activite .act-suivant")
+        page.wait_for_function("document.querySelector('.act-schema').naturalWidth > 0")
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT / "tablette-11b-nuit-activite-etape.png"))
+        page.go_back()
+        page.wait_for_timeout(400)
+        assert page.locator(".p-activite").count() == 0, "le retour du téléphone ferme l'activité"
+        assert page.get_attribute("#v-enfant", "data-moment") == "nuit" and page.locator(".e-dodo .dodo-activite").count() == 1, "on revient à la nuit, l'idée reste"
+        page.click(".e-dodo .dodo-activite")
+        page.wait_for_selector(".p-activite")
+        page.keyboard.press("Escape")
+        assert page.locator(".p-activite").count() == 0, "Échap ferme l'activité"
+        assert temps() == avant, "le temps passé sur l'activité, la nuit, ne compte pas"
+        # L'appli fermée par le système pendant le pliage : rouverte, l'idée est toujours là
+        page.goto(APP)
+        page.wait_for_selector(".e-dodo .dodo-activite")
+        # Un jeu sans pas à pas : la nuit, la phrase de son idée reste, sans rien à ouvrir (Julien, 2026-11-30)
+        page.goto(BASE + "/ludiworld/jeux/index.json")   # l'appli fermée (elle réécrit ses données en partant), même origine
+        page.evaluate("""() => { var s = JSON.parse(localStorage.getItem('ludiworld.v1')); Object.keys(s.apresJeu).forEach(function (k) { s.apresJeu[k].jeu = 'pluie-de-cochons'; });
+          localStorage.setItem('ludiworld.v1', JSON.stringify(s)); }""")
+        page.goto(APP)
+        page.wait_for_selector(".e-dodo .dodo-idee-seule")
+        assert "Et si tu rangeais" in page.inner_text(".e-dodo .dodo-idee-seule") and page.locator(".e-dodo .dodo-idee-seule .btn-activite").count() == 0
+        page.wait_for_timeout(2500)  # le papier tombe après le panneau de la nuit
+        page.screenshot(path=str(OUT / "tablette-11c-nuit-idee-seule.png"))
+        ouvertes = [e["details"] for e in page.evaluate("JSON.parse(localStorage.getItem('ludiworld.usage'))") if e["evt"] == "activite_ouverte"]
+        assert {"depuis": "nuit"} in ouvertes and {"depuis": "fin"} in ouvertes, ouvertes
         # Une fois par jour : rouvert le même jour (ici, plus de temps donné), l'écran de fin ne la redit pas
         page.goto(BASE + "/ludiworld/jeux/index.json")   # l'appli fermée (elle réécrit ses données en partant), même origine
         page.evaluate("""() => { var s = JSON.parse(localStorage.getItem('ludiworld.v1')); var e = s.famille.enfants[0];
@@ -1238,6 +1274,57 @@ def run():
         assert "Bravo" in page.inner_text("#p-rideau"), page.inner_text("#p-rideau")
         assert page.locator("#p-rideau .rideau-apres").count() == 0, "l'idée ne revient pas une deuxième fois le même jour"
         ctx.close()
+
+        # 3 ter. Côté parent, la fiche du jeu : « L'activité hors écran », pour la faire avec l'enfant quand il veut
+        for name in ("tablette", "telephone"):
+            ctx = contexte(browser, famille("douce"), **formats[name])
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(APP)
+            page.wait_for_selector(".tuile")
+            assert page.locator(".dodo-activite").count() == 0, "le jour, pas d'idée sur l'écran de l'enfant"
+            page.focus("#e-parents")
+            page.keyboard.press("Enter")
+            code(page, PIN)
+            parent(page)
+            page.locator(".pa-ligne[data-jeu=jeu-kit] .pa-ligne-jeu").click()
+            page.wait_for_selector("dialog.cat-fiche[open] .pa-activite")
+            sec = page.inner_text("dialog.cat-fiche .pa-activite")
+            assert "L’activité hors écran" in sec and APRES_FR in sec and "Voir les étapes" in sec, sec
+            page.locator("dialog.cat-fiche .pa-activite").scroll_into_view_if_needed()
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(OUT / f"{name}-6c-fiche-activite.png"))
+            page.click("dialog.cat-fiche .pa-activite-voir")
+            page.wait_for_selector("dialog.cat-fiche .p-activite")
+            page.click(".p-activite .act-suivant")
+            assert page.inner_text(".p-activite .act-compte") == "Étape 1 sur 2", "l'activité se touche par-dessus la fiche"
+            page.wait_for_function("document.querySelector('.act-schema').naturalWidth > 0")
+            page.wait_for_timeout(500)
+            page.screenshot(path=str(OUT / f"{name}-6d-fiche-activite-etape.png"))
+            page.keyboard.press("Escape")
+            page.wait_for_timeout(200)
+            assert page.locator(".p-activite").count() == 0 and page.locator("dialog.cat-fiche[open]").count() == 1, "Échap ferme l'activité, pas la fiche"
+            page.click("dialog.cat-fiche .pa-activite-voir")
+            page.wait_for_selector(".p-activite")
+            page.go_back()
+            page.wait_for_timeout(400)
+            assert page.locator(".p-activite").count() == 0 and page.locator("dialog.cat-fiche[open]").count() == 1, "le retour ferme l'activité, pas la fiche"
+            page.click("dialog.cat-fiche .pa-activite-voir")
+            page.wait_for_selector(".p-activite")
+            page.click(".p-activite .act-fermer")
+            page.wait_for_timeout(200)
+            assert page.locator(".p-activite").count() == 0 and page.locator("dialog.cat-fiche[open]").count() == 1, "la croix ferme l'activité, pas la fiche"
+            page.go_back()
+            page.wait_for_timeout(400)
+            assert page.locator("dialog.cat-fiche[open]").count() == 0 and page.locator("#v-parent:not([hidden])").count() == 1, "puis le retour ferme la fiche"
+            page.locator(".pa-ligne[data-jeu=pluie-de-cochons] .pa-ligne-jeu").click()
+            page.wait_for_selector("dialog.cat-fiche[open] .pa-pour")
+            sec = page.inner_text("dialog.cat-fiche .pa-activite")
+            assert "L’activité hors écran" in sec and "grange" in sec, ("un jeu sans pas à pas : la phrase de l'idée (Julien, 2026-11-30)", sec)
+            assert page.locator("dialog.cat-fiche .pa-activite-voir").count() == 0, "pas de « Voir les étapes » sans pas à pas"
+            ouvertes = [e["details"] for e in page.evaluate("JSON.parse(localStorage.getItem('ludiworld.usage'))") if e["evt"] == "activite_ouverte"]
+            assert {"depuis": "fiche"} in ouvertes, ouvertes
+            ctx.close()
 
         # 3 bis. Les mots de la marmotte et l'écran de fin sur les trois formats (captures à regarder) ;
         #        l'idée n'apparaît pas quand seul ce jeu s'arrête (l'enfant peut en choisir un autre)
