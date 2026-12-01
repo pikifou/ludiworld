@@ -8,6 +8,7 @@ LudiSite.en({
   a1: 'Everything stays on the device: the child\'s first name (or a nickname) and age, their games, play time, records and what each game noted, and the parent code in scrambled form. Without an account, none of this goes over the internet, apart from the anonymous statistics (below). Games only receive the first name or nickname.',
   c: 'With an account',
   c1: 'Your email address and your password, so you can sign in. The password is kept scrambled: nobody can read it back.',
+  c1g: 'If you sign in with Google: Google gives us your email address, your name and the link to your profile picture. Ludiworld only uses the address. Your Google password stays with Google.',
   c2: 'Your language, and whether you accept our messages (you do not, unless you ticked the box).',
   c3: 'Ludiworld sees the list of accounts and the last sign-in date. Never a child\'s name, nor your family\'s play time.',
   b1: 'If you answered the few questions about what you expect from Ludiworld, your answers are kept with no name or address, and attached to your account if you create one. Ludiworld sees them (including the ages you ticked and your message): they help decide what to build next.',

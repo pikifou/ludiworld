@@ -234,6 +234,27 @@
       }).catch(function (e) { alerte(f, cleErreur(e)); }).then(function () { occupe(f, false); });
     });
 
+    // Continuer avec Google : on part chez Google, on revient ici avec la session (voir « Retour d'un lien »).
+    // À la création, la case « Je suis un adulte » compte comme pour le mot de passe ; « Écrivez-moi » est gardée pour le retour.
+    document.querySelectorAll('.btn-google').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var f = b.closest('form'), creation = f.id === 'f-creer';
+        sansAlerte(f);
+        if (creation && !$('c-adulte').checked) {
+          // La case est sous le bouton, parfois hors de l'écran : on y descend.
+          alerte(f, 'erreurAdulte');
+          $('c-adulte').scrollIntoView({ block: 'center', behavior: 'smooth' });
+          return focaliser($('c-adulte'));
+        }
+        var dest = N.urlGoogle(retourUrl);
+        if (!dest) return alerte(f, 'erreurFerme');
+        try {
+          sessionStorage.setItem('ludiworld.google', JSON.stringify({ nouvelles: creation && $('c-nouvelles').checked, vue: creation ? 'creer' : 'connexion' }));
+        } catch (e) { /* rien : on revient quand même connecté */ }
+        location.href = dest;
+      });
+    });
+
     $('f-connexion').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var f = this; sansAlerte(f);
@@ -399,15 +420,27 @@
     });
   }
 
-  // Revenir d'un lien reçu par e-mail : l'adresse contient le jeton, on l'en retire aussitôt.
+  // Revenir d'un lien reçu par e-mail, ou de Google : l'adresse contient le jeton, on l'en retire aussitôt.
   function arriver() {
-    var retour = N.lireRetour(location.hash);
+    var google = null;
+    try { google = JSON.parse(sessionStorage.getItem('ludiworld.google')); sessionStorage.removeItem('ludiworld.google'); } catch (e) { /* rien */ }
+    var retour = N.lireRetour(location.hash, { relier: !!google });
     if (!retour) return route();
     history.replaceState(history.state, '', location.pathname + location.search);
     if (retour.erreur === 'autre_compte') {
       sessionStorage.setItem('ludiworld.message', '');
       location.hash = 'espace';
       setTimeout(function () { dire($('e-alerte'), 'erreurAutreCompte'); }, 300);
+    } else if (retour.erreur && google) {
+      // Annulé chez Google, ou refusé : on revient au formulaire d'où l'on est parti.
+      var vue = google.vue === 'creer' ? 'creer' : 'connexion';
+      location.hash = vue;
+      setTimeout(function () { alerte($('f-' + vue), 'erreurGoogle'); }, 0);
+    } else if (google) {
+      // Connecté par Google : comme après le mot de passe (questions rattachées, appareil relié, on entre dans l'appli).
+      if (google.nouvelles) N.ecrireTable('comptes?id=not.is.null', { nouvelles: true }).catch(function () { /* rien */ });
+      if (N.retenirLangue) N.retenirLangue(LudiSite.langue()).catch(function () { /* rien */ });
+      apresMotDePasse();
     } else if (retour.erreur) {
       location.hash = 'connexion';
       setTimeout(function () { alerte($('f-connexion'), 'erreurLien'); }, 0);

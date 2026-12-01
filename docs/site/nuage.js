@@ -263,6 +263,12 @@
         }).then(function () { return true; });
       },
       // L'adresse du compte ouvert ici, masquée : « p•••@gmail.com ». null sans compte.
+      // Se connecter avec Google : Supabase envoie chez Google, puis revient à `retour` avec la session dans l'adresse
+      // (#access_token=..., lue par lireRetour). Google laisse choisir le compte : une tablette sert souvent à plusieurs.
+      urlGoogle: function (retour) {
+        if (!url) return null;
+        return url + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(retour);
+      },
       emailMasque: function () { var s = session(); return s && s.email ? masquer(s.email) : null; },
       renvoyer: function (email, retour) {
         return requete('/auth/v1/resend' + retourParam(retour), { method: 'POST', corps: { type: 'signup', email: email } });
@@ -277,7 +283,9 @@
           .then(oublier);
       },
       // Ce qu'un lien reçu par e-mail met dans l'adresse (#access_token=... ou #error=...). null s'il n'y a rien de tel.
-      lireRetour: function (hash) {
+      // opts.relier : le retour de Google, que le parent a lancé lui-même depuis cet onglet. Il vaut le mot de passe :
+      // l'appareil peut se relier à la copie en ligne. Un lien reçu par e-mail, lui, ne relie rien.
+      lireRetour: function (hash, opts) {
         var p = new URLSearchParams((hash || '').replace(/^#/, ''));
         if (p.get('error') || p.get('error_code')) return { erreur: p.get('error_code') || p.get('error') };
         if (!p.get('access_token')) return null;
@@ -285,6 +293,7 @@
         var deja = session();
         if (deja && deja.id && deja.id !== lireJwt(p.get('access_token')).sub) return { erreur: 'autre_compte' };
         garder({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: p.get('expires_in') });
+        if (opts && opts.relier && session() && session().id) ecrire(CLE_LIAISON, { compte: session().id });
         return { type: p.get('type') || 'signup' };
       },
       oublier: oublier,
