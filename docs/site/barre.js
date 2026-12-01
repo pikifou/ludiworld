@@ -16,7 +16,9 @@
   var CLE_SESSION = 'ludiworld.session'; // la session du compte (site/nuage.js)
   // Le projet Supabase de Ludiworld. La clé est publique par nature : ce sont les règles de la base qui protègent les données.
   // Vide : pas de compte, le site et l'appli marchent comme avant. window.LUDI_NUAGE sert aux tests.
-  var NUAGE = window.LUDI_NUAGE || { url: 'https://mtjayvylkapxblzybjrv.supabase.co', cle: 'sb_publishable_4t-dJM6WstpVtr31qgESmQ_bK0FEc9v' };
+  var NUAGE = window.LUDI_NUAGE || { url: 'https://mtjayvylkapxblzybjrv.supabase.co', cle: 'sb_publishable_4t-dJM6WstpVtr31qgESmQ_bK0FEc9v',
+    // L'identifiant public du client Google (« Se connecter avec Google »), projet Google Cloud `ludiworld`.
+    google: '204172822167-c1kkt3726ds36mfeoo7qshq784pl0f00.apps.googleusercontent.com' };
 
   var T = {
     fr: {

@@ -455,38 +455,48 @@ test('mon avis : je le relis, je le donne, je le retire, avec mon jeton', async 
   assert.strictEqual(c.fetch.appels[5].methode, 'DELETE');
 });
 
-test('Google : l\'adresse de départ passe par Supabase, laisse choisir le compte et revient à la page donnée', () => {
-  const c = client([]);
-  const u = new URL(c.n.urlGoogle('https://ludiworld.app/compte/'));
-  assert.strictEqual(u.origin + u.pathname, URL_ + '/auth/v1/authorize');
-  assert.strictEqual(u.searchParams.get('provider'), 'google');
+const crypto_ = require('node:crypto');
+const GOOGLE = '123-abc.apps.googleusercontent.com';
+const jwtDe = (o) => 'x.' + Buffer.from(JSON.stringify(o)).toString('base64url') + '.y';
+
+test('Google : le départ va droit chez Google, revient sur la page donnée, et envoie le nonce haché', async () => {
+  const c = client([], { google: GOOGLE });
+  const d = await c.n.departGoogle('https://ludiworld.app/compte/');
+  const u = new URL(d.url);
+  assert.strictEqual(u.origin + u.pathname, 'https://accounts.google.com/o/oauth2/v2/auth');
+  assert.strictEqual(u.searchParams.get('client_id'), GOOGLE);
+  assert.strictEqual(u.searchParams.get('redirect_uri'), 'https://ludiworld.app/compte/');
+  assert.strictEqual(u.searchParams.get('response_type'), 'id_token');
+  assert.strictEqual(u.searchParams.get('scope'), 'openid email profile');
   assert.strictEqual(u.searchParams.get('prompt'), 'select_account');
-  assert.strictEqual(u.searchParams.get('redirect_to'), 'https://ludiworld.app/compte/');
+  assert.strictEqual(u.searchParams.get('state'), d.etat);
+  assert.strictEqual(u.searchParams.get('nonce'), crypto_.createHash('sha256').update(d.nonce).digest('hex'));
+  assert.notStrictEqual(d.nonce, d.etat);
   assert.strictEqual(c.fetch.appels.length, 0);
-  assert.strictEqual(creer({ url: '', cle: '', fetch: () => null, stockage: memoire() }).urlGoogle('x'), null);
+  assert.strictEqual(await client([]).n.departGoogle('x'), null); // pas de client Google configuré
 });
 
-test('Google : le retour (#access_token sans type) ouvre la session ; annulé chez Google, rien ne s\'ouvre', () => {
-  const c = client([]);
-  const jwt = 'x.' + Buffer.from(JSON.stringify({ sub: 'u2', email: 'b@gmail.test' })).toString('base64url') + '.y';
-  assert.deepStrictEqual(c.n.lireRetour('#access_token=' + jwt + '&expires_at=1&expires_in=3600&provider_token=p&refresh_token=rr&token_type=bearer'), { type: 'signup' });
-  assert.strictEqual(c.n.email(), 'b@gmail.test');
-  const d = client([]);
-  assert.deepStrictEqual(d.n.lireRetour('#error=access_denied&error_code=400&error_description=x'), { erreur: '400' });
-  assert.strictEqual(d.n.connecte(), false);
+test('Google : le retour est échangé chez Supabase, ouvre la session et relie l\'appareil', async () => {
+  const c = client([{ status: 200, body: { access_token: jwtDe({ sub: 'u3', email: 'c@gmail.test' }), refresh_token: 'rr', expires_in: 3600, user: { id: 'u3', email: 'c@gmail.test' } } }], { google: GOOGLE });
+  const r = await c.n.retourGoogle('#state=E1&id_token=JETON&authuser=0', { nonce: 'N1', etat: 'E1' });
+  assert.deepStrictEqual(r, { type: 'google' });
+  assert.strictEqual(c.fetch.appels[0].url, URL_ + '/auth/v1/token?grant_type=id_token');
+  assert.deepStrictEqual(c.fetch.appels[0].corps, { provider: 'google', id_token: 'JETON', nonce: 'N1' });
+  assert.strictEqual(c.n.email(), 'c@gmail.test');
+  assert.strictEqual(c.n.liaisonDemandee(), true);
 });
 
-test('Google : le retour relie l\'appareil à la copie en ligne, un lien reçu par e-mail ne le fait pas', async () => {
-  const jwt = 'x.' + Buffer.from(JSON.stringify({ sub: 'u3', email: 'c@gmail.test' })).toString('base64url') + '.y';
-  const enLigne = { enfants: [{ id: 'e1', nom: 'Sacha' }] };
-  const g = client([{ status: 200, body: [{ synchro: true }] }, { status: 200, body: [{ etat: enLigne, version: 4 }] }], { fusionner: (a, b) => b || a });
-  g.n.lireRetour('#access_token=' + jwt + '&expires_in=3600&refresh_token=rr', { relier: true });
-  assert.strictEqual(g.n.liaisonDemandee(), true);
-  assert.deepStrictEqual(await g.n.lierAppareil(null), enLigne);
-  assert.strictEqual(g.n.synchroLocale(), true);
-  const m = client([]);
-  m.n.lireRetour('#access_token=' + jwt + '&expires_in=3600&refresh_token=rr&type=signup');
-  assert.strictEqual(m.n.liaisonDemandee(), false);
-  assert.strictEqual(await m.n.lierAppareil(null), null);
-  assert.strictEqual(m.fetch.appels.length, 0);
+test('Google : retour annulé, d\'un autre départ, ou d\'un autre compte que celui ouvert ici : rien ne s\'ouvre', async () => {
+  const c = client([], { google: GOOGLE });
+  assert.deepStrictEqual(await c.n.retourGoogle('#error=access_denied&state=E1', { nonce: 'N1', etat: 'E1' }), { erreur: 'access_denied' });
+  assert.deepStrictEqual(await c.n.retourGoogle('#state=AUTRE&id_token=J', { nonce: 'N1', etat: 'E1' }), { erreur: 'etat' });
+  assert.deepStrictEqual(await c.n.retourGoogle('#state=E1&id_token=J', null), { erreur: 'etat' });
+  assert.strictEqual(await c.n.retourGoogle('#connexion', { nonce: 'N1', etat: 'E1' }), null);
+  assert.strictEqual(c.fetch.appels.length, 0);
+  assert.strictEqual(c.n.connecte(), false);
+  const d = client([{ status: 200, body: SESSION }, { status: 200, body: { access_token: jwtDe({ sub: 'u9' }), refresh_token: 'r9', expires_in: 3600, user: { id: 'u9' } } }, { status: 204 }], { google: GOOGLE });
+  await d.n.connecter('a@exemple.test', 'secret');
+  assert.deepStrictEqual(await d.n.retourGoogle('#state=E1&id_token=J', { nonce: 'N1', etat: 'E1' }), { erreur: 'autre_compte' });
+  assert.strictEqual(d.n.email(), 'a@exemple.test');
+  assert.match(d.fetch.appels[2].url, /logout/);
 });

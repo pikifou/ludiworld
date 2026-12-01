@@ -45,6 +45,8 @@
     var stockage = o.stockage;
     var maintenant = o.maintenant || Date.now;
     var fusionner = o.fusionner;
+    var googleId = o.google || '';
+    var cryptoWeb = o.crypto || (typeof crypto !== 'undefined' ? crypto : null);
 
     function lire(k) { try { return JSON.parse(stockage.getItem(k)); } catch (e) { return null; } }
     function ecrire(k, v) { try { if (v === null) stockage.removeItem(k); else stockage.setItem(k, JSON.stringify(v)); } catch (e) { /* rien */ } }
@@ -112,6 +114,9 @@
         return true;
       });
     }
+
+    function hexa(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
+    function aleatoire() { var b = new Uint8Array(16); cryptoWeb.getRandomValues(b); return hexa(b.buffer); }
 
     function retourParam(retour) { return retour ? '?redirect_to=' + encodeURIComponent(retour) : ''; }
 
@@ -263,11 +268,39 @@
         }).then(function () { return true; });
       },
       // L'adresse du compte ouvert ici, masquée : « p•••@gmail.com ». null sans compte.
-      // Se connecter avec Google : Supabase envoie chez Google, puis revient à `retour` avec la session dans l'adresse
-      // (#access_token=..., lue par lireRetour). Google laisse choisir le compte : une tablette sert souvent à plusieurs.
-      urlGoogle: function (retour) {
-        if (!url) return null;
-        return url + '/auth/v1/authorize?provider=google&prompt=select_account&redirect_to=' + encodeURIComponent(retour);
+      // Se connecter avec Google, sans passer par l'adresse de Supabase : Google revient directement sur la page
+      // (`retour`, inscrite dans le client Google) avec une preuve d'identité (#id_token=...), que Supabase échange
+      // contre une session. Google affiche donc l'adresse du site, pas celle de Supabase. Google laisse choisir le compte :
+      // une tablette sert souvent à plusieurs. `nonce` (gardé brut, envoyé haché à Google) et `etat` reviennent à
+      // retourGoogle : ils prouvent que ce retour répond bien au départ fait ici. null si rien n'est configuré.
+      departGoogle: function (retour) {
+        if (!url || !googleId || !cryptoWeb || !cryptoWeb.subtle) return Promise.resolve(null);
+        var brut = aleatoire(), etat = aleatoire();
+        return cryptoWeb.subtle.digest('SHA-256', new TextEncoder().encode(brut)).then(function (h) {
+          var q = new URLSearchParams({
+            client_id: googleId, redirect_uri: retour, response_type: 'id_token', scope: 'openid email profile',
+            nonce: hexa(h), state: etat, prompt: 'select_account'
+          });
+          return { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString(), nonce: brut, etat: etat };
+        });
+      },
+      // Le retour de Google. Le parent l'a lancé lui-même depuis cet onglet : il vaut le mot de passe, l'appareil peut se
+      // relier à la copie en ligne. Jamais de remplacement du compte déjà ouvert ici.
+      retourGoogle: function (hash, attendu) {
+        var p = new URLSearchParams((hash || '').replace(/^#/, ''));
+        if (p.get('error')) return Promise.resolve({ erreur: p.get('error') });
+        if (!p.get('id_token')) return Promise.resolve(null);
+        if (!attendu || !attendu.nonce || p.get('state') !== attendu.etat) return Promise.resolve({ erreur: 'etat' });
+        return requete('/auth/v1/token?grant_type=id_token', { method: 'POST', corps: { provider: 'google', id_token: p.get('id_token'), nonce: attendu.nonce } }).then(function (r) {
+          var id = (r && r.user && r.user.id) || lireJwt(r && r.access_token).sub, deja = session();
+          if (deja && deja.id && deja.id !== id) {
+            return requete('/auth/v1/logout?scope=local', { method: 'POST' }, r.access_token).catch(function () { /* rien */ })
+              .then(function () { return { erreur: 'autre_compte' }; });
+          }
+          garder(r);
+          ecrire(CLE_LIAISON, { compte: session().id });
+          return { type: 'google' };
+        });
       },
       emailMasque: function () { var s = session(); return s && s.email ? masquer(s.email) : null; },
       renvoyer: function (email, retour) {
@@ -283,9 +316,7 @@
           .then(oublier);
       },
       // Ce qu'un lien reçu par e-mail met dans l'adresse (#access_token=... ou #error=...). null s'il n'y a rien de tel.
-      // opts.relier : le retour de Google, que le parent a lancé lui-même depuis cet onglet. Il vaut le mot de passe :
-      // l'appareil peut se relier à la copie en ligne. Un lien reçu par e-mail, lui, ne relie rien.
-      lireRetour: function (hash, opts) {
+      lireRetour: function (hash) {
         var p = new URLSearchParams((hash || '').replace(/^#/, ''));
         if (p.get('error') || p.get('error_code')) return { erreur: p.get('error_code') || p.get('error') };
         if (!p.get('access_token')) return null;
@@ -293,7 +324,6 @@
         var deja = session();
         if (deja && deja.id && deja.id !== lireJwt(p.get('access_token')).sub) return { erreur: 'autre_compte' };
         garder({ access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: p.get('expires_in') });
-        if (opts && opts.relier && session() && session().id) ecrire(CLE_LIAISON, { compte: session().id });
         return { type: p.get('type') || 'signup' };
       },
       oublier: oublier,
@@ -322,7 +352,7 @@
   } else {
     var c = root.LudiBarre ? root.LudiBarre.nuage() : { url: '', cle: '' };
     root.LudiNuage = creer({
-      url: c.url, cle: c.cle,
+      url: c.url, cle: c.cle, google: c.google,
       fetch: function (u, f) { return root.fetch(u, f); },
       stockage: root.localStorage,
       // Les pages du site ne chargent pas la fusion (synchro.js) : elles ne lisent que les avis publics.
