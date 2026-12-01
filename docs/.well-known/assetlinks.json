@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.ludiworld",
+      "sha256_cert_fingerprints": [
+        "90:3F:ED:78:57:2E:0E:B0:DD:69:85:94:76:34:0A:9F:7C:E6:AC:C1:2E:47:70:76:9E:4E:12:92:14:75:13:50"
+      ]
+    }
+  }
+]
