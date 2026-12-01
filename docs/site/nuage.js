@@ -281,7 +281,8 @@
             client_id: googleId, redirect_uri: retour, response_type: 'id_token', scope: 'openid email profile',
             nonce: hexa(h), state: etat, prompt: 'select_account'
           });
-          return { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString(), nonce: brut, etat: etat };
+          // `client` et `hache` servent à l'appli Android, qui demande la même preuve au choix du compte d'Android.
+          return { url: 'https://accounts.google.com/o/oauth2/v2/auth?' + q.toString(), nonce: brut, etat: etat, client: googleId, hache: hexa(h) };
         });
       },
       // Le retour de Google. Le parent l'a lancé lui-même depuis cet onglet : il vaut le mot de passe, l'appareil peut se

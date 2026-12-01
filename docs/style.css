@@ -938,6 +938,12 @@ select { width: auto; min-height: 40px; padding: 4px 10px; font-size: 1rem; }
 /* =====================================================================
    Le jeu en plein cadre
    ===================================================================== */
+/* Le numéro de version, tout petit en bas à droite (Julien, 2026-12-01) ; le jeu en plein cadre le couvre. */
+.version {
+  position: fixed; right: max(6px, env(safe-area-inset-right)); bottom: max(3px, env(safe-area-inset-bottom)); z-index: 5;
+  font: 600 10px/1 var(--f-jeu); color: var(--encre-douce); opacity: .55; pointer-events: none; user-select: none;
+}
+.version:empty { display: none; }
 .player { position: fixed; inset: 0; z-index: 10; background: #000; }
 .player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 /* Le retour : une maison, ronde, pleine, dans le coin haut gauche. Assez petite pour ne pas mordre sur le titre du jeu. */

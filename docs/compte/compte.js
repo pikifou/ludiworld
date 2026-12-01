@@ -252,6 +252,20 @@
         // Google revient sur cette page même, sans « # » ni « ? » : c'est l'adresse inscrite dans le client Google.
         N.departGoogle(location.origin + location.pathname).then(function (d) {
           if (!d) { b.disabled = false; return alerte(f, 'erreurFerme'); }
+          var natif = googleNatif();
+          if (natif) {
+            // Dans l'appli Android, Google refuse sa page de connexion : le choix du compte d'Android rend la même
+            // preuve d'identité, que l'on échange comme au retour de Google (Julien, 2026-12-01).
+            var attendu = { nouvelles: creation && $('c-nouvelles').checked, vue: creation ? 'creer' : 'connexion', nonce: d.nonce, etat: d.etat };
+            return natif.connecter({ client: d.client, nonce: d.hache }).then(function (r) {
+              return N.retourGoogle('#id_token=' + encodeURIComponent(r.jeton) + '&state=' + encodeURIComponent(d.etat), attendu)
+                .catch(function () { return { erreur: 'google' }; })
+                .then(function (x) { b.disabled = false; apresGoogle(x || { erreur: 'google' }, attendu); });
+            }, function (e) {
+              b.disabled = false;
+              if (!(e && e.code === 'annule')) alerte(f, 'erreurGoogle');
+            });
+          }
           sessionStorage.setItem('ludiworld.google', JSON.stringify({
             nouvelles: creation && $('c-nouvelles').checked, vue: creation ? 'creer' : 'connexion', nonce: d.nonce, etat: d.etat
           }));
@@ -429,6 +443,14 @@
     sessionStorage.setItem('ludiworld.message', '');
     location.hash = 'espace';
     setTimeout(function () { dire($('e-alerte'), 'erreurAutreCompte'); }, 300);
+  }
+  // L'appli Android du Play Store (Capacitor) sait se connecter à Google elle-même (appli/…/GooglePlugin.java).
+  function googleNatif() {
+    try {
+      var c = window.Capacitor;
+      if (c && c.isNativePlatform && c.isNativePlatform() && c.isPluginAvailable && c.isPluginAvailable('LudiGoogle')) return c.Plugins.LudiGoogle;
+    } catch (e) { /* rien */ }
+    return null;
   }
   function apresGoogle(r, google) {
     if (r.erreur === 'autre_compte') return autreCompte();

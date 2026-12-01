@@ -1279,7 +1279,28 @@
   // Le serveur de dev de Julien n'envoie rien à la vraie base (le banc d'essai, lui, pose LUDI_NUAGE).
   var usageEnvoi = !!(Nuage && Nuage.noterUsage) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
   var versionAppli = '';
-  try { if (window.caches) caches.keys().then(function (k) { var v = k.filter(function (x) { return /^ludiworld-/.test(x); }).sort().pop(); if (v) versionAppli = v.replace(/^ludiworld-/, ''); }).catch(function () {}); } catch (e) { /* rien */ }
+  // Le numéro de version, tout petit en bas à droite (Julien, 2026-12-01) : celui de l'appli du store
+  // (« Android 1.1.0 », par le pont de Capacitor) s'il y en a une, puis celui du site (le cache du service worker, sinon sw.js).
+  var versionNatif = '';
+  function montrerVersion() { var el = document.getElementById('version'); if (el) el.textContent = [versionNatif, versionAppli].filter(Boolean).join(' · '); }
+  function versionDuSw() {
+    fetch('sw.js', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) {
+      var m = /VERSION\s*=\s*'ludiworld-([^']+)'/.exec(t); if (m && !versionAppli) { versionAppli = m[1]; montrerVersion(); }
+    }).catch(function () {});
+  }
+  try {
+    if (window.caches) caches.keys().then(function (k) { var v = k.filter(function (x) { return /^ludiworld-/.test(x); }).sort().pop(); if (v) { versionAppli = v.replace(/^ludiworld-/, ''); montrerVersion(); } else versionDuSw(); }).catch(versionDuSw);
+    else versionDuSw();
+  } catch (e) { /* rien */ }
+  try {
+    var cap = window.Capacitor;
+    if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins && cap.Plugins.App) {
+      cap.Plugins.App.getInfo().then(function (i) {
+        var os = cap.getPlatform ? cap.getPlatform() : '';
+        versionNatif = (os === 'ios' ? 'iPhone ' : os === 'android' ? 'Android ' : '') + i.version; montrerVersion();
+      }).catch(function () {});
+    }
+  } catch (e) { /* rien */ }
   var Usage = window.LudiUsage ? window.LudiUsage.creer({
     stockage: window.localStorage,
     aleatoire: function (n) { var b = new Uint8Array(n); window.crypto.getRandomValues(b); return b; },
