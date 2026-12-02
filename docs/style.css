@@ -358,8 +358,9 @@ select { width: auto; min-height: 40px; padding: 4px 10px; font-size: 1rem; }
   display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: 999px;
   background: rgba(255, 255, 255, .5); color: var(--encre-douce); font-family: var(--f-jeu); font-weight: 700; font-size: .95rem;
   user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden;
+  isolation: isolate; /* le remplissage passe devant le fond du bouton (presque opaque sur téléphone et tablette), derrière le texte */
 }
-.e-parents::before { /* l'anneau qui se remplit pendant l'appui long */
+.e-parents::before { /* le remplissage pendant l'appui long */
   content: ""; position: absolute; inset: 0; background: var(--soleil); transform-origin: left; transform: scaleX(0); z-index: -1;
 }
 .e-parents.hold::before { transform: scaleX(1); transition: transform 1.2s linear; }
