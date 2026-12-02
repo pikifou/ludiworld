@@ -59,13 +59,15 @@
 
   // Petites colonnes : une série par graphique, jamais deux échelles sur le même.
   // sansTotal : pour une série qui ne s'additionne pas d'une semaine à l'autre (les mêmes appareils reviennent)
-  function colonnes(titre, semaines, cle, sansTotal) {
+  // parJour : des jours (champ jour) au lieu de semaines (champ semaine).
+  function colonnes(titre, semaines, cle, sansTotal, parJour) {
+    var quand = function (s) { return parJour ? s.jour : s.semaine; };
     var max = Math.max.apply(null, semaines.map(function (s) { return s[cle]; }).concat([1]));
     var total = semaines.reduce(function (a, s) { return a + s[cle]; }, 0);
     return el('figure', { class: 'b-colonnes' }, [
       el('figcaption', null, sansTotal ? [titre] : [titre + ' : ', el('b', { text: total })]),
-      el('div', { class: 'b-cols', role: 'img', 'aria-label': titre + ', ' + semaines.map(function (s) { return date(s.semaine) + ' ' + s[cle]; }).join(', ') }, semaines.map(function (s) {
-        return el('span', { class: 'b-col', title: 'Semaine du ' + date(s.semaine) + ' : ' + s[cle] }, [el('i', { style: 'height:' + Math.max(s[cle] ? 6 : 1, 100 * s[cle] / max) + '%' })]);
+      el('div', { class: 'b-cols', role: 'img', 'aria-label': titre + ', ' + semaines.map(function (s) { return date(quand(s)) + ' ' + s[cle]; }).join(', ') }, semaines.map(function (s) {
+        return el('span', { class: 'b-col', title: (parJour ? 'Le ' : 'Semaine du ') + date(quand(s)) + ' : ' + s[cle] }, [el('i', { style: 'height:' + Math.max(s[cle] ? 6 : 1, 100 * s[cle] / max) + '%' })]);
       }))
     ]);
   }
@@ -393,7 +395,14 @@
     Promise.all([N.rpc('bureau_usage', { p_jours: jours }), catalogue().catch(function () { return { jeux: [] }; })]).then(function (r) {
       var u = r[0] || {}, c = r[1];
       var dl = vider($('us-chiffres'));
+      var ins = u.inscriptions || {}, act = u.activation || {}, s2 = u.semaine2 || {};
       [['Appareils', u.appareils], ['Revenus au moins un autre jour', (u.revenus || 0) + (u.appareils ? ' (' + pct(u.revenus, u.appareils) + ')' : '')],
+        ['Enfants vus (un numéro par enfant et par appareil)', u.profils || 0],
+        ['Comptes créés', (ins.comptes || 0) + (ins.comptes ? ', dont ' + (ins.confirmes || 0) + ' confirmés' : '')],
+        ['Profils d\'enfant créés', act.profils || 0],
+        ['Qui ont lancé un jeu ensuite (activation)', (act.actives || 0) + (act.profils ? ' (' + pct(act.actives, act.profils) + ')' : '')],
+        ['Dont dans les 7 premiers jours', (act.actives_7j || 0) + (act.profils ? ' (' + pct(act.actives_7j, act.profils) + ')' : '')],
+        ['Revenus en semaine 2 (du 8e au 14e jour)', s2.appareils ? (s2.revenus || 0) + ' sur ' + s2.appareils + ' (' + pct(s2.revenus, s2.appareils) + ')' : 'pas encore de recul'],
         ['Événements notés', u.evenements], ['Depuis le', date(u.depuis)]].forEach(function (x) {
         dl.appendChild(el('div', null, [el('dt', { text: x[0] }), el('dd', { text: x[1] === undefined || x[1] === null ? 0 : x[1] })]));
       });
@@ -402,10 +411,27 @@
       s.appendChild(colonnes('Appareils actifs chaque semaine', sem, 'appareils', true));
       s.appendChild(colonnes('Jeux lancés', sem, 'lancements'));
       s.appendChild(colonnes('Minutes jouées', sem, 'minutes'));
+      // Parties par enfant : seulement les enfants qui ont un numéro (les appareils d'avant n'en envoyaient pas)
+      s.appendChild(colonnes('Parties par enfant (moyenne)', (u.semaines || []).map(function (x) {
+        return { semaine: x.semaine, n: x.profils ? Math.round(10 * x.parties_profils / x.profils) / 10 : 0 };
+      }), 'n', true));
+      var jrs = u.jours || [], dj = vider($('us-jours'));
+      dj.appendChild(colonnes('Appareils actifs', jrs, 'appareils', true, true));
+      dj.appendChild(colonnes('Nouveaux appareils', jrs, 'nouveaux', false, true));
+      dj.appendChild(colonnes('Revenus (déjà vus un autre jour)', jrs, 'revenus', true, true));
+      dj.appendChild(colonnes('Profils d\'enfant créés', jrs, 'profils_crees', false, true));
+      dj.appendChild(colonnes('Comptes créés', jrs, 'inscriptions', false, true));
       var jeux = u.jeux || [];
-      tableau($('us-jeux'), ['Jeu', 'Lancés', 'Appareils', 'Minutes', 'Min. par partie', 'Fiches ouvertes', 'Demandés par l\'enfant', 'Installés', 'Rangés', 'Retirés'],
+      // Fin ou abandon : seulement pour un jeu qui a le kit et dit ses fins de manche.
+      function finOuAbandon(j, n) {
+        if (!j.parties_kit) return 'sans kit';
+        if (!j.manches) return 'ne dit pas ses manches';
+        return n + ' (' + pct(n, j.parties_kit) + ')';
+      }
+      tableau($('us-jeux'), ['Jeu', 'Lancés', 'Appareils', 'Minutes', 'Min. par partie', 'Au moins une manche finie', 'Abandons', 'Fiches ouvertes', 'Demandés par l\'enfant', 'Installés', 'Rangés', 'Retirés'],
         jeux.map(function (j) {
-          return [nomJeu(c, j.jeu), j.lancements, j.appareils, entier(j.minutes), j.parties ? virgule(j.minutes / j.parties) : '', j.fiches, j.demandes, j.installes, j.ranges || 0, j.retires];
+          return [nomJeu(c, j.jeu), j.lancements, j.appareils, entier(j.minutes), j.parties ? virgule(j.minutes / j.parties) : '',
+            finOuAbandon(j, j.avec_manche || 0), finOuAbandon(j, j.abandons || 0), j.fiches, j.demandes, j.installes, j.ranges || 0, j.retires];
         }), 'Rien encore : aucun appareil n\'a envoyé de statistiques.');
       var avecActivite = jeux.filter(function (j) { return j.idees || j.activites; });
       tableau($('us-activites'), ['Jeu', 'Idée montrée', 'Activité ouverte', 'Ouverte / montrée', 'Appareils', 'Allés au bout', '« J\'ai fini »', 'Étape la plus loin'],

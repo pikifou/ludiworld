@@ -475,6 +475,7 @@
           saveStore();
           planifierSynchro();
           noterUsage('preparation_finie', null, { jeux: Object.keys(jeux).length });
+          noterUsage('profil_cree', null, { premier: true }); // le premier enfant de l'appareil (roadmap, jalon 1 : l'activation)
           acc.step = 5; renderAccueil();
         }),
         el('div', { class: 'a-nav' }, [el('button', { type: 'button', class: 'btn-ghost', text: t('hello.prev'), onclick: function () { acc.pin1 = null; acc.step--; renderAccueil(); } })])
@@ -1305,7 +1306,8 @@
     stockage: window.localStorage,
     aleatoire: function (n) { var b = new Uint8Array(n); window.crypto.getRandomValues(b); return b; },
     permis: mesuresPermises,
-    contexte: function () { var f = fam(); return { age: f && f.enfant ? f.enfant.age : null, format: genreAppareil(), langue: lang, version: versionAppli }; },
+    // enfant : l'id interne de l'enfant, jamais envoyé ; usage.js le remplace par un numéro tiré au hasard sur l'appareil.
+    contexte: function () { var f = fam(); return { enfant: f ? f.id : null, age: f && f.enfant ? f.enfant.age : null, format: genreAppareil(), langue: lang, version: versionAppli }; },
     envoyer: function (lot, o) { if (!usageEnvoi || !Nuage.actif()) return Promise.reject(new Error('pas maintenant')); return Nuage.noterUsage(lot, o); }
   }) : null;
   function noterUsage(evt, g, details) { if (Usage) try { Usage.noter(evt, g ? (typeof g === 'string' ? g : g.id) : null, details); } catch (e) { /* rien */ } }
@@ -2024,6 +2026,7 @@
           // Pas de jeu d'office : on arrive sur « Tous les jeux », pour lui en installer.
           e = nouvelEnfant(n, age, {}, JSON.parse(JSON.stringify(Temps.regles(Object.assign({}, f.regles, { bonus: null, fini: null })))));
           regarde = e.id; ajout = null; tab = 'catalogue';
+          noterUsage('profil_cree', null, { premier: false }); // l'enfant regardé est le nouveau : son numéro à lui
         }, { maison: true });
         window.scrollTo(0, 0);
       }, { disabled: !ajout.nom.trim() });
@@ -2135,7 +2138,7 @@
     if (g.embed === false) { window.open(g.url, '_blank', 'noopener'); return; }
     // Essayé depuis sa fiche (côté parent) : la fiche se referme pendant le jeu et revient après.
     var fiche = LudiCatalogue.ouverte();
-    playing = { game: g, origin: new URL(g.url, document.baseURI).origin, kit: false, essai: !!o.essai, last: Date.now(), phase: 'jouer', avertie: false, fiche: fiche, joue: 0 };
+    playing = { game: g, origin: new URL(g.url, document.baseURI).origin, kit: false, essai: !!o.essai, last: Date.now(), phase: 'jouer', avertie: false, fiche: fiche, joue: 0, manches: 0 };
     noterUsage('jeu_lance', g, o.essai ? { essai: true } : null);
     if (fiche) LudiCatalogue.fermer();
     frame = el('iframe', { title: pick(g.title), src: g.url, allow: 'autoplay; screen-wake-lock; gamepad' }); // pas de plein écran pour le jeu : c'est Ludiworld qui décide
@@ -2151,10 +2154,13 @@
   }
 
   // Une partie finie, une seule fois : combien de minutes et pourquoi (l'enfant est sorti, ou le temps : jour, heure, jeu).
+  // Dans un jeu qui a le kit, aussi combien de fins de manche il a dites (Ludi.checkpoint) : l'enfant sorti avant la
+  // première est un abandon, déduit ici sans rien demander aux jeux (roadmap, jalon 1). Sans kit, on ne sait pas.
   function noterFin(raison) {
     if (!playing || playing.finNotee) return;
     playing.finNotee = true;
     var d = { minutes: Math.round(playing.joue / 6000) / 10, raison: raison };
+    if (playing.kit) { d.kit = true; d.manches = Math.min(playing.manches, 99); }
     if (playing.essai) d.essai = true;
     noterUsage('jeu_fini', playing.game, d);
   }
@@ -2550,7 +2556,7 @@
         var cp = Number(ev.complet);
         if (ev.complet !== null && ev.complet !== undefined && isFinite(cp) && (et.complet === undefined || cp > et.complet)) et.complet = Math.max(0, Math.min(1, cp));
         saveStore();
-      } else if (ev.kind === 'checkpoint') { compter(); evaluer(true); }
+      } else if (ev.kind === 'checkpoint') { playing.manches++; compter(); evaluer(true); }
       // Les tranches de temps (« session ») envoyées par le kit sont ignorées : Ludiworld compte lui-même.
     }
   });

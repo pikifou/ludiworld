@@ -287,13 +287,20 @@ class FauxSupabase:
                 return self.repond(route, {"message": "reserve au bureau"}, 403)
             if fn == "bureau_usage":
                 return self.repond(route, {
-                    "depuis": "2026-08-25", "evenements": 420, "appareils": 37, "revenus": 21,
-                    "semaines": [{"semaine": "2026-11-02", "appareils": 20, "lancements": 64, "minutes": 510.5},
-                                 {"semaine": "2026-11-09", "appareils": 28, "lancements": 90, "minutes": 720},
-                                 {"semaine": "2026-11-16", "appareils": 33, "lancements": 101, "minutes": 815.2}],
+                    "depuis": "2026-08-25", "evenements": 420, "appareils": 37, "revenus": 21, "profils": 41,
+                    "inscriptions": {"comptes": 12, "confirmes": 9},
+                    "activation": {"profils": 20, "actives": 15, "actives_7j": 14},
+                    "semaine2": {"appareils": 16, "revenus": 6},
+                    "jours": [{"jour": "2026-11-%02d" % (1 + i), "appareils": 5 + i % 4, "nouveaux": i % 3, "revenus": 4 + i % 3,
+                               "profils_crees": i % 2, "inscriptions": 1 if i in (3, 9) else 0} for i in range(30)],
+                    "semaines": [{"semaine": "2026-11-02", "appareils": 20, "lancements": 64, "minutes": 510.5, "profils": 0, "parties_profils": 0},
+                                 {"semaine": "2026-11-09", "appareils": 28, "lancements": 90, "minutes": 720, "profils": 10, "parties_profils": 35},
+                                 {"semaine": "2026-11-16", "appareils": 33, "lancements": 101, "minutes": 815.2, "profils": 30, "parties_profils": 96}],
                     "jeux": [{"jeu": "jeu-kit", "lancements": 120, "appareils": 30, "minutes": 900, "parties": 110, "installes": 25, "retires": 2, "ranges": 1,
+                              "parties_kit": 100, "manches": 240, "avec_manche": 72, "abandons": 18,
                               "demandes": 6, "fiches": 40, "idees": 24, "activites": 12, "activites_appareils": 10, "activites_finies": 5, "etapes": {"0": 2, "1": 3, "2": 7}},
                              {"jeu": "pluie-de-cochons", "lancements": 80, "appareils": 22, "minutes": 640, "parties": 75, "installes": 18, "retires": 1, "ranges": 0,
+                              "parties_kit": 0, "manches": 0, "avec_manche": 0, "abandons": 0,
                               "demandes": 3, "fiches": 21, "idees": 0, "activites": 0, "activites_appareils": 0, "activites_finies": 0, "etapes": {}}],
                     "fins": {"sortie": 60, "total": 40, "heure": 8, "jeu": 2},
                     "repartition": {"age": {"6-7": 15, "8-10": 19, "?": 3}, "format": {"tablette": 25, "telephone": 9, "ordi": 3}, "langue": {"fr": 33, "en": 4}},
@@ -547,6 +554,8 @@ def run():
             assert "sans nom" in page.inner_text(".a-fin .a-stats-ligne") and page.locator(".a-fin [data-action=stats-reglages]").count() == 1, "la préparation dit les statistiques, avec un lien vers Réglages"
             evts = [e["evt"] for e in page.evaluate("JSON.parse(localStorage.getItem('ludiworld.usage') || '[]')")]
             assert "preparation_finie" in evts, evts
+            cree = [e for e in page.evaluate("JSON.parse(localStorage.getItem('ludiworld.usage') || '[]')") if e["evt"] == "profil_cree"]
+            assert len(cree) == 1 and cree[0]["details"] == {"premier": True} and cree[0]["profil"] != cree[0]["appareil"], ("le premier profil d'enfant, avec son numéro à lui", cree)
             page.click(".a-fin .btn-sun")
             page.wait_for_selector(".tuile")
             page.wait_for_timeout(2500)
@@ -1229,6 +1238,9 @@ def run():
         assert fermees[1]["finie"] is False, ("le retour du téléphone n'est pas « J'ai fini »", fermees)
         assert all(e["age"] == "8-10" and e["format"] in ("telephone", "tablette", "ordi") and e["langue"] == "fr" for e in file), file[0]
         assert "Petit Loup" not in json.dumps(file) and len({e["appareil"] for e in file}) == 1, "jamais le prénom ; un seul numéro d'appareil"
+        profils = {e.get("profil") for e in file}
+        assert len(profils) == 1 and None not in profils and file[0]["appareil"] not in profils and stocke(page)["enfants"][0]["id"] not in json.dumps(file), ("un numéro d'enfant tiré au hasard, jamais son id", profils)
+        assert fin["details"]["kit"] is True and isinstance(fin["details"]["manches"], int), ("un jeu qui a le kit : ses fins de manche", fin)
         # La nuit, l'idée de ce soir se rouvre d'un toucher, sans compter de temps (Julien, 2026-11-23)
         assert page.inner_text(".e-dodo .dodo-activite-idee") == APRES_FR, "la nuit, l'idée de ce soir est là"
         assert page.inner_text(".e-dodo .dodo-activite .btn-activite") == "Comment faire\u00a0?"
@@ -1417,7 +1429,18 @@ def run():
         page.wait_for_function("JSON.parse(localStorage.getItem('ludiworld.usage') || '[]').length === 0")
         evts = [e["evt"] for e in nuage.usage]
         assert "jeu_lance" in evts and "jeu_fini" in evts, evts
-        assert [e for e in nuage.usage if e["evt"] == "jeu_fini"][0]["details"]["raison"] == "sortie", nuage.usage
+        fin = [e for e in nuage.usage if e["evt"] == "jeu_fini"][0]["details"]
+        assert fin["raison"] == "sortie" and fin["kit"] is True and fin["manches"] == 0, ("sorti avant la première fin de manche : un abandon", fin)
+        # Une deuxième partie, avec une fin de manche : ce n'est plus un abandon
+        page.locator(".tuile", has_text="Jeu kit").click()
+        page.frame_locator("#player iframe").locator("#fin").click()
+        page.wait_for_timeout(300)
+        page.frame_locator("#player iframe").locator("#fin").click()
+        page.wait_for_timeout(300)
+        page.click("#player-back")
+        page.wait_for_function("JSON.parse(localStorage.getItem('ludiworld.usage') || '[]').length === 0")
+        fins = [e["details"] for e in nuage.usage if e["evt"] == "jeu_fini"]
+        assert len(fins) == 2 and fins[1]["manches"] == 2 and fins[1]["raison"] == "sortie", fins
         assert nuage.usage_avec_compte == 0, "jamais avec le jeton d'un compte"
         page.goto(APP + "#carnet")
         code(page, PIN)
@@ -1899,6 +1922,11 @@ def run():
         page.screenshot(path=str(OUT / "tablette-14-deux-enfants.png"))
         fam = stocke(page)
         assert len(fam["enfants"]) == 2 and fam["actif"] == fam["enfants"][0]["id"], "regarder Inès ne lui donne pas l'appareil"
+        cree = [e for e in page.evaluate("JSON.parse(localStorage.getItem('ludiworld.usage') || '[]')") if e["evt"] == "profil_cree"]
+        lance = [e for e in page.evaluate("JSON.parse(localStorage.getItem('ludiworld.usage') || '[]')") if e["evt"] == "vue"]
+        assert len(cree) == 1 and cree[0]["details"] == {"premier": False} and cree[0]["age"] == "6-7", ("le profil d'Inès, avec son âge", cree)
+        assert cree[0]["profil"] not in {e.get("profil") for e in lance}, "Inès a son numéro à elle, pas celui de Petit Loup"
+        assert "Inès" not in page.evaluate("localStorage.getItem('ludiworld.usage')"), "jamais le prénom"
         assert page.locator("#pa-enfants button").count() == 2
         page.click("#pa-rendre")
         page.wait_for_selector("#qui[open]")
@@ -2531,6 +2559,15 @@ def run():
             b.locator("#b-nav a", has_text="L'usage").click()
             b.wait_for_selector("#us-jeux tbody tr")
             assert b.locator("#us-jeux tbody tr").count() == 2 and "Jeu kit" in b.inner_text("#us-jeux"), b.inner_text("#us-jeux")
+            # Le jalon 1 : abandons, activation, semaine 2, inscriptions, chaque jour, parties par enfant
+            jeux_txt = b.inner_text("#us-jeux")
+            assert "Abandons" in jeux_txt and "18 (18 %)" in jeux_txt and "72 (72 %)" in jeux_txt and "sans kit" in jeux_txt, jeux_txt
+            chiffres = b.inner_text("#us-chiffres")
+            assert "15 (75 %)" in chiffres and "6 sur 16 (38 %)" in chiffres and "12, dont 9 confirmés" in chiffres, chiffres
+            assert b.locator("#us-jours .b-colonnes").count() == 5 and b.locator("#us-jours .b-colonnes").first.locator(".b-col").count() == 30
+            assert "Comptes créés : 2" in b.inner_text("#us-jours"), b.inner_text("#us-jours")
+            assert b.locator("#us-semaines .b-colonnes").count() == 4 and "Parties par enfant" in b.inner_text("#us-semaines")
+            assert b.locator("#us-semaines .b-colonnes").nth(3).locator(".b-col").nth(2).get_attribute("title").endswith(": 3.2")
             act = b.inner_text("#us-activites")
             assert b.locator("#us-activites tbody tr").count() == 1 and "50 %" in act and "42 %" in act and "étape 2 : 7" in act, act
             assert "L'enfant est sorti du jeu" in b.inner_text("#us-fins") and "Tablette" in b.inner_text("#us-format")

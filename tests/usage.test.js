@@ -14,7 +14,7 @@ function monter(o = {}) {
   const etat = { t: o.t || Date.UTC(2026, 10, 23, 18), permis: o.permis !== false, envois: [], echec: false };
   const u = U.creer({
     stockage: s, aleatoire, maintenant: () => etat.t, permis: () => etat.permis,
-    contexte: () => ({ age: 7, format: 'tablette', langue: 'fr', version: '0.10.0' }),
+    contexte: () => ({ enfant: etat.enfant, age: 7, format: 'tablette', langue: 'fr', version: '0.10.0' }),
     envoyer: (lot) => { etat.envois.push(lot); return etat.echec ? Promise.reject(new Error('réseau')) : Promise.resolve(lot.length); }
   });
   return { u, s, etat };
@@ -120,4 +120,41 @@ test('sans réseau, seul le dernier choix attend, et part au prochain envoi mêm
   await new Promise((r) => setTimeout(r, 0));
   assert.strictEqual(etat.envois.at(-1)[0].evt, 'statistiques_refusees');
   assert.strictEqual(s.getItem(U.CLE_CHOIX), null);
+});
+
+test("chaque enfant de l'appareil a son numéro, tiré au hasard, jamais son id", () => {
+  const { u, s, etat } = monter();
+  etat.enfant = 'e1'; u.noter('jeu_lance', 'a'); u.noter('jeu_fini', 'a', { minutes: 2, raison: 'sortie', kit: true, manches: 0 });
+  etat.enfant = 'e2'; u.noter('profil_cree', null, { premier: false });
+  const f = JSON.parse(s.getItem(U.CLE_FILE));
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  assert.ok(f.every((e) => uuid.test(e.profil)));
+  assert.strictEqual(f[0].profil, f[1].profil, 'le même enfant garde son numéro');
+  assert.notStrictEqual(f[0].profil, f[2].profil, 'deux enfants, deux numéros');
+  assert.ok(f.every((e) => e.profil !== e.appareil));
+  assert.ok(!JSON.stringify(f).includes('"e1"') && !JSON.stringify(f).includes('"e2"'), "l'id de l'enfant ne part pas");
+});
+
+test("sans enfant (la préparation pas finie), pas de numéro d'enfant", () => {
+  const { u, s } = monter();
+  u.noter('vue', null, { cote: 'accueil' });
+  assert.strictEqual(JSON.parse(s.getItem(U.CLE_FILE))[0].profil, undefined);
+});
+
+test("les numéros d'enfant changent avec celui de l'appareil, et s'effacent avec lui", () => {
+  const { u, s, etat } = monter();
+  etat.enfant = 'e1';
+  u.noter('vue');
+  etat.t += 370 * 24 * 3600e3; u.noter('vue');
+  const f = JSON.parse(s.getItem(U.CLE_FILE));
+  assert.notStrictEqual(f[0].profil, f[1].profil, 'un an plus tard, un nouveau numéro');
+  u.oublier();
+  assert.strictEqual(s.getItem(U.CLE_APPAREIL), null);
+});
+
+test("le choix du parent ne porte jamais de numéro d'enfant", async () => {
+  const { u, etat } = monter();
+  etat.enfant = 'e1';
+  await u.signalerChoix('statistiques_refusees');
+  assert.strictEqual(etat.envois[0][0].profil, undefined);
 });

@@ -327,6 +327,37 @@ console.log('Statistiques d\'usage');
   const st2 = (await en('authenticated', ID.adm, 'select public.bureau_usage(90) r'))[0].r;
   check('les refus se comptent à part, avec leur tranche d\'âge et leur appareil', st2.choix.refus === 2 && st2.choix.reprises === 1 && st2.choix.age['8-10'] === 2 && st2.choix.format.telephone === 1, st2.choix);
   check('ils ne gonflent ni les appareils ni les répartitions', st2.appareils === 1 && st2.repartition.age['8-10'] === undefined, { appareils: st2.appareils, age: st2.repartition.age });
+
+  // Le jalon 1 : profils d'enfant, activation, abandons, retours par jour, semaine 2, inscriptions.
+  const il_y_a = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+  const app2 = '6f1c2a3b-4d5e-4f60-8a7b-000000000002', app3 = '6f1c2a3b-4d5e-4f60-8a7b-000000000003';
+  const P1 = '7a000000-0000-4000-8000-000000000001', P2 = '7a000000-0000-4000-8000-000000000002';
+  const n3 = (await en('anon', null, 'select public.noter_usage($1::jsonb) n', [JSON.stringify([
+    { jour: il_y_a(20), appareil: app2, profil: P1, evt: 'profil_cree', details: { premier: true } },
+    { jour: il_y_a(20), appareil: app2, profil: P1, evt: 'jeu_lance', jeu: 'tour-aimants' },
+    { jour: il_y_a(12), appareil: app2, profil: P1, evt: 'vue', details: { cote: 'enfant' } },
+    { jour: il_y_a(20), appareil: app3, evt: 'vue', details: { cote: 'accueil' } },
+    { jour, appareil: app, profil: P2, evt: 'profil_cree', details: { premier: false } },
+    { jour, appareil: app, profil: P2, evt: 'jeu_lance', jeu: 'tour-aimants', details: { essai: true } },
+    { jour, appareil: app, profil: P1, evt: 'jeu_fini', jeu: 'tour-aimants', details: { minutes: 2, raison: 'sortie', kit: true, manches: 0 } },
+    { jour, appareil: app, profil: P1, evt: 'jeu_fini', jeu: 'tour-aimants', details: { minutes: 9, raison: 'sortie', kit: true, manches: 3 } },
+    { jour, appareil: app, profil: P1, evt: 'jeu_fini', jeu: 'tour-aimants', details: { minutes: 15, raison: 'total', kit: true, manches: 0 } },
+    { jour, appareil: app, profil: P2, evt: 'jeu_fini', jeu: 'tour-aimants', details: { minutes: 1, raison: 'sortie', kit: true, manches: 0, essai: true } },
+    { jour, appareil: app, profil: 'pas-un-numero', evt: 'vue' }
+  ])]))[0].n;
+  check('un numéro d\'enfant mal formé fait laisser l\'événement de côté', n3 === 10, n3);
+  check('le numéro de l\'enfant est gardé', (await db.query(`select count(*)::int n from public.usage_evenements where profil = $1`, [P1])).rows[0].n === 6);
+  const st3 = (await en('authenticated', ID.adm, 'select public.bureau_usage(90) r'))[0].r;
+  const tour = st3.jeux.find(j => j.jeu === 'tour-aimants');
+  check('les abandons : sorti avant la première fin de manche, sans l\'essai du parent', tour.parties_kit === 3 && tour.abandons === 1 && tour.avec_manche === 1 && tour.manches === 3, tour);
+  check('l\'activation : deux profils créés, un seul a lancé un jeu (l\'essai ne compte pas)', st3.activation.profils === 2 && st3.activation.actives === 1 && st3.activation.actives_7j === 1, st3.activation);
+  check('les parties par enfant chaque semaine, sans l\'essai', st3.semaines.reduce((a, s) => a + s.parties_profils, 0) === 1 && st3.profils === 2, st3.semaines);
+  check('le retour en semaine 2 : deux appareils arrivés il y a 20 jours, un revenu le 8e jour', st3.semaine2.appareils === 2 && st3.semaine2.revenus === 1, st3.semaine2);
+  const jx = (d) => st3.jours.find(j => j.jour === d) || {};
+  check('chaque jour : actifs, nouveaux, revenus', jx(il_y_a(20)).nouveaux === 2 && jx(il_y_a(12)).revenus === 1 && jx(il_y_a(12)).nouveaux === 0 && jx(jour).appareils === 1, [jx(il_y_a(20)), jx(il_y_a(12)), jx(jour)]);
+  const comptesPeriode = (await db.query(`select count(*)::int n from public.comptes`)).rows[0].n;
+  check('les inscriptions viennent de la table des comptes', st3.inscriptions.comptes === comptesPeriode && st3.jours.reduce((a, j) => a + j.inscriptions, 0) === comptesPeriode, st3.inscriptions);
+  await refuse('le compte des manches n\'est pas appelable de dehors', 'anon', null, `select public.usage_manches('{}'::jsonb)`);
 }
 
 console.log('Vos idées : la boîte à idées et les sondages');

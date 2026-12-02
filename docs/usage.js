@@ -1,6 +1,6 @@
 /* Les statistiques d'usage de l'appli (décision de Julien du 2026-11-23 ; règles dans spec/donnees.md).
    Des événements courts, sans nom : un numéro d'appareil tiré au hasard (renouvelé chaque année, jamais lié au compte),
-   la tranche d'âge, le type d'appareil, la langue, la version. Gardés sur l'appareil, envoyés par lots hors des parties.
+   un numéro par enfant de l'appareil, tiré au hasard lui aussi (pour compter les parties par enfant), la tranche d'âge, le type d'appareil, la langue, la version. Gardés sur l'appareil, envoyés par lots hors des parties.
    Le parent peut refuser (Réglages) : plus rien n'est noté, ce qui attendait est effacé, le numéro aussi ;
    seul part, une fois, « refusé » avec un numéro neuf (signalerChoix), pour connaître la part des refus.
    Sans DOM : testé par tests/usage.test.js. */
@@ -33,7 +33,8 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
-  // o : { stockage, maintenant(), aleatoire(n) -> octets, envoyer(lot) -> Promise, permis() -> bool, contexte() -> { age, format, langue, version } }
+  // o : { stockage, maintenant(), aleatoire(n) -> octets, envoyer(lot) -> Promise, permis() -> bool,
+  //     contexte() -> { enfant (id interne, jamais envoyé), age, format, langue, version } }
   function creer(o) {
     var stockage = o.stockage;
     var maintenant = o.maintenant || Date.now;
@@ -44,13 +45,24 @@
     function file() { var f = lire(CLE_FILE); return Array.isArray(f) ? f : []; }
     function permis() { try { return o.permis() !== false; } catch (e) { return false; } }
 
-    function appareil() {
+    // Le numéro de l'appareil, et celui de chaque enfant de l'appareil (profils : { id interne de l'enfant : numéro }).
+    // Le numéro d'un enfant est tiré au hasard sur l'appareil, jamais tiré de son prénom ni de son id : il sert à compter
+    // les parties par enfant sans savoir qui. Il se renouvelle avec celui de l'appareil, et s'efface avec lui.
+    function appareilEntier() {
       var a = lire(CLE_APPAREIL), t = maintenant();
       if (!a || typeof a.id !== 'string' || !(a.cree <= t) || t - a.cree > DUREE_NUMERO) {
         a = { id: nouveauNumero(o.aleatoire), cree: t };
         ecrire(CLE_APPAREIL, a);
       }
-      return a.id;
+      if (!a.profils || typeof a.profils !== 'object') a.profils = {};
+      return a;
+    }
+    function appareil() { return appareilEntier().id; }
+    function profil(enfant) {
+      if (typeof enfant !== 'string' || !enfant) return null;
+      var a = appareilEntier();
+      if (typeof a.profils[enfant] !== 'string') { a.profils[enfant] = nouveauNumero(o.aleatoire); ecrire(CLE_APPAREIL, a); }
+      return a.profils[enfant];
     }
 
     // evt : un mot en minuscules (jeu_lance, activite_ouverte...) ; jeu : l'id du jeu ou rien ; details : un petit objet.
@@ -59,6 +71,7 @@
       var c = {};
       try { c = o.contexte() || {}; } catch (e) { /* rien */ }
       var e = { jour: jourDe(new Date(maintenant())), appareil: appareil(), evt: evt };
+      var p = profil(c.enfant); if (p) e.profil = p;
       if (jeu && /^[a-z0-9-]{1,60}$/.test(jeu)) e.jeu = jeu;
       var age = trancheAge(c.age); if (age) e.age = age;
       if (c.format) e.format = c.format;
