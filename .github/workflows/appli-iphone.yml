@@ -1,0 +1,125 @@
+# L'appli iPhone, construite sur un Mac de GitHub (Julien, 2026-12-02 : « Les Mac en ligne de GitHub »).
+#
+# À chaque changement dans appli/ : construite pour le simulateur, ouverte sur un iPhone et un iPad simulés,
+# et deux captures gardées avec la construction (onglet Actions, « captures-iphone »). Rien n'est signé, rien ne part chez Apple.
+#
+# Envoyer sur TestFlight : onglet Actions, « Appli iPhone », « Run workflow », cocher « envoyer ».
+# Il faut alors quatre secrets du dépôt (Settings, Secrets and variables, Actions), que Julien colle lui-même :
+#   APPLE_TEAM_ID                 l'identifiant de l'équipe (developer.apple.com, Membership)
+#   APP_STORE_CONNECT_KEY_ID      la clé d'API d'App Store Connect (Users and Access, Integrations), rôle Admin
+#   APP_STORE_CONNECT_ISSUER_ID   l'« Issuer ID » affiché au-dessus de la liste des clés
+#   APP_STORE_CONNECT_KEY         le contenu du fichier AuthKey_XXXX.p8 téléchargé
+# Xcode crée lui-même le certificat et le profil avec cette clé (signature automatique). Le numéro de build
+# est le numéro de la construction sur GitHub ; la version affichée est MARKETING_VERSION dans le projet Xcode.
+name: Appli iPhone
+
+on:
+  workflow_dispatch:
+    inputs:
+      envoyer:
+        description: "Envoyer sur TestFlight (il faut les secrets d'Apple)"
+        type: boolean
+        default: false
+  push:
+    branches: [main, appli-iphone]
+    paths: ['appli/**', '.github/workflows/appli-iphone.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: appli-iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: appli
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: appli/package-lock.json
+
+      - name: Les paquets de Capacitor
+        run: npm ci
+
+      - name: Préparer le projet Xcode
+        run: npx cap sync ios
+
+      - name: La version de Xcode
+        run: xcodebuild -version
+
+      - name: Construire pour le simulateur
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+
+      - name: Ouvrir l'appli sur un iPhone et un iPad simulés
+        run: |
+          mkdir -p captures
+          APP=build/Build/Products/Debug-iphonesimulator/App.app
+          for MODELE in iPhone iPad; do
+            UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          print(next(x['udid'] for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('$MODELE')))")
+            NOM=$(xcrun simctl list devices | grep "$UDID" | sed 's/ (.*//' | xargs)
+            echo "$MODELE : $NOM"
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            xcrun simctl launch "$UDID" app.ludiworld
+            sleep 45
+            xcrun simctl io "$UDID" screenshot "captures/$MODELE.png"
+            xcrun simctl shutdown "$UDID"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: captures-iphone
+          path: appli/captures/
+
+      - name: Envoyer sur TestFlight
+        if: ${{ inputs.envoyer }}
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          CLE_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          EMETTEUR: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          CLE: ${{ secrets.APP_STORE_CONNECT_KEY }}
+        run: |
+          set -o pipefail
+          if [ -z "$TEAM" ] || [ -z "$CLE_ID" ] || [ -z "$EMETTEUR" ] || [ -z "$CLE" ]; then
+            echo "Il manque un des quatre secrets d'Apple (voir en haut de ce fichier)."; exit 1
+          fi
+          CLE_FICHIER="$RUNNER_TEMP/AuthKey_$CLE_ID.p8"
+          printf '%s\n' "$CLE" > "$CLE_FICHIER"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$CLE_FICHIER"
+                -authenticationKeyID "$CLE_ID" -authenticationKeyIssuerID "$EMETTEUR")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath build/Ludiworld.xcarchive \
+            "${AUTH[@]}" DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            archive | tail -n 40
+          cat > build/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath build/Ludiworld.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist -exportPath build/envoi \
+            "${AUTH[@]}" | tail -n 40
+          rm -f "$CLE_FICHIER"

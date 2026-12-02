@@ -1,8 +1,11 @@
-"""Fabrique les icônes et l'écran de démarrage de l'appli Android à partir des icônes du site.
+"""Fabrique les icônes et l'écran de démarrage des applis Android et iPhone à partir des icônes du site.
 
   python appli/outils/images.py <dossier des icônes du site>
 
-Le dossier doit contenir marmotte-512.png et marmotte-maskable-512.png (ceux de docs/icons/ publiés).
+Le dossier doit contenir marmotte-512.png et marmotte-maskable-512.png (ceux de docs/icons/ publiés),
+et si possible marmotte-1024.png pour l'iPhone (même recette, dessinée en 1024 :
+factory/direction-artistique/tour73-icones-appli/fabriquer.py, option « barre ») ; sinon la 512 est agrandie.
+iPhone : une seule icône de 1024, opaque (l'iPhone arrondit les coins lui-même) ; écran de démarrage comme Android.
 Icône adaptative d'Android : la marmotte « maskable » occupe 90 dp sur 108, pour que sa zone sûre (80 %)
 tombe dans le rond visible (72 dp) ; le fond est l'orange de la barre. Écran de démarrage : bleu ciel, la marmotte au centre.
 """
@@ -13,6 +16,7 @@ from PIL import Image, ImageDraw
 
 ICI = pathlib.Path(__file__).resolve().parent.parent
 RES = ICI / 'android' / 'app' / 'src' / 'main' / 'res'
+XCA = ICI / 'ios' / 'App' / 'App' / 'Assets.xcassets'
 ORANGE = (169, 79, 36, 255)
 CIEL = (124, 198, 242, 255)
 DENSITES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
@@ -20,6 +24,7 @@ DENSITES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 source = pathlib.Path(sys.argv[1])
 carree = Image.open(source / 'marmotte-512.png').convert('RGBA')
 masquable = Image.open(source / 'marmotte-maskable-512.png').convert('RGBA')
+grande = Image.open(source / 'marmotte-1024.png').convert('RGBA') if (source / 'marmotte-1024.png').exists() else carree
 
 for nom, f in DENSITES.items():
     dossier = RES / f'mipmap-{nom}'
@@ -43,14 +48,22 @@ for nom, f in DENSITES.items():
     '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#A94F24</color>\n</resources>\n',
     encoding='utf-8')
 
-# L'écran de démarrage, à toutes les tailles que Capacitor a créées.
-for png in RES.glob('drawable*/splash.png'):
+
+def demarrage(png):
     larg, haut = Image.open(png).size
     fond = Image.new('RGBA', (larg, haut), CIEL)
     cote = round(min(larg, haut) * 0.32)
-    icone = carree.resize((cote, cote), Image.LANCZOS)
+    icone = (grande if cote > 512 else carree).resize((cote, cote), Image.LANCZOS)
     masque = Image.new('L', (cote, cote), 0)
     ImageDraw.Draw(masque).rounded_rectangle((0, 0, cote - 1, cote - 1), radius=cote // 5, fill=255)
     fond.paste(icone, ((larg - cote) // 2, (haut - cote) // 2), masque)
     fond.convert('RGB').save(png)
+
+
+# L'écran de démarrage, à toutes les tailles que Capacitor a créées (Android, puis iPhone).
+for png in list(RES.glob('drawable*/splash.png')) + list(XCA.glob('Splash.imageset/*.png')):
+    demarrage(png)
+
+# L'icône de l'iPhone.
+grande.convert('RGB').resize((1024, 1024), Image.LANCZOS).save(XCA / 'AppIcon.appiconset' / 'AppIcon-512@2x.png')
 print('icônes et écrans de démarrage faits')
