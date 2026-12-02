@@ -8,15 +8,15 @@
     "en": "Little Enclosures"
   },
   "pitch": {
-    "fr": "Accompagne un petit gardien dans cinq mondes pour installer lucioles, pandas, hiboux, moutons et chats. Un animal par ligne, colonne et enclos, sans se toucher : 200 énigmes à difficulté progressive.",
-    "en": "Join a little keeper across five worlds to settle fireflies, pandas, owls, sheep and cats. One animal per row, column and enclosure, without touching: 200 progressively challenging puzzles."
+    "fr": "Accompagne un petit gardien dans cinq mondes pour installer lucioles, pandas, hiboux, moutons et chats. Un animal par ligne, colonne et enclos, sans se toucher : 100 énigmes, d’abord très simples, puis de plus en plus dures.",
+    "en": "Join a little keeper across five worlds to settle fireflies, pandas, owls, sheep and cats. One animal per row, column and enclosure, without touching: 100 puzzles, very simple at first, then harder and harder."
   },
   "url": "https://pikifou.github.io/les-petits-enclos/",
   "icon": "https://pikifou.github.io/les-petits-enclos/icon-512.png",
   "screenshots": [
-    { "src": "img/les-petits-enclos-1.webp", "alt": { "fr": "Le Bois des Lucioles : une luciole par ligne, par colonne et par enclos", "en": "The Firefly Wood: one firefly per row, per column and per enclosure" } },
-    { "src": "img/les-petits-enclos-2.webp", "alt": { "fr": "Les Îles des Hiboux : l'indice donne une règle, à toi de trouver où elle sert", "en": "The Owl Islands: the hint gives a rule, you find where it applies" } },
-    { "src": "img/les-petits-enclos-3.webp", "alt": { "fr": "Tous les moutons ont leur place : un nouveau monde attend", "en": "Every sheep has its place: a new world is waiting" } }
+    { "src": "img/les-petits-enclos-1.webp", "alt": { "fr": "Le Bois des Lucioles : on pose une luciole, et des croix barrent les cases interdites", "en": "The Firefly Wood: place a firefly, and crosses mark the squares now ruled out" } },
+    { "src": "img/les-petits-enclos-2.webp", "alt": { "fr": "Le Jardin des Chats : chaque grille finie ramène ses chats dans leur parc", "en": "The Cat Garden: each finished grid brings its cats back to their pen" } },
+    { "src": "img/les-petits-enclos-3.webp", "alt": { "fr": "Les Îles des Hiboux : chacun a sa place, le petit berger saute de joie", "en": "The Owl Islands: everyone has a place, and the young shepherd jumps for joy" } }
   ],
   "screens": "portrait",
   "color": "#d8dfc8",
@@ -43,8 +43,8 @@
       "en": "Combine several constraints, rule out possibilities and test an assumption."
     },
     "how": {
-      "fr": "200 grilles à solution unique, de 4 × 4 à 8 × 8, classées selon les déductions nécessaires. Les indices rappellent une règle générale sans montrer la case. Les règles et indices demandent de lire ou d’être accompagné.",
-      "en": "200 uniquely solvable grids, from 4 × 4 to 8 × 8, ordered by the deductions needed. Hints explain a general rule without revealing a square. Rules and hints require reading or help from an adult."
+      "fr": "100 grilles à solution unique, de 4 × 4 à 8 × 8, classées selon les déductions nécessaires : 40 très simples, 25 simples, 20 normales, 10 un peu dures, 5 très dures. L’aide dit ce que l’enfant peut faire maintenant et pourquoi, le montre sur la grille, et prévient quand il est bloqué. Les règles et l’aide demandent de lire ou d’être accompagné ; les phrases de l’aide s’écoutent en appuyant dessus.",
+      "en": "100 uniquely solvable grids, from 4 × 4 to 8 × 8, ordered by the deductions needed: 40 very simple, 25 simple, 20 medium, 10 a little hard, 5 very hard. The help says what the child can do now and why, shows it on the grid, and warns when the child is stuck. Rules and help require reading or help from an adult; the help’s sentences can be heard by tapping them."
     }
   },
   "session": {
@@ -53,7 +53,7 @@
       15
     ],
     "natural_end": true,
-    "total_hours": 15
+    "total_hours": 6
   },
   "content": {
     "fr": "Des animaux à installer dans des paysages doux. Pas de chronomètre, de vies à perdre ni de combat.",
