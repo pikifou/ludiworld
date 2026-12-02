@@ -32,6 +32,6 @@ LudiSite.en({
   f1: 'See it all: “Download my data” in your account.',
   f2: 'Erase it all in one go: “Delete my account”. The account, the online copy, your answers and your views disappear at once.',
   f3: 'What is on a device is erased from the parent side of that device (Settings).',
-  f4: 'A question or a request: <a href="https://github.com/pikifou/ludiworld/issues">write to us on GitHub</a> (a free GitHub account is needed). You can also contact your data protection authority.',
+  f4: 'A question or a request: write to us at <a href="mailto:bonjour@ludiworld.app">bonjour@ludiworld.app</a>. You can also contact your data protection authority.',
   g: 'Accounts are for adults only: a parent creates one, and the child has no access to it.'
 });

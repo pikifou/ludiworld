@@ -1,0 +1,202 @@
+/* Ludiworld, Vos idées : la boîte à idées et les sondages. La matière du site (papier, grain, coins irréguliers, cartes penchées) ;
+   les idées sont des billets posés sur la table, le formulaire une carte moutarde, le sondage une carte bleu profond.
+   Les profils d'exemple se reconnaissent par la forme (pointillés, badge écrit), jamais par la couleur seule. */
+
+.tete-idees h1 { max-width: 12em; }
+
+/* ---------- La mise en page : la liste à gauche, ce qu'on écrit à droite (sur téléphone : ce qu'on écrit d'abord) ---------- */
+.id-plan { display: grid; gap: clamp(36px, 5vw, 56px); align-items: start; }
+@media (min-width: 960px) {
+  .id-plan { grid-template-columns: minmax(0, 1fr) minmax(300px, 370px); column-gap: clamp(40px, 5vw, 80px); }
+  .id-cote { grid-column: 2; grid-row: 1; display: grid; gap: 44px; padding-top: 8px; }
+  .id-liste { grid-column: 1; grid-row: 1; }
+}
+@media (max-width: 959px) { .id-cote { display: grid; gap: 36px; } }
+
+.id-ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Le badge « Profil d'exemple » : écrit, en capitales, bordé de pointillés (comme le badge BOT) ---------- */
+.id-badge {
+  display: inline-flex; align-items: center; vertical-align: .12em; white-space: nowrap;
+  padding: 2px 7px 1px; margin: 0 2px;
+  font: 800 .68rem/1.3 var(--f-display); letter-spacing: .08em; text-transform: uppercase;
+  background: var(--nuit); color: var(--papier);
+  border: 1.5px dashed rgba(251, 247, 238, .65); border-radius: 4px 7px 4px 6px;
+}
+
+/* ---------- Proposer : la carte moutarde ---------- */
+.id-proposer {
+  background: var(--soleil); background-image: var(--grain); color: var(--encre);
+  padding: clamp(22px, 3.2vw, 32px); border-radius: var(--r-paper-2); transform: rotate(-1deg);
+  box-shadow: 6px 7px 0 var(--soleil-fonce), 14px 16px 0 rgba(29, 43, 79, .12);
+  animation: rise .8s cubic-bezier(.2, .7, .2, 1) .15s both;
+}
+.id-proposer h2 { font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.55rem, 3vw, 2rem); line-height: 1.05; margin-bottom: 14px; }
+.id-label { display: block; font-family: var(--f-display); font-weight: 700; font-size: 1.02rem; line-height: 1.25; margin-bottom: 6px; }
+#id-texte {
+  display: block; width: 100%; min-height: 96px; resize: vertical; padding: 10px 12px;
+  font: 400 1.02rem/1.45 var(--f-body); color: var(--encre); background: var(--carte);
+  border: 2px solid var(--encre); border-radius: 10px 16px 8px 14px;
+}
+#id-texte:focus-visible { outline: 3px solid var(--nuit); outline-offset: 2px; }
+.id-compteur { margin: 2px 0 10px; text-align: right; font-size: .82rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.id-case { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; cursor: pointer; }
+.id-case input { width: 22px; height: 22px; accent-color: var(--nuit); flex: none; }
+.id-age[hidden] { display: none; }
+.id-age { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px 32px; font-weight: 500; }
+.id-age select { min-height: 42px; padding: 4px 10px; font: inherit; color: var(--encre); background: var(--carte); border: 2px solid var(--encre); border-radius: 8px 12px 7px 11px; }
+.id-rappel { margin: 10px 0 16px; font-size: .9rem; font-weight: 500; line-height: 1.4; }
+.id-proposer .btn-ink { border: 0; cursor: pointer; }
+.id-proposer .btn-ink[disabled] { opacity: .6; cursor: wait; }
+.id-msg { margin: 12px 0 0; font-weight: 600; min-height: 1.4em; }
+.id-msg:empty { min-height: 0; margin: 0; }
+.id-boutons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 16px 0 0; }
+.id-lien {
+  background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--encre);
+  font: 700 1rem/1.2 var(--f-display); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+
+/* Les idées que le parent a envoyées : une petite liste sous le formulaire, l'état écrit en premier. */
+.id-miennes { margin-top: 22px; padding-top: 16px; border-top: 2px dashed rgba(42, 58, 92, .35); }
+.id-miennes h3 { font-family: var(--f-display); font-weight: 800; font-size: 1.05rem; margin-bottom: 8px; }
+.id-miennes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.id-mienne { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: .92rem; line-height: 1.35; }
+.id-mienne-etat { grid-column: 1 / -1; font: 800 .72rem/1.2 var(--f-display); letter-spacing: .08em; text-transform: uppercase; }
+.id-etat-a-relire .id-mienne-etat::before { content: "… "; }
+.id-etat-acceptee .id-mienne-etat::before { content: "✓ "; }
+.id-etat-refusee .id-mienne-etat::before { content: "✗ "; }
+.id-mienne .id-lien { font-size: .86rem; align-self: start; }
+
+/* ---------- Les sondages : la carte bleu profond ---------- */
+#id-sondages { display: grid; gap: 30px; }
+#id-sondages:empty { display: none; }
+.id-sondage {
+  background: var(--nuit); color: var(--papier); padding: clamp(22px, 3vw, 30px);
+  border-radius: var(--r-paper-3); transform: rotate(.8deg);
+  box-shadow: 5px 6px 0 var(--nuit-2), 12px 14px 0 rgba(29, 43, 79, .14);
+  animation: rise .8s cubic-bezier(.2, .7, .2, 1) .3s both;
+}
+.id-sondage.id-ferme { transform: rotate(-.4deg); background: var(--nuit-2); }
+.id-sondage-k {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 8px;
+  font: 800 .8rem/1 var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--ciel);
+}
+.id-sondage-k::before { content: ""; width: 12px; height: 12px; background: var(--soleil); border-radius: 50% 40% 55% 45%; }
+.id-ferme .id-sondage-k::before { background: transparent; border: 2px solid var(--ciel); }
+.id-sondage h3 { font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.3rem, 2.4vw, 1.6rem); line-height: 1.15; margin-bottom: 16px; }
+.id-choix { display: grid; gap: 10px; }
+.id-choix-b {
+  display: flex; align-items: center; min-height: 50px; width: 100%; padding: 10px 16px; cursor: pointer; text-align: left;
+  font: 700 1.05rem/1.2 var(--f-display); color: var(--encre); background: var(--papier);
+  border: 0; border-radius: 12px 18px 10px 16px; box-shadow: 3px 4px 0 rgba(0, 0, 0, .25);
+  transition: transform .15s ease;
+}
+.id-choix-b:hover { transform: translate(-1px, -2px); }
+.id-choix-b[aria-pressed="true"] { outline: 3px solid var(--soleil); outline-offset: 2px; }
+.id-choix-b:focus-visible { outline: 3px solid var(--soleil); outline-offset: 3px; }
+.id-resultats { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.id-resultats li { display: grid; grid-template-columns: 1fr 3.2em; gap: 4px 10px; align-items: center; }
+.id-r-nom { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-weight: 500; line-height: 1.25; }
+.id-r-nom .id-ico { width: 18px; height: 18px; color: var(--soleil); stroke-width: 3; }
+.id-r-moi { color: var(--ciel); font-size: .88rem; }
+.id-moi-choix .id-r-nom { font-weight: 700; }
+.id-r-piste { display: block; height: 12px; background: rgba(251, 247, 238, .14); border-radius: 3px 6px 4px 5px; overflow: hidden; }
+.id-r-piste i { display: block; height: 100%; background: var(--soleil); border-radius: 0 5px 4px 0; }
+.id-moi-choix .id-r-piste i { background: repeating-linear-gradient(135deg, var(--soleil) 0 7px, var(--soleil-fonce) 7px 10px); }
+.id-r-n { font: 800 1rem/1 var(--f-display); text-align: right; font-variant-numeric: tabular-nums; }
+.id-sondage-total { margin: 16px 0 0; font-size: .9rem; color: #d9dfec; }
+.id-lien-clair {
+  display: inline-block; margin-top: 10px; padding: 4px 0; background: none; border: 0; cursor: pointer;
+  font: 700 1rem/1.2 var(--f-display); color: var(--soleil); text-decoration: underline; text-underline-offset: 4px;
+}
+
+/* ---------- La liste des idées ---------- */
+.id-liste-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 20px; margin-bottom: 12px; }
+.id-liste-tete h2 { font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.7rem, 3.6vw, 2.5rem); line-height: 1.05; }
+.id-tri { display: flex; gap: 6px; flex-wrap: wrap; }
+.id-tri button {
+  min-height: 42px; padding: 6px 14px; cursor: pointer;
+  font: 700 .95rem/1 var(--f-display); color: var(--encre); background: transparent;
+  border: 2px solid var(--encre); border-radius: 12px 16px 10px 14px;
+}
+.id-tri button[aria-pressed="true"] { background: var(--encre); color: var(--papier); box-shadow: 3px 3px 0 var(--soleil); }
+.id-note-ex { max-width: 46em; margin: 0 0 30px; font-size: .92rem; line-height: 1.5; color: var(--encre-douce); }
+.id-note-ex .id-badge { margin-left: 0; }
+
+.id-idees { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; }
+.id-attente { font-style: italic; color: var(--encre-douce); }
+.id-erreur { font-style: normal; font-weight: 600; color: var(--corail-encre); }
+
+/* Un billet : à gauche le talon (le nombre de parents), à droite l'idée. */
+.id-idee {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr);
+  background: var(--carte); box-shadow: var(--shadow-paper);
+  animation: id-pose .6s cubic-bezier(.2, .7, .2, 1) both;
+}
+.id-idee:nth-child(3n+1) { border-radius: 6px 18px 10px 24px; transform: rotate(-.5deg); }
+.id-idee:nth-child(3n+2) { border-radius: 16px 6px 22px 10px; transform: rotate(.4deg); }
+.id-idee:nth-child(3n+3) { border-radius: 10px 22px 6px 16px; transform: rotate(-.2deg); }
+.id-idee:nth-child(2) { animation-delay: .07s; } .id-idee:nth-child(3) { animation-delay: .14s; }
+.id-idee:nth-child(4) { animation-delay: .21s; } .id-idee:nth-child(5) { animation-delay: .28s; }
+.id-idee:nth-child(6) { animation-delay: .35s; } .id-idee:nth-child(n+7) { animation-delay: .42s; }
+.id-calme .id-idee, .id-calme .id-proposer, .id-calme .id-sondage { animation: none; }
+@keyframes id-pose { from { opacity: 0; transform: translateY(18px) rotate(-2deg); } }
+
+.id-voix {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+  padding: 18px 6px 14px; border-right: 2px dashed rgba(29, 43, 79, .22); text-align: center;
+}
+.id-n { font: 800 2.3rem/1 var(--f-display); font-variant-numeric: tabular-nums; }
+.id-voix span { font-size: .78rem; font-weight: 600; color: var(--encre-douce); }
+.id-corps { padding: 16px 20px 16px 18px; min-width: 0; }
+.id-texte { margin: 0 0 8px; font-family: var(--f-edito); font-weight: 500; font-size: 1.16rem; line-height: 1.38; overflow-wrap: anywhere; }
+.id-qui { margin: 0 0 12px; font-size: .9rem; line-height: 1.45; color: var(--encre-douce); }
+.id-qui b { color: var(--encre); font-weight: 700; }
+.id-qui-ligne { display: block; font-size: .84rem; font-style: italic; }
+.id-bas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+
+/* « Moi aussi » : une main levée ; fait, une coche et le fond plein (la forme change, pas seulement la couleur). */
+.id-moi {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 6px 16px 6px 12px; cursor: pointer;
+  font: 800 1rem/1 var(--f-display); color: var(--encre); background: transparent; text-decoration: none;
+  border: 2px solid var(--encre); border-radius: 22px 18px 20px 24px;
+  transition: transform .15s ease;
+}
+.id-moi:hover { transform: translate(-1px, -1px); background: rgba(232, 174, 60, .22); }
+.id-moi[aria-pressed="true"] { background: var(--encre); color: var(--papier); box-shadow: 3px 3px 0 var(--soleil); }
+.id-moi[aria-pressed="true"] .id-ico { stroke-width: 3; }
+.id-moi[disabled] { opacity: .6; cursor: wait; }
+.id-exemples { margin: 0; font-size: .86rem; color: var(--encre-douce); }
+.id-noms { font-style: italic; }
+.id-msg-court { flex-basis: 100%; margin: 0; font-size: .88rem; font-weight: 600; color: var(--corail-encre); }
+
+/* L'idée d'un profil d'exemple : papier plus pâle et bord en pointillés. */
+.id-de-exemple { background: var(--papier-2); box-shadow: none; outline: 2px dashed rgba(29, 43, 79, .3); outline-offset: -2px; }
+.id-de-exemple .id-voix { border-right-color: rgba(29, 43, 79, .3); }
+
+/* Sorti : un tampon, et le lien vers le jeu. */
+.id-sorties { margin-top: clamp(56px, 8vw, 96px); }
+.id-sorties h2 {
+  font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.6rem, 3.4vw, 2.3rem); line-height: 1.05; margin-bottom: 24px;
+  display: flex; align-items: center; gap: 14px;
+}
+.id-sorties h2::after { content: ""; flex: 1; border-top: 2px dashed rgba(29, 43, 79, .25); }
+.id-sorties .id-idees { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+.id-tampon {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 3px 12px 2px 8px;
+  font: 800 .9rem/1.2 var(--f-display); letter-spacing: .12em; text-transform: uppercase; color: var(--feuille);
+  border: 3px solid var(--feuille); border-radius: 6px 10px 5px 9px; transform: rotate(-4deg);
+}
+.id-tampon .id-ico { width: 18px; height: 18px; fill: var(--feuille); stroke: var(--feuille); stroke-width: 1.5; }
+.id-jeu {
+  display: inline-flex; align-items: center; gap: 6px; font: 800 1rem/1.2 var(--f-display); color: var(--corail-encre);
+  text-decoration: underline; text-underline-offset: 4px;
+}
+
+@media (max-width: 480px) {
+  .id-idee { grid-template-columns: 58px minmax(0, 1fr); }
+  .id-n { font-size: 1.9rem; }
+  .id-corps { padding: 14px 14px 14px 14px; }
+  .id-texte { font-size: 1.06rem; }
+  .id-proposer, .id-sondage { transform: none; }
+}

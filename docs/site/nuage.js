@@ -1,6 +1,6 @@
 /* Ludiworld : le compte du parent et la synchro, chez Supabase, en fetch simple (aucune dépendance).
    N'est appelé que sur les pages du compte, si le parent a activé la synchro par l'appli, et pour les avis de parents
-   (la fiche d'un jeu les lit sans compte ; le parent connecté donne le sien). Le kit des jeux n'y touche jamais.
+   (la fiche d'un jeu les lit sans compte ; le parent connecté donne le sien), et pour Vos idées (idees/). Le kit des jeux n'y touche jamais.
    Testé dans tests/nuage.test.js. L'adresse et la clé publique sont dans site/barre.js. */
 (function (root) {
   'use strict';
@@ -191,6 +191,53 @@
       return moi('/rest/v1/avis?jeu=eq.' + jeu, { method: 'DELETE' });
     }
 
+    // ---------- Vos idées : la boîte à idées et les sondages (lot 3, spec/idees.md) ----------
+    var AGES_IDEE = ['4-5', '6-7', '8-10', '11-12'];
+    function idUuid(id) { return typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id); }
+    // Ce que tout le monde lit, sans jeton même connecté : { idees: [...], profils: [...] }.
+    function ideesPubliques() {
+      return requete('/rest/v1/rpc/idees_publiques', { method: 'POST', corps: {} }, null).then(function (r) {
+        return { idees: (r && Array.isArray(r.idees)) ? r.idees : [], profils: (r && Array.isArray(r.profils)) ? r.profils : [] };
+      });
+    }
+    function sondagesPublics() {
+      return requete('/rest/v1/rpc/sondages_publics', { method: 'POST', corps: {} }, null).then(function (r) { return Array.isArray(r) ? r : []; });
+    }
+    // Ce que le parent connecté a déjà fait ici : ses idées (tous états), ses « Moi aussi », ses réponses. Sans compte : rien.
+    function mesIdees() {
+      if (!session()) return Promise.resolve({ idees: [], voix: [], reponses: {} });
+      return Promise.all([
+        lireTable('idees?select=id,texte,age,langue,etat,jeu,cree_le&order=cree_le.desc'),
+        lireTable('idees_voix?select=idee_id'),
+        lireTable('sondages_reponses?select=sondage_id,choix')
+      ]).then(function (r) {
+        var rep = {};
+        (r[2] || []).forEach(function (x) { rep[x.sondage_id] = x.choix; });
+        return { idees: r[0] || [], voix: (r[1] || []).map(function (x) { return x.idee_id; }), reponses: rep };
+      });
+    }
+    // i : { texte, age (tranche, facultative), langue }. Une phrase, 8 à 200 caractères. Rend l'identifiant de l'idée.
+    function proposerIdee(i) {
+      i = i || {};
+      var t = String(i.texte || '').replace(/\s+/g, ' ').trim();
+      if (t.length < 8 || t.length > 200) return Promise.reject(erreur('texte'));
+      return rpc('proposer_idee', { p_texte: t, p_age: AGES_IDEE.indexOf(i.age) !== -1 ? i.age : null, p_langue: i.langue === 'en' ? 'en' : 'fr' });
+    }
+    // « Moi aussi » (oui = false le retire). Rend le nouveau nombre de parents.
+    function moiAussi(idee, oui) {
+      if (!idUuid(idee)) return Promise.reject(erreur('idee'));
+      return rpc('moi_aussi', { p_idee: idee, p_oui: oui !== false });
+    }
+    function retirerIdee(idee) {
+      if (!idUuid(idee)) return Promise.reject(erreur('idee'));
+      return moi('/rest/v1/idees?id=eq.' + idee, { method: 'DELETE' });
+    }
+    function repondreSondage(sondage, choix) {
+      if (!idUuid(sondage)) return Promise.reject(erreur('sondage'));
+      if (typeof choix !== 'string' || !/^[a-z0-9-]{1,30}$/.test(choix)) return Promise.reject(erreur('choix'));
+      return rpc('repondre_sondage', { p_sondage: sondage, p_choix: choix });
+    }
+
     function trie(v) {
       return JSON.stringify(v, function (k, x) {
         if (x && typeof x === 'object' && !Array.isArray(x)) {
@@ -343,7 +390,14 @@
       noterUsage: function (lot, opts) { return requete('/rest/v1/rpc/noter_usage', { method: 'POST', corps: { p_evts: lot }, keepalive: !!(opts && opts.keepalive) }, null); },
       lireAvis: lireAvis,
       donnerAvis: donnerAvis,
-      retirerAvis: retirerAvis
+      retirerAvis: retirerAvis,
+      ideesPubliques: ideesPubliques,
+      sondagesPublics: sondagesPublics,
+      mesIdees: mesIdees,
+      proposerIdee: proposerIdee,
+      moiAussi: moiAussi,
+      retirerIdee: retirerIdee,
+      repondreSondage: repondreSondage
     };
   }
 

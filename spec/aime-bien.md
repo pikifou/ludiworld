@@ -11,7 +11,7 @@ Comme pour les jeux, **la fiche dit la vérité** : la pub sur YouTube, l'abonne
 ## Où
 `docs/aime-bien/fiches.json` : `{ "ludi": 1, "items": [ … ] }`. Validé par `node tools/valider.js` et les tests.
 
-On propose une fiche par l'issue « Recommander une série, un film ou une appli » (`.github/ISSUE_TEMPLATE/recommander.yml`), ajoutée à la main.
+C'est la sélection de Ludiworld (Julien, 2026-11-26) : pas de file de propositions, pas de vote, pas de formulaire. Une famille peut en signaler une par e-mail (bonjour@ludiworld.app) ; la fiche s'ajoute à la main.
 
 ## Champs
 

@@ -62,7 +62,6 @@
       avisMots: 'Des parents écrivent :',
       avisNote: 'Ces avis viennent de parents connectés. Leurs mots sont lus par Julien avant d’être montrés, sans nom.',
       nouveau: 'Nouveau',
-      code: 'Le code du jeu',
       fermer: 'Fermer la fiche', images: 'Images du jeu', plusAvant: 'Images précédentes', plusApres: 'Images suivantes',
       agrandir: function (a) { return 'Agrandir l\'image : ' + a; },
       retour: 'Revenir à la fiche', avant: 'Image précédente', apres: 'Image suivante',
@@ -99,7 +98,6 @@
       avisMots: 'Parents write:',
       avisNote: 'These views come from signed-in parents. Their words are read by Julien before being shown, with no name.',
       nouveau: 'New',
-      code: 'The game\'s code',
       fermer: 'Close the card', images: 'Pictures of the game', plusAvant: 'Previous pictures', plusApres: 'Next pictures',
       agrandir: function (a) { return 'Enlarge the picture: ' + a; },
       retour: 'Back to the card', avant: 'Previous picture', apres: 'Next picture',
@@ -481,7 +479,6 @@
     var niveau = T.niveau[lv.level] ? lv.level : 'none';
     var tiers = Array.isArray(g.third_parties) ? g.third_parties.filter(function (x) { return typeof x === 'string'; }) : [];
     var auteur = g.author && typeof g.author.name === 'string' ? g.author.name : '';
-    var code = https(g.author && g.author.url);
     var ims = images(g, l);
     var avant = (Array.isArray(o.avant) ? o.avant : []).filter(Boolean);
     panneau.style.setProperty('--jc', couleur(g.color));
@@ -515,7 +512,7 @@
       // L'avis des parents (rien sous 5 avis), puis celui du parent connecté (o.apresAvis, côté parent de l'appli).
       o.avisPublics === false ? null : sectionAvis(g, l),
       o.apresAvis || null,
-      // Le reste, replié : comment ça se joue, les sites contactés et leur contrôle, le code. Les engagements, les mêmes pour tous les jeux,
+      // Le reste, replié : comment ça se joue, les sites contactés et leur contrôle (plus de lien vers le code, Julien 2026-11-24). Les engagements, les mêmes pour tous les jeux,
       // ne sont dits qu'une fois, dans la charte de l'accueil (Julien, 2026-11-18).
       el('details', { class: 'cat-tout' }, [
         el('summary', null, [el('span', { text: T.tout }), svg('apres', 'cat-tout-fleche')]),
@@ -524,9 +521,6 @@
           el('h3', { text: T.engagements }),
           el('p', { class: 'cat-tiers', text: tiers.length ? T.tiers(tiers.join(', ')) : T.tiersAucun }),
           ligneControle(g, l)
-        ]),
-        el('div', { class: 'cat-f-pied' }, [
-          code ? el('a', { class: 'cat-lien', href: code, target: '_blank', rel: 'noopener', text: T.code }) : null
         ])
       ])
     ]);

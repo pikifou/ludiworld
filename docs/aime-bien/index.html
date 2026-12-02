@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Ludiworld aime bien</title>
-  <meta name="description" content="Des séries, des films et des applis qui rendent les enfants curieux, recommandés par des parents. Pour que le temps d'écran ait du sens.">
+  <meta name="description" content="Des séries, des films et des applis qui rendent les enfants curieux, choisis par Ludiworld. Pour que le temps d'écran ait du sens.">
   <meta name="theme-color" content="#a94f24">
   <link rel="icon" href="../icons/marmotte-192.png">
   <link rel="apple-touch-icon" href="../icons/marmotte-180.png">
@@ -12,6 +12,7 @@
   <link rel="preload" href="../fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../site/barre.css">
   <link rel="stylesheet" href="../site/site.css">
+  <link rel="stylesheet" href="../site/pages.css">
 </head>
 <body data-page="aime">
   <a class="skip" href="#contenu" data-t="skip">Aller au contenu</a>
@@ -20,23 +21,10 @@
   <header class="page-tete tete-aime">
     <p class="kicker" data-t="kick">Ludiworld aime bien</p>
     <h1><span data-t="h1a">Apprendre peut être fun.</span> <em data-t="h1b">La preuve, loin des jeux.</em></h1>
-    <p class="lede" data-t="lede">Des séries, des films et des applis qui rendent curieux, choisis par des parents. Ce n'est pas le cœur de Ludiworld&nbsp;: c'est notre carnet d'adresses, pour que le temps d'écran ait du sens même quand ce n'est pas l'heure de jouer.</p>
+    <p class="lede" data-t="lede">Des séries, des films et des applis qui rendent curieux, choisis par Ludiworld. Ce n'est pas le cœur de Ludiworld&nbsp;: c'est notre carnet d'adresses, pour que le temps d'écran ait du sens même quand ce n'est pas l'heure de jouer.</p>
   </header>
 
   <main id="contenu" class="page-corps aime">
-    <aside class="ab-regle" aria-labelledby="regle-titre">
-      <h2 id="regle-titre" class="sr-only" data-t="ruleTitle">Comment une fiche est validée</h2>
-      <div class="ab-statut valide">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" class="fill"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
-        <p><b data-t="okT">Recommandé</b> <span data-t="okD">Un parent l'a regardé ou utilisé avec son enfant, et la fiche a été relue.</span></p>
-      </div>
-      <div class="ab-statut propose">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2c0 5 5 6 5 10s-5 5-5 10M17 2c0 5-5 6-5 10s5 5 5 10"/></svg>
-        <p><b data-t="waitT">Proposé</b> <span data-t="waitD">Quelqu'un l'a signalé. La fiche est peut-être incomplète&nbsp;: elle attend d'être vue.</span></p>
-      </div>
-      <p class="ab-votes" data-t="votes">Bientôt, les parents pourront voter et donner leur avis. Pour l'instant, c'est Julien qui valide.</p>
-    </aside>
-
     <div class="ab-filtres" role="group" aria-label="Filtrer" data-t-aria="filter">
       <button type="button" data-filtre="tout" aria-pressed="true"><span data-t="fAll">Tout</span> <span class="compte"></span></button>
       <button type="button" data-filtre="serie" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="18" height="12.5" rx="2.5"/><path d="M8.5 2.5l3.5 4 3.5-4M9 22h6"/></svg><span data-t="fSerie">Séries</span> <span class="compte"></span></button>
@@ -51,16 +39,13 @@
       </div>
     </section>
 
-    <section class="ab-groupe ab-file" aria-labelledby="ab-p-titre">
-      <h2 id="ab-p-titre" data-t="waitTitle">Proposé, en attente</h2>
-      <div class="ab-grille" id="ab-proposes" aria-live="polite"></div>
-    </section>
-
+    <!-- pages:debut -->
+    <nav class="pg-liens" aria-label="Chaque fiche a aussi sa page"><p data-t="pagesAime">Chaque fiche a aussi sa page : <a href="../aime-bien/puffin-rock/">Puffin Rock</a><span aria-hidden="true"> · </span><a href="../aime-bien/ada-twist/">Ada Twist, scientifique</a><span aria-hidden="true"> · </span><a href="../aime-bien/petit-malabar/">Petit Malabar</a><span aria-hidden="true"> · </span><a href="../aime-bien/storybots/">StoryBots</a><span aria-hidden="true"> · </span><a href="../aime-bien/il-etait-une-fois/">Il était une fois…</a><span aria-hidden="true"> · </span><a href="../aime-bien/laboratoire-emily/">Le laboratoire d'Emily</a><span aria-hidden="true"> · </span><a href="../aime-bien/cest-pas-sorcier/">C'est pas sorcier</a><span aria-hidden="true"> · </span><a href="../aime-bien/kididocs/">Kididocs</a><span aria-hidden="true"> · </span><a href="../aime-bien/todo-math/">Todo Math</a></p></nav>
+    <!-- pages:fin -->
     <aside class="relais">
       <h2 data-t="moreTitle">Une série, un film ou une appli rend votre enfant curieux&nbsp;?</h2>
-      <p data-t="moreText">Proposez-la. Une phrase suffit pour commencer&nbsp;: la fiche se complète avec les autres parents.</p>
-      <a class="btn btn-sun" href="https://github.com/pikifou/ludiworld/issues/new?template=recommander.yml" data-t="moreGo">Proposer une recommandation</a>
-      <p class="relais-note" data-t="moreNote">Pour l'instant, cela passe par un formulaire GitHub (compte gratuit). Une version plus simple viendra avec les votes.</p>
+      <p data-t="moreText">Dites-le-nous&nbsp;: nous la regarderons.</p>
+      <a class="btn btn-sun" href="mailto:bonjour@ludiworld.app" data-t="moreGo">bonjour@ludiworld.app</a>
     </aside>
   </main>
 

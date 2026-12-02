@@ -27,6 +27,7 @@
         <a href="#envies">Les envies</a>
         <a href="#comptes">Les comptes</a>
         <a href="#avis">Les avis</a>
+        <a href="#idees">Les idées</a>
         <a href="#catalogue">Le catalogue</a>
         <a href="#formules">Les formules</a>
       </nav>
@@ -129,6 +130,26 @@
         <div class="b-tableau"><table id="av-jeux"></table></div>
         <h2>Tous les avis</h2>
         <div class="b-tableau"><table id="av-table"></table></div>
+      </section>
+
+      <section data-rub="idees" hidden>
+        <h1>Les idées et les sondages</h1>
+        <p class="b-note">Une idée n'est montrée sur la page Vos idées qu'une fois acceptée ici : pas de prénom ni de nom d'enfant, pas de mot blessant. Les « Moi aussi » des parents et ceux des profils d'exemple sont comptés à part ; l'ordre de la page ne suit que les parents. Pas d'adresse à cet écran.</p>
+        <h2 id="id-relire-t">Idées à relire</h2>
+        <div id="id-relire"></div>
+        <h2>Les sondages</h2>
+        <form class="b-sondage-form" id="sd-form">
+          <label>La question <input id="sd-q" required maxlength="200" placeholder="Quel monde explorer dans le prochain jeu ?"></label>
+          <label>En anglais <input id="sd-q-en" maxlength="200" placeholder="Which world should the next game explore?"></label>
+          <label>Les choix, un par ligne, l'anglais après « | »
+            <textarea id="sd-choix" rows="4" required placeholder="La mer | The sea&#10;L'espace | Space&#10;La forêt | The forest"></textarea>
+          </label>
+          <button type="submit" class="btn-ligne">Ouvrir ce sondage</button>
+          <p class="b-sd-msg" id="sd-msg" role="status"></p>
+        </form>
+        <div id="sd-liste"></div>
+        <h2>Toutes les idées</h2>
+        <div class="b-tableau"><table id="id-table"></table></div>
       </section>
 
       <section data-rub="catalogue" hidden>

@@ -1,14 +1,12 @@
 # Make a game Ludiworld-ready
 
-**FR** · Ce fichier est fait pour être lu par une IA de code (Claude, Cursor, Copilot…). Donnez-lui cette consigne :
-> Lis https://raw.githubusercontent.com/pikifou/ludiworld/main/LUDIWORLD.md et rends mon jeu compatible Ludiworld, puis aide-moi à le publier sur GitHub Pages.
+> **Rangé.** Ludiworld est aujourd'hui le catalogue des jeux de Julien : il ne reçoit pas de jeux d'autres créateurs. Ce guide sert aux jeux de Julien et reste pour plus tard. / **Set aside.** Ludiworld is now the catalogue of Julien's games and does not take games from other creators. This guide serves Julien's games and is kept for later.
 
-Ensuite, proposez le jeu ici : https://github.com/pikifou/ludiworld/issues/new?template=proposer-un-jeu.yml
+**FR** · Ce fichier est fait pour être lu par une IA de code (Claude, Cursor, Copilot…). Donnez-lui cette consigne :
+> Lis https://raw.githubusercontent.com/pikifou/ludiworld/main/spec/guide-createurs.md et rends mon jeu compatible Ludiworld, puis aide-moi à le publier sur GitHub Pages.
 
 **EN** · This file is written for a coding AI. Give it this instruction:
-> Read https://raw.githubusercontent.com/pikifou/ludiworld/main/LUDIWORLD.md and make my game Ludiworld-ready, then help me publish it on GitHub Pages.
-
-Then submit the game here: https://github.com/pikifou/ludiworld/issues/new?template=proposer-un-jeu.yml
+> Read https://raw.githubusercontent.com/pikifou/ludiworld/main/spec/guide-createurs.md and make my game Ludiworld-ready, then help me publish it on GitHub Pages.
 
 ---
 

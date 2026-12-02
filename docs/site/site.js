@@ -8,14 +8,15 @@
   var LANG_KEY = 'ludiworld.lang';
   // Les pages du site sont à un dossier de la racine ; l'accueil, à la racine même (data-base="").
   var BASE = document.body && document.body.hasAttribute('data-base') ? document.body.getAttribute('data-base') : '../';
-  var GH = 'https://github.com/pikifou/ludiworld';
+  // Écrire à Ludiworld : une adresse e-mail, plus GitHub (Julien, 2026-11-24).
+  var CONTACT = 'bonjour@ludiworld.app';
 
   // Textes communs à toutes les pages.
   var T = {
     fr: {
-      foot: 'Fait par Julien (pikifou), d\'abord pour son fils.',
+      foot: 'Les jeux de Julien.',
       footPrivacy: 'Ce que Ludiworld fait des données',
-      footCode: 'Le code sur GitHub',
+      footContact: 'Nous écrire', footConseils: 'Conseils aux parents',
       years: function (a, b) { return a + ' à ' + b + ' ans'; },
       langs: { fr: 'français', en: 'anglais' },
       gError: 'Les fiches n\'ont pas pu se charger. Réessayez avec du réseau.',
@@ -28,15 +29,13 @@
       recoLearn: 'Ce qu\'on y apprend', recoWhy: 'Pourquoi on aime', recoWatch: 'À savoir', recoWhere: 'Où regarder', recoLang: 'Langues',
       recoWhereApp: 'Où la trouver',
       recoMissing: 'À compléter',
-      recoPartial: 'Fiche partielle. Vous connaissez ? Aidez à la compléter.',
       recoNone: 'Rien ici pour l\'instant.',
-      recoQueueNone: 'Personne n\'a encore rien proposé. Soyez le premier parent à le faire.',
       copied: 'Copié', copy: 'Copier'
     },
     en: {
-      foot: 'Made by Julien (pikifou), first for his son.',
+      foot: 'Julien\'s games.',
       footPrivacy: 'What Ludiworld does with data',
-      footCode: 'The code on GitHub',
+      footContact: 'Write to us', footConseils: 'Advice for parents',
       years: function (a, b) { return 'ages ' + a + ' to ' + b; },
       langs: { fr: 'French', en: 'English' },
       gError: 'The cards could not load. Try again with a connection.',
@@ -49,9 +48,7 @@
       recoLearn: 'What it teaches', recoWhy: 'Why we like it', recoWatch: 'Worth knowing', recoWhere: 'Where to watch', recoLang: 'Languages',
       recoWhereApp: 'Where to get it',
       recoMissing: 'To be completed',
-      recoPartial: 'Partial card. Know it? Help complete it.',
       recoNone: 'Nothing here yet.',
-      recoQueueNone: 'Nobody has suggested anything yet. Be the first parent to do so.',
       copied: 'Copied', copy: 'Copy'
     }
   };
@@ -146,7 +143,8 @@
     f.textContent = '';
     f.appendChild(el('p', null, [
       el('span', { text: C().foot }), ' ',
-      el('a', { href: GH, text: C().footCode }), ' ',
+      el('a', { href: 'mailto:' + CONTACT, text: C().footContact }), ' ',
+      el('a', { href: BASE + (lang === 'en' ? 'en/advice/' : 'conseils/'), text: C().footConseils }), ' ',
       el('a', { href: BASE + 'confidentialite/', text: C().footPrivacy })
     ]));
   }
@@ -211,8 +209,7 @@
           el('dt', { text: r.type === 'appli' ? c.recoWhereApp : c.recoWhere }), manque(r.where),
           r.languages ? el('dt', { text: c.recoLang }) : null,
           r.languages ? el('dd', { text: r.languages.map(function (l) { return c.langs[l] || l; }).join(', ') }) : null
-        ]),
-        r.incomplete ? el('p', { class: 'reco-partielle' }, [el('a', { href: GH + '/issues/new?template=recommander.yml&title=' + encodeURIComponent('Fiche : ' + pick(r.title)), text: c.recoPartial })]) : null
+        ])
       ])
     ]);
     return a;
@@ -229,20 +226,17 @@
         ]);
       }));
     }
-    // Page complète : filtres par type, recommandé d'un côté, proposé de l'autre.
-    var val = document.getElementById('ab-valides'), prop = document.getElementById('ab-proposes');
-    if (!val || !prop) return;
+    // Page complète : filtres par type. La sélection de Ludiworld, sans file de propositions (Julien, 2026-11-26).
+    var val = document.getElementById('ab-valides');
+    if (!val) return;
     if (recosFailed) { val.replaceChildren(el('p', { class: 'jeux-wait', text: C().gError })); return; }
     if (!recos) return;
-    var vus = recos.filter(function (r) { return filtre === 'tout' || r.type === filtre; });
-    var v = vus.filter(function (r) { return r.status === 'valide'; });
-    var p = vus.filter(function (r) { return r.status !== 'valide'; });
+    var v = recos.filter(function (r) { return r.status === 'valide' && (filtre === 'tout' || r.type === filtre); });
     val.replaceChildren.apply(val, v.length ? v.map(recoCard) : [el('p', { class: 'ab-vide', text: C().recoNone })]);
-    prop.replaceChildren.apply(prop, p.length ? p.map(recoCard) : [el('p', { class: 'ab-vide', text: C().recoQueueNone })]);
     document.querySelectorAll('[data-filtre]').forEach(function (b) {
       var k = b.getAttribute('data-filtre');
       b.setAttribute('aria-pressed', String(k === filtre));
-      var n = recos.filter(function (r) { return k === 'tout' || r.type === k; }).length;
+      var n = recos.filter(function (r) { return r.status === 'valide' && (k === 'tout' || r.type === k); }).length;
       var compte = b.querySelector('.compte');
       if (compte) compte.textContent = String(n);
     });
@@ -262,20 +256,6 @@
 
   function renderAll() { renderGames(); renderRecos(); }
 
-  // ---------- Bouton « Copier » (consignes à donner à son IA) ----------
-  function copiers() {
-    document.querySelectorAll('[data-copier]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var src = document.getElementById(b.getAttribute('data-copier'));
-        if (!src || !navigator.clipboard) return;
-        navigator.clipboard.writeText(src.innerText.trim()).then(function () {
-          b.textContent = C().copied;
-          setTimeout(function () { b.textContent = D(b.getAttribute('data-t')) || C().copy; }, 1600);
-        }).catch(function () { /* rien */ });
-      });
-    });
-  }
-
   // Le parent qui lit le site reste « dans le carnet » tant qu'il est actif (sinon le code sera redemandé).
   ['pointerdown', 'keydown', 'scroll'].forEach(function (ev) {
     document.addEventListener(ev, function () { if (window.LudiBarre && LudiBarre.parentOuvert()) LudiBarre.ouvrirParent(); }, { passive: true, capture: true });
@@ -293,7 +273,6 @@
     document.querySelectorAll('[data-t]').forEach(function (n) { FR[n.getAttribute('data-t')] = n.innerHTML; });
     document.querySelectorAll('[data-t-alt]').forEach(function (n) { FR[n.getAttribute('data-t-alt')] = n.getAttribute('alt'); });
     document.querySelectorAll('[data-t-aria]').forEach(function (n) { FR[n.getAttribute('data-t-aria')] = n.getAttribute('aria-label'); });
-    copiers();
     loadGames();
     loadRecos();
     applyLang();

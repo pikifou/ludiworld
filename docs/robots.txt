@@ -1,0 +1,7 @@
+# Généré par tools/pages.js
+User-agent: *
+Disallow: /app/
+Disallow: /compte/
+Disallow: /bureau/
+
+Sitemap: https://ludiworld.app/sitemap.xml

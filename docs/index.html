@@ -6,7 +6,7 @@
   <title>Ludiworld</title>
   <script src="site/demenager.js"></script>
   <script src="site/aiguillage.js"></script>
-  <meta name="description" content="De petits jeux faits par des parents, sans pub, sans achat, sans pièges. Vous choisissez, votre enfant joue, le soleil dit quand on s'arrête.">
+  <meta name="description" content="Un catalogue de jeux qui ouvrent les yeux sur le monde, pour les enfants de 6 à 10 ans environ. Les jeux de Julien : vous choisissez les jeux et le temps de jeu, le soleil dit quand on s'arrête.">
   <meta name="theme-color" content="#a94f24">
   <link rel="icon" href="icons/marmotte-192.png">
   <link rel="apple-touch-icon" href="icons/marmotte-180.png">
@@ -22,7 +22,7 @@
 
   <div id="lw-barre"></div>
 
-  <!-- 1. Ouverture -->
+  <!-- 1. Ouverture : un catalogue de jeux, pour quel âge, et un seul bouton (lot 2, Julien 26 novembre) -->
   <header class="hero">
     <div class="hero-pic">
       <img class="hero-img" src="img/salon.webp" width="1600" height="893" fetchpriority="high"
@@ -36,46 +36,125 @@
         <span class="horizon"></span>
       </div>
       <h1 class="hero-title">
-        <span class="l1" data-t="h1a">Le soleil dit</span>
-        <span class="l2" data-t="h1b">quand on s'arrête.</span>
+        <span class="l1" data-t="h1a">Un catalogue de jeux</span>
+        <span class="l2" data-t="h1b">qui ouvrent les yeux sur le monde.</span>
       </h1>
-      <p class="lede" data-t="lede">De petits jeux faits par des parents. Vous choisissez, votre enfant joue, le soleil donne le rythme.</p>
+      <p class="lede" data-t="lede">Les jeux de Julien, pour les enfants de 6 à 10&nbsp;ans environ. Vous choisissez les jeux et le temps de jeu&nbsp;; le soleil dit quand on s'arrête.</p>
       <div class="ctas">
         <a class="btn btn-sun" href="app/#demarrer" data-app data-t="cta">Ouvrir Ludiworld</a>
-        <a class="btn-ghost" href="#comment"><span data-t="how">Comment ça marche</span> <span aria-hidden="true">↓</span></a>
       </div>
     </div>
   </header>
 
   <main>
-    <!-- 2. Le problème -->
+    <!-- 2. Le problème (décision 15) -->
     <section class="sec probleme" id="probleme" aria-labelledby="pb-title">
-      <div class="pb-grid">
-        <div class="pb-head">
+      <div class="pb2">
+        <div class="pb2-head">
           <p class="kicker" data-t="pbKick">Le problème</p>
-          <h2 id="pb-title" data-t="pbTitle">Sur la tablette, la plupart des jeux sont faits pour qu'on ne la lâche pas.</h2>
+          <h2 id="pb-title" data-t="pbTitle">Les enfants jouent tout le temps. Et on ne sait pas les arrêter.</h2>
         </div>
-        <div class="hooks">
-          <p class="hooks-title" data-t="hooksTitle">Les hameçons habituels</p>
-          <ul>
-            <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2v11a5 5 0 1 1-10 0v-2l3 3"/><circle cx="14" cy="2.5" r="1.5"/></svg><span data-t="hook1">Une pub entre deux niveaux.</span></li>
-            <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2v11a5 5 0 1 1-10 0v-2l3 3"/><circle cx="14" cy="2.5" r="1.5"/></svg><span data-t="hook2">Quelque chose à acheter, «&nbsp;juste une fois&nbsp;».</span></li>
-            <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2v11a5 5 0 1 1-10 0v-2l3 3"/><circle cx="14" cy="2.5" r="1.5"/></svg><span data-t="hook3">«&nbsp;Reviens demain&nbsp;», sinon la série est perdue.</span></li>
-            <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2v11a5 5 0 1 1-10 0v-2l3 3"/><circle cx="14" cy="2.5" r="1.5"/></svg><span data-t="hook4">Des niveaux qui ne finissent jamais.</span></li>
-          </ul>
-        </div>
-        <p class="pb-end" data-t="pbEnd">Et le soir, il faut se fâcher pour l'éteindre.</p>
-        <p class="pb-turn" data-t="pbTurn">Ludiworld part de l'autre bout&nbsp;: peu de jeux, choisis par vous, et une fin prévue d'avance.</p>
+        <ol class="pb2-points">
+          <li class="pb2-point">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L5 13.5h6L10 22l8-11.5h-6z"/></svg>
+            <h3 data-t="pb1T">Ça finit en crise</h3>
+            <p data-t="pb1">Le soir, éteindre la tablette se termine souvent en dispute.</p>
+          </li>
+          <li class="pb2-point">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3L21 21M8.6 8.8a2 2 0 1 1 2.6 2c-.6.3-.7.7-.7 1.2M10.5 14.2v.1"/></svg>
+            <h3 data-t="pb2T">Le bon contenu est introuvable</h3>
+            <p data-t="pb2">Il y a des milliers de jeux. Trouver ceux qui valent le coup prend un temps fou.</p>
+          </li>
+          <li class="pb2-point">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2v11a5 5 0 1 1-10 0v-2l3 3"/><circle cx="14" cy="2.5" r="1.5"/></svg>
+            <h3 data-t="pb3T">Tout est fait pour les retenir</h3>
+            <p data-t="pb3">Une pub entre deux niveaux, quelque chose à acheter «&nbsp;juste une fois&nbsp;», «&nbsp;reviens demain&nbsp;» sinon la série est perdue.</p>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <!-- 3. Comment ça marche : une journée -->
+    <!-- 3. La démarche (décisions 16 et 21) -->
+    <section class="sec demarche" id="demarche" aria-labelledby="dm-title">
+      <img class="dm-soleil" src="img/soleil.webp" width="420" height="417" alt="" loading="lazy">
+      <div class="dm-grid">
+        <div class="dm-head">
+          <p class="kicker" data-t="dmKick">La démarche</p>
+          <h2 id="dm-title" data-t="dmTitle">Des jeux intelligents, pas des cours déguisés.</h2>
+          <p class="dm-intro" data-t="dmIntro">Le jeu vidéo fait travailler des aptitudes. Ici, on les travaille dans un monde intéressant et ancré dans le vrai. On est content, on joue, et on apprend en même temps.</p>
+        </div>
+        <ul class="dm-tuiles">
+          <li class="dm-tuile">
+            <span class="dm-num" aria-hidden="true">1</span>
+            <h3 data-t="dm1T">Le vrai monde</h3>
+            <p data-t="dm1">Pas forcément ce qu'on voit à l'école&nbsp;: les aimants, les continents, les grandes inventions. Des petits trucs qui marchent pour de vrai.</p>
+          </li>
+          <li class="dm-tuile">
+            <span class="dm-num" aria-hidden="true">2</span>
+            <h3 data-t="dm2T">Toujours quelque chose de rigolo</h3>
+            <p data-t="dm2">Chaque jeu a des choses drôles à découvrir. On y revient parce qu'on en a envie.</p>
+          </li>
+          <li class="dm-tuile">
+            <span class="dm-num" aria-hidden="true">3</span>
+            <h3 data-t="dm3T">Une difficulté bien dosée</h3>
+            <p data-t="dm3">Ça monte doucement, pour que le jeu reste intéressant pour tout le monde.</p>
+          </li>
+        </ul>
+        <p class="dm-fin" data-t="dmEnd">En somme, des jeux qui sont tout ce que les autres ne sont pas.</p>
+      </div>
+    </section>
+
+    <!-- 4. L'histoire de Julien (décisions 9 et 17 ; pas ses 20 ans dans le jeu vidéo, décision 18) -->
+    <section class="sec julien" id="julien" aria-labelledby="ju-title">
+      <div class="ju-grid">
+        <div class="ju-head">
+          <p class="kicker" data-t="juKick">Qui fait les jeux</p>
+          <h2 id="ju-title" data-t="juTitle">Julien, un papa qui n'a pas trouvé ses jeux</h2>
+          <p data-t="juText">Julien est ingénieur en intelligence artificielle et en sciences cognitives. Il sait régler les courbes d'apprentissage et de difficulté d'un jeu, pour qu'il soit intéressant pour tout le monde. C'est ce qu'il met dans chacun.</p>
+        </div>
+        <figure class="ju-lettre">
+          <img class="ju-marmotte" src="img/marmotte-carnet.webp" width="462" height="775" alt="" loading="lazy">
+          <blockquote>
+            <p data-t="juQuote">«&nbsp;Je suis un papa qui a passé beaucoup trop de temps à essayer de trouver des jeux intéressants pour mon fils. À force de ne pas trouver, j'en ai eu marre. J'ai voulu créer ma propre ligne de jeux.&nbsp;»</p>
+          </blockquote>
+          <figcaption data-t="juSign">Julien</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5. Le catalogue (rendu par site/site.js : garder jeux-list et jeux-tous) -->
+    <section class="sec jeux" id="jeux" aria-labelledby="jeux-title">
+      <div class="jeux-grid">
+        <div class="jeux-head">
+          <p class="kicker" data-t="gKick">Le catalogue</p>
+          <h2 id="jeux-title" data-t="gTitle">Les jeux de Julien</h2>
+          <p data-t="gIntro">Chaque jeu a une fiche honnête&nbsp;: l'âge, ce qu'on y apprend, la durée d'une partie. Même quand c'est moins flatteur. Touchez un jeu pour la lire.</p>
+        </div>
+        <div class="jeux-list" id="jeux-list" aria-live="polite">
+          <p class="jeux-wait" data-t="gLoading">Les fiches arrivent…</p>
+        </div>
+      </div>
+      <p class="jeux-more"><a class="btn btn-ink" id="jeux-tous" href="les-jeux/" data-t="gMore">Voir tous les jeux</a></p>
+    </section>
+
+    <!-- 6. Les idées des familles (boîte à idées et sondages ; ni rythme promis, ni jeux annoncés) -->
+    <section class="sec idees" id="idees" aria-labelledby="id-title">
+      <div class="id-ticket">
+        <img class="id-marmotte" src="img/marmotte-salut.webp" width="603" height="775" alt="" loading="lazy">
+        <p class="kicker" data-t="idKick">Les idées des familles</p>
+        <h2 id="id-title" data-t="idTitle">Les prochains jeux se décident avec les parents.</h2>
+        <p data-t="idText">Proposez une idée dans la boîte à idées, répondez aux sondages&nbsp;: Julien choisit les jeux qu'il fait avec ce que les familles demandent.</p>
+        <p><a class="btn btn-ink" href="idees/" data-t="idMore">La boîte à idées</a></p>
+      </div>
+    </section>
+
+    <!-- 7. Le temps, réglé par le parent : le soleil qui descend, la fin douce -->
     <section class="sec journee" id="comment" aria-labelledby="j-title">
       <img class="cloud c1" src="img/nuage-2.webp" width="460" height="243" alt="">
       <img class="cloud c2" src="img/nuage-3.webp" width="307" height="187" alt="">
       <div class="j-head">
-        <p class="kicker" data-t="jKick">Comment ça marche</p>
-        <h2 id="j-title" data-t="jTitle">Une journée, le long du soleil</h2>
+        <p class="kicker" data-t="jKick">Le temps de jeu</p>
+        <h2 id="j-title" data-t="jTitle">C'est vous qui réglez le temps. Le soleil le montre.</h2>
         <p data-t="jIntro">Le temps de jeu, c'est le soleil qui traverse le ciel. Votre enfant le voit descendre, sans avoir à lire l'heure.</p>
       </div>
 
@@ -90,15 +169,8 @@
               <span data-t="t1">Matin</span>
             </div>
             <img class="mascot" src="img/marmotte-carnet.webp" width="462" height="775" alt="" loading="lazy">
-            <h3 data-t="s1Title">Le parent prépare</h3>
-            <p data-t="s1Text">Le côté parent s'ouvre avec votre code. Il a quatre onglets&nbsp;:</p>
-            <ul class="chips onglets">
-              <li data-t="f1">Mes jeux</li>
-              <li data-t="f4">Tous les jeux</li>
-              <li data-t="f2">Temps</li>
-              <li data-t="f3">Réglages</li>
-            </ul>
-            <p data-t="s1Time">Dans Mes jeux&nbsp;: le temps joué aujourd'hui, et ses jeux, avec une limite par jour pour chacun si vous voulez. Dans Tous les jeux&nbsp;: tout le catalogue, à installer d'un geste. Dans Temps&nbsp;: un temps pour les jours que vous choisissez (le mercredi et le week-end, par exemple), un autre pour les autres jours.</p>
+            <h3 data-t="s1Title">Vous réglez, avec votre code</h3>
+            <p data-t="s1Text">Le côté parent s'ouvre avec votre code à 4&nbsp;chiffres. Vous y choisissez ses jeux et son temps de jeu&nbsp;: un temps pour les jours que vous voulez, un autre pour les autres jours.</p>
           </li>
           <li class="step s2">
             <div class="badge">
@@ -106,9 +178,9 @@
               <span data-t="t2">Après-midi</span>
             </div>
             <img class="mascot" src="img/marmotte-salut.webp" width="603" height="775" alt="" loading="lazy">
-            <h3 data-t="s2Title">L'enfant joue</h3>
-            <p data-t="s2Text">Il joue aux jeux que vous avez choisis. Il peut regarder les autres et vous en demander un&nbsp;: rien ne s'installe sans vous.</p>
+            <h3 data-t="s2Title">Il joue, le soleil descend</h3>
             <p data-t="s2Sun">Pendant qu'il joue, le soleil descend dans le ciel. Il sait où il en est d'un coup d'œil.</p>
+            <p data-t="s2Text">Il peut regarder les autres jeux et vous en demander un&nbsp;: rien ne s'installe sans vous.</p>
           </li>
           <li class="step s3">
             <div class="badge">
@@ -116,7 +188,7 @@
               <span data-t="t3">Soir</span>
             </div>
             <img class="mascot" src="img/marmotte-baille.webp" width="490" height="775" alt="" loading="lazy">
-            <h3 data-t="s3Title">On s'arrête, sans surprise</h3>
+            <h3 data-t="s3Title">Une fin douce</h3>
             <p data-t="s3Text">Cinq minutes avant la fin, la marmotte baille. Vous choisissez comment ça finit&nbsp;:</p>
             <dl class="ends">
               <div class="end-soft">
@@ -133,28 +205,19 @@
         </ol>
       </div>
 
-      <aside class="note" aria-labelledby="note-title">
-        <p class="note-title" id="note-title" data-t="noteTitle">À savoir, honnêtement</p>
-        <p data-t="noteText">Une app web ne peut pas verrouiller une tablette à elle seule. Associez-la à l'épinglage d'écran d'Android ou à Family Link, ou à l'Accès guidé sur iPad. L'app explique comment faire.</p>
-      </aside>
-    </section>
-
-    <!-- 4. Les jeux -->
-    <section class="sec jeux" id="jeux" aria-labelledby="jeux-title">
-      <div class="jeux-grid">
-        <div class="jeux-head">
-          <p class="kicker" data-t="gKick">Les jeux</p>
-          <h2 id="jeux-title" data-t="gTitle">Peu de jeux, et chacun dit la vérité.</h2>
-          <p data-t="gIntro">Chaque jeu a une fiche honnête&nbsp;: l'âge, ce qu'on y apprend, la durée d'une partie. Même quand c'est moins flatteur. Touchez un jeu pour la lire.</p>
+      <div class="j-tuiles">
+        <div class="j-tuile">
+          <p class="j-tuile-titre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1.2"/><path d="M3 3l18 18"/></svg><span data-t="offT">Même sans internet</span></p>
+          <p data-t="offText">Après une première visite, l'appli s'ouvre aussi hors ligne.</p>
         </div>
-        <div class="jeux-list" id="jeux-list" aria-live="polite">
-          <p class="jeux-wait" data-t="gLoading">Les fiches arrivent…</p>
-        </div>
+        <aside class="note" aria-labelledby="note-title">
+          <p class="note-title" id="note-title" data-t="noteTitle">À savoir, honnêtement</p>
+          <p data-t="noteText">Une app web ne peut pas verrouiller une tablette à elle seule. Associez-la à l'épinglage d'écran d'Android ou à Family Link, ou à l'Accès guidé sur iPad. L'app explique comment faire.</p>
+        </aside>
       </div>
-      <p class="jeux-more"><a class="btn btn-ink" id="jeux-tous" href="les-jeux/" data-t="gMore">Voir tous les jeux</a></p>
     </section>
 
-    <!-- 5. La charte : ce que sont les jeux de Ludiworld, en positif (Julien, 2026-11-18) -->
+    <!-- 8. La charte, gratuit pour l'instant : ce que sont les jeux de Ludiworld, en positif (Julien, 2026-11-18) -->
     <section class="sec charte" id="charte" aria-labelledby="ch-title">
       <div class="ch-grid">
         <div class="ch-head">
@@ -177,20 +240,20 @@
       </div>
     </section>
 
-    <!-- 6. Ludiworld aime bien -->
+    <!-- 9. Ludiworld aime bien -->
     <section class="sec series" id="series" aria-labelledby="se-title">
       <div class="se-grid">
         <div class="se-head">
           <p class="kicker" data-t="sKick">Ludiworld aime bien</p>
           <h2 id="se-title" data-t="sTitle">Apprendre peut être fun, même loin des jeux.</h2>
-          <p data-t="sIntro">Des séries, des films et des applis qui rendent curieux, choisis par des parents. Pour que le temps d'écran ait du sens, même quand ce n'est pas l'heure de jouer.</p>
+          <p data-t="sIntro">Des séries, des films et des applis qui rendent curieux, choisis par Ludiworld. Pour que le temps d'écran ait du sens, même quand ce n'est pas l'heure de jouer.</p>
           <p><a class="btn btn-ink" href="aime-bien/" data-t="sMore">Toutes les recommandations</a></p>
         </div>
         <dl class="carnet" id="aime-apercu" aria-live="polite"></dl>
       </div>
     </section>
 
-    <!-- 8. La nuit -->
+    <!-- 10. La nuit -->
     <section class="sec nuit" id="nuit" aria-labelledby="n-title">
       <img class="moon" src="img/lune.webp" width="420" height="415" alt="" loading="lazy">
       <div class="n-grid">

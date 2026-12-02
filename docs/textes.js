@@ -13,7 +13,7 @@ window.LudiTextes = {
     hello: {
       kicker: 'Bienvenue',
       title: 'Le soleil dit quand on s’arrête.',
-      text: 'Ludiworld, ce sont de petits jeux faits par des parents, sans pub ni achats. Vous choisissez les jeux et le temps de jeu par jour. Quand le temps est écoulé, le soleil se couche et les jeux s’arrêtent.',
+      text: 'Ludiworld, ce sont les jeux de Julien : de petits jeux qui ouvrent les yeux sur le monde, sans pub ni achats. Vous choisissez les jeux et le temps de jeu par jour. Quand le temps est écoulé, le soleil se couche et les jeux s’arrêtent.',
       start: 'Préparer Ludiworld pour mon enfant',
       startHint: '2 minutes, sur cet appareil.',
       phone: 'Ludiworld se prépare sur l’appareil où votre enfant jouera (les réglages restent dessus). Si c’est une tablette, ouvrez-y cette adresse :',
@@ -364,6 +364,7 @@ window.LudiTextes = {
       eraseSync: 'Vider cet appareil',
       eraseConfirmSync: 'Vider cet appareil ? Il sera déconnecté et ne gardera rien. La copie en ligne reste intacte et revient quand vous vous reconnectez.',
       linkData: 'Ce que Ludiworld fait des données',
+      linkIdeas: 'Vos idées pour les prochains jeux',
 
       // Les « Changé : … » des réglages
       cSchool: '{m} les autres jours',
@@ -395,7 +396,7 @@ window.LudiTextes = {
     hello: {
       kicker: 'Welcome',
       title: 'The sun says when to stop.',
-      text: 'Ludiworld is a set of small games made by parents, with no ads and nothing to buy. You choose the games and the play time per day. When the time is up, the sun sets and the games stop.',
+      text: 'Ludiworld is Julien’s games: small games that open children’s eyes to the world, with no ads and nothing to buy. You choose the games and the play time per day. When the time is up, the sun sets and the games stop.',
       start: 'Set up Ludiworld for my child',
       startHint: '2 minutes, on this device.',
       phone: 'Ludiworld is set up on the device your child will play on (settings stay on it). If it’s a tablet, open this address there:',
@@ -730,6 +731,7 @@ window.LudiTextes = {
       eraseSync: 'Empty this device',
       eraseConfirmSync: 'Empty this device? It will be signed out and keep nothing. The online copy stays intact and comes back when you sign in again.',
       linkData: 'What Ludiworld does with data',
+      linkIdeas: 'Your ideas for the next games',
 
       cSchool: '{m} on other days',
       cFree: '{m} on chosen days',

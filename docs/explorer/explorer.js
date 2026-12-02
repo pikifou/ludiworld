@@ -17,7 +17,7 @@
       accueilTitre: 'Touchez une case', accueilTexte: 'Une case avec une image, c\'est un jeu qui fait travailler ce sujet. Une case avec un +, il n\'y a pas encore de jeu.',
       legJoue: 'Joué', legAppris: 'A appris un truc', legAdore: 'A adoré', legEssayer: 'Jeu à essayer', legVide: 'Pas encore de jeu', legEnvie: 'Dans nos envies', legSens: 'Toutes les cases sont ouvertes : on va où on veut.',
       leJeu: 'Le jeu sur ce sujet', lesJeux: 'Les jeux sur ce sujet',
-      sansJeu: 'Il n\'y a pas encore de jeu ici.', envie: 'On voudrait ça', envieOui: 'Retirer de nos envies', envieDedans: 'C\'est dans vos envies.', envieNote: 'Une liste pour vous : ça ne prévient personne et aucun jeu n\'est promis.', creer: 'Créer ce jeu', creerNote: 'Comptez une soirée, avec une IA. Le pas à pas est là.',
+      sansJeu: 'Il n\'y a pas encore de jeu ici.', envie: 'On voudrait ça', envieOui: 'Retirer de nos envies', envieDedans: 'C\'est dans vos envies.', envieNote: 'Une liste pour vous : ça ne prévient personne et aucun jeu n\'est promis.',
       voir: 'À découvrir ensemble', voirDans: 'Recommandé dans « Ludiworld aime bien »',
       dit: 'Qu\'en dit {n} ?', ditSans: 'Qu\'en dit l\'enfant ?', appris: 'J\'ai appris un truc', adore: 'J\'ai adoré', bof: 'Bof',
       temps: '{t} de jeu', parties: { un: '1 partie', plus: '{n} parties' }, dernier: 'Dernière partie le {d}', jamais: 'Pas encore joué',
@@ -29,7 +29,7 @@
       apprend: 'Ce qu\'on y apprend', travaille: 'Les sujets de ce jeu', ages: 'De {a} à {b} ans', horsAge: 'Prévu pour {a} à {b} ans, {n} a {x} ans.',
       goal: { core: 'Apprendre est le but', side: 'On apprend en passant', none: 'Pour le plaisir' },
       envies: 'Nos envies : {n}', enviesTitre: 'Nos envies', enviesTexte: 'Touchez un sujet pour le retrouver dans l\'arbre, ou le retirer.', enviesRien: 'Rien pour l\'instant. Touchez une case vide pour ajouter une envie.',
-      rien: 'Rien pour « {q} » pour l\'instant.', rienCreer: 'Créer un jeu là-dessus', pasEncore: 'Pas encore de jeu', jeu: 'Jeu',
+      rien: 'Rien pour « {q} » pour l\'instant.', pasEncore: 'Pas encore de jeu', jeu: 'Jeu',
       fermer: 'Fermer', charge: 'L\'arbre n\'a pas pu se charger. Réessayez avec du réseau.', enfant: 'L\'enfant'
     },
     en: {
@@ -38,7 +38,7 @@
       accueilTitre: 'Touch a square', accueilTexte: 'A square with a picture is a game that works on this topic. A square with a + has no game yet.',
       legJoue: 'Played', legAppris: 'Learnt something', legAdore: 'Loved it', legEssayer: 'Game to try', legVide: 'No game yet', legEnvie: 'On our wish list', legSens: 'All the squares are open: go wherever you like.',
       leJeu: 'The game on this topic', lesJeux: 'The games on this topic',
-      sansJeu: 'There is no game here yet.', envie: 'We\'d like this', envieOui: 'Remove from our wishes', envieDedans: 'It\'s on your wish list.', envieNote: 'A list for you: nobody is told and no game is promised.', creer: 'Make this game', creerNote: 'Allow an evening, with an AI. The step-by-step guide is there.',
+      sansJeu: 'There is no game here yet.', envie: 'We\'d like this', envieOui: 'Remove from our wishes', envieDedans: 'It\'s on your wish list.', envieNote: 'A list for you: nobody is told and no game is promised.',
       voir: 'To discover together', voirDans: 'Recommended in "Ludiworld likes"',
       dit: 'What does {n} say?', ditSans: 'What does the child say?', appris: 'I learnt something', adore: 'I loved it', bof: 'Meh',
       temps: '{t} played', parties: { un: '1 session', plus: '{n} sessions' }, dernier: 'Last played on {d}', jamais: 'Not played yet',
@@ -50,7 +50,7 @@
       apprend: 'What you learn', travaille: 'The topics of this game', ages: 'Ages {a} to {b}', horsAge: 'Made for ages {a} to {b}, {n} is {x}.',
       goal: { core: 'Learning is the point', side: 'Some learning on the way', none: 'Just for fun' },
       envies: 'Our wishes: {n}', enviesTitre: 'Our wishes', enviesTexte: 'Touch a topic to find it in the tree, or remove it.', enviesRien: 'Nothing yet. Touch an empty square to add a wish.',
-      rien: 'Nothing for "{q}" yet.', rienCreer: 'Make a game about it', pasEncore: 'No game yet', jeu: 'Game',
+      rien: 'Nothing for "{q}" yet.', pasEncore: 'No game yet', jeu: 'Game',
       fermer: 'Close', charge: 'The tree could not load. Try again with a connection.', enfant: 'The child'
     }
   };
@@ -301,8 +301,7 @@
     } else {
       var oui = e && e.envies && e.envies[x.id] && e.envies[x.id].v;
       corps = '<p>' + esc(tx('sansJeu')) + (oui ? ' ' + esc(tx('envieDedans')) : '') + '</p><div class="ex-actions">' +
-        (e ? '<button type="button" class="ex-action' + (oui ? ' creux' : '') + '" id="ex-envie" aria-pressed="' + !!oui + '">' + esc(tx(oui ? 'envieOui' : 'envie')) + '</button><p class="ex-note">' + esc(tx('envieNote')) + '</p>' : '') +
-        '<a class="ex-action creux" href="' + BASE + 'creer/">' + esc(tx('creer')) + '</a><p class="ex-note">' + esc(tx('creerNote')) + '</p></div>';
+        (e ? '<button type="button" class="ex-action' + (oui ? ' creux' : '') + '" id="ex-envie" aria-pressed="' + !!oui + '">' + esc(tx(oui ? 'envieOui' : 'envie')) + '</button><p class="ex-note">' + esc(tx('envieNote')) + '</p>' : '') + '</div>';
     }
     corps += blocVoir(x);
     montrer('<p class="ex-fil">' + esc(pick(x.branche.nom)) + ' › ' + esc(pick(x.sousBranche.nom)) + '</p><h2 style="color:' + x.branche.couleur + '">' + esc(pick(x.nom)) + '</h2>' + corps);
@@ -391,7 +390,7 @@
     }).join('') + r.jeux.slice(0, 6).map(function (g) {
       return '<button type="button" data-jeu="' + esc(g.id) + '">' + imageJeu(g, 'mini') + '<span>' + esc(pick(g.title)) + '<small>' + esc(tx('jeu')) + '</small></span></button>';
     }).join('');
-    if (!html) html = '<p>' + esc(tx('rien', { q: q })) + '</p><a class="ex-lien" href="' + BASE + 'creer/">' + esc(tx('rienCreer')) + '</a>';
+    if (!html) html = '<p>' + esc(tx('rien', { q: q })) + '</p>';
     z.innerHTML = html;
     z.hidden = false;
     z.querySelectorAll('[data-case]').forEach(function (n) { n.addEventListener('click', function () { fermerRecherche(); voirCase(A.caseDe(n.getAttribute('data-case')), true); }); });

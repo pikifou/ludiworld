@@ -82,18 +82,18 @@
   }
   var rep = (function () {
     var vide = { envie: [], profils: [], ages: [], priorites: [], experience: null, message: '' };
-    try { return Object.assign(vide, JSON.parse(localStorage.getItem(CLE_ENVIE))); } catch (e) { return vide; }
+    try { Object.assign(vide, JSON.parse(localStorage.getItem(CLE_ENVIE))); } catch (e) { /* rien */ }
+    // Des réponses gardées d'avant le 2 décembre 2026 : les choix retirés ne partent plus.
+    vide.envie = (vide.envie || []).filter(function (v) { return v !== 'creer'; });
+    vide.profils = (vide.profils || []).filter(function (v) { return v !== 'createur'; });
+    vide.experience = null;
+    return vide;
   })();
   function garderRep() { try { localStorage.setItem(CLE_ENVIE, JSON.stringify(rep)); } catch (e) { /* rien */ } }
   var rangQ = 0;
 
-  // La question sur l'IA ne se pose qu'à ceux qui veulent aider ou faire un jeu.
-  function etapes() {
-    var e = ['envie', 'profils', 'ages', 'priorites'];
-    if (rep.envie.indexOf('aider') !== -1 || rep.envie.indexOf('creer') !== -1) e.push('experience');
-    e.push('message');
-    return e;
-  }
+  // Plus de question sur l'IA ni sur faire un jeu (Julien, 2026-11-24 : Ludiworld est un catalogue de ses jeux).
+  function etapes() { return ['envie', 'profils', 'ages', 'priorites', 'message']; }
   function repondu(q) { var v = rep[q]; return Array.isArray(v) ? v.length > 0 : !!v; }
 
   function ouvrirQuestions() {
@@ -160,7 +160,6 @@
             if (i !== -1) rep[q].splice(i, 1);
             else rep[q].push(v);
           } else rep[q] = rep[q] === v ? null : v;
-          if (q === 'envie' && rep.envie.indexOf('aider') === -1 && rep.envie.indexOf('creer') === -1) rep.experience = null;
           f.querySelectorAll('.opt').forEach(function (o) {
             var w = o.getAttribute('data-val');
             o.setAttribute('aria-pressed', String(multi ? rep[q].indexOf(w) !== -1 : rep[q] === w));
@@ -200,6 +199,8 @@
   function retourReglages() {
     var r = null;
     try { r = sessionStorage.getItem('ludiworld.retourCompte'); sessionStorage.removeItem('ludiworld.retourCompte'); } catch (e) { /* rien */ }
+    // Venu de Vos idées (« Se connecter » pour proposer ou dire « Moi aussi ») : on y retourne.
+    if (r === '../idees/') return r;
     return r === '../app/#reglages' && LudiBarre.configure() && LudiBarre.parentOuvert() ? r : null;
   }
   // Après « Se connecter » (versAppli), on entre dans l'appli, comme sur les sites des applis (Julien, 2026-11-18) :
@@ -417,9 +418,14 @@
     $('e-exporter').addEventListener('click', function () {
       Promise.all([
         N.lireTable('comptes?select=*'), N.rpc('mes_droits'), N.lireTable('envies?select=*'), N.lireTable('foyers?select=etat,version,maj_le'),
-        N.lireTable('avis?select=jeu,etoiles,marche,mot,mot_etat,langue,cree_le,maj_le').catch(function () { return []; })
+        N.lireTable('avis?select=jeu,etoiles,marche,mot,mot_etat,langue,cree_le,maj_le').catch(function () { return []; }),
+        // La boîte à idées : ses idées, ses « Moi aussi », ses réponses aux sondages.
+        N.lireTable('idees?select=texte,langue,age,etat,jeu,cree_le').catch(function () { return []; }),
+        N.lireTable('idees_voix?select=idee_id,cree_le').catch(function () { return []; }),
+        N.lireTable('sondages_reponses?select=sondage_id,choix,maj_le').catch(function () { return []; })
       ]).then(function (r) {
-        var data = { adresse: N.email(), compte: r[0] && r[0][0], formule: r[1], reponses: r[2], copie_en_ligne: r[3] && r[3][0] || null, avis: r[4] || [] };
+        var data = { adresse: N.email(), compte: r[0] && r[0][0], formule: r[1], reponses: r[2], copie_en_ligne: r[3] && r[3][0] || null, avis: r[4] || [],
+          idees: r[5] || [], moi_aussi: r[6] || [], reponses_sondages: r[7] || [] };
         var a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
         a.download = 'ludiworld-mes-donnees.json';

@@ -1,5 +1,7 @@
 # Feuille de route
 
+> Ancienne feuille de route, gardée pour l'historique. Depuis le 24 novembre 2026, Ludiworld est le catalogue des jeux de Julien : l'ouverture à d'autres créateurs n'est plus prévue pour l'instant.
+
 Avancer petit, publier, en parler, laisser venir.
 
 ## v0 : le launcher de la maison (en cours)

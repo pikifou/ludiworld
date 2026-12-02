@@ -99,11 +99,13 @@
   function rendreAttente() {
     var hote = vider($('ap-attente'));
     Promise.all([catalogue(), github().catch(function () { return null; }), N.rpc('bureau_envies', { p_limite: 1000 }).catch(function () { return []; }),
-      N.rpc('bureau_avis', { p_limite: 1000 }).catch(function () { return null; })]).then(function (r) {
+      N.rpc('bureau_avis', { p_limite: 1000 }).catch(function () { return null; }),
+      N.rpc('bureau_idees', { p_limite: 2000 }).catch(function () { return null; })]).then(function (r) {
       var c = r[0], gh = r[1];
       var messages = r[2].filter(function (e) { return e.message; }).length;
       var items = [
         [r[3] === null ? '?' : r[3].filter(function (a) { return a.mot_etat === 'a-relire'; }).length, 'mots de parents à relire', '#avis'],
+        [r[4] === null ? '?' : r[4].filter(function (i) { return i.etat === 'a-relire'; }).length, 'idées à relire', '#idees'],
         [gh === null ? '?' : gh.length, 'demandes ouvertes sur GitHub', '#catalogue'],
         [c.jeux.filter(function (g) { return g.status !== 'published'; }).length, 'fiches de jeux à relire', '#catalogue'],
         [c.recos.filter(function (x) { return x.status !== 'valide'; }).length, 'recommandations proposées', '#catalogue'],
@@ -245,6 +247,127 @@
       });
       t.appendChild(b);
     }).catch(function (e) { erreur($('av-relire'), e); });
+  }
+
+  // ---------- Les idées et les sondages (Vos idées, lot 3) ----------
+  // Les idées passent ici avant d'être montrées. Parents et profils d'exemple sont comptés à part. Tout en textContent.
+  var ETAT_IDEE = { 'a-relire': 'à relire', acceptee: '✓ montrée', refusee: '✗ pas montrée', sortie: '★ sortie' };
+  var AGES_IDEE = { '4-5': '4 à 5 ans', '6-7': '6 à 7 ans', '8-10': '8 à 10 ans', '11-12': '11 à 12 ans' };
+  function rendreIdeesBureau() {
+    Promise.all([
+      N.rpc('bureau_idees', { p_limite: 2000 }),
+      catalogue().catch(function () { return { jeux: [] }; }),
+      N.ideesPubliques().catch(function () { return { profils: [] }; })
+    ]).then(function (r) {
+      var l = r[0] || [], c = r[1], profils = {};
+      (r[2].profils || []).forEach(function (p) { profils[p.id] = p.nom; });
+      function auteur(i) { return i.exemple ? (profils[i.exemple] || i.exemple) + ' (profil d\'exemple)' : 'un parent'; }
+      function agir(fn, args, msg) {
+        return function () {
+          var b = this; b.disabled = true;
+          N.rpc(fn, args).then(function (ok) {
+            if (ok === false) { b.disabled = false; vider(msg).appendChild(el('p', { class: 'alerte', text: 'Rien n\'a changé : rechargez la page.' })); return; }
+            rendreIdeesBureau();
+          }).catch(function (e) { b.disabled = false; erreur(msg, e); });
+        };
+      }
+      // À relire : le texte en grand, accepter ou refuser, une par une.
+      var aRelire = l.filter(function (i) { return i.etat === 'a-relire'; });
+      $('id-relire-t').textContent = 'Idées à relire (' + aRelire.length + ')';
+      var hote = vider($('id-relire'));
+      if (!aRelire.length) hote.appendChild(el('p', { class: 'b-vide', text: 'Aucune idée à relire.' }));
+      aRelire.forEach(function (i) {
+        var msg = el('div', { class: 'b-avis-msg', role: 'status' });
+        hote.appendChild(el('article', { class: 'b-avis', 'data-idee': i.id }, [
+          el('p', { class: 'b-avis-tete' }, [el('b', { text: auteur(i) }), ' · ' + date(i.cree_le) + ' · ' + (i.langue === 'en' ? 'en anglais' : 'en français') + (i.age ? ' · l\'idée de son enfant, ' + AGES_IDEE[i.age] : '')]),
+          el('blockquote', { class: 'b-avis-mot', lang: i.langue, text: i.texte }),
+          el('div', { class: 'b-avis-boutons' }, [
+            el('button', { type: 'button', class: 'btn-ligne b-accepter', text: 'Accepter : la montrer' }),
+            el('button', { type: 'button', class: 'btn-ligne b-refuser', text: 'Refuser : ne pas la montrer' })
+          ]),
+          msg
+        ]));
+        var b = hote.lastChild.querySelectorAll('button');
+        b[0].addEventListener('click', agir('bureau_relire_idee', { p_idee: i.id, p_accepte: true }, msg));
+        b[1].addEventListener('click', agir('bureau_relire_idee', { p_idee: i.id, p_accepte: false }, msg));
+      });
+      // Toutes les idées : les totaux, et ce qu'on peut en faire.
+      var t = vider($('id-table'));
+      t.appendChild(el('thead', null, [el('tr', null, ['Date', 'Idée', 'De', 'Âge', 'État', 'Parents', 'Profils d\'exemple', ''].map(function (h) { return el('th', { scope: 'col', text: h }); }))]));
+      var tb = el('tbody');
+      l.forEach(function (i) {
+        var msg = el('div', { class: 'b-avis-msg', role: 'status' }), actions = [];
+        if (i.etat === 'acceptee') {
+          var choix = el('select', { 'aria-label': 'Le jeu qu\'elle est devenue' }, [el('option', { value: '', text: 'Devenue le jeu…' })].concat(c.jeux.map(function (g) {
+            return el('option', { value: g.id, text: fr(g.title) });
+          })));
+          var sortie = el('button', { type: 'button', class: 'btn-ligne', text: 'Sorti', 'data-sortie': i.id });
+          sortie.addEventListener('click', function () {
+            if (!choix.value) { choix.focus(); return; }
+            agir('bureau_sortie_idee', { p_idee: i.id, p_jeu: choix.value }, msg).call(this);
+          });
+          var cacher = el('button', { type: 'button', class: 'btn-ligne', text: 'Ne plus la montrer' });
+          cacher.addEventListener('click', agir('bureau_relire_idee', { p_idee: i.id, p_accepte: false }, msg));
+          actions = [choix, sortie, cacher];
+        } else if (i.etat === 'sortie') {
+          var defaire = el('button', { type: 'button', class: 'btn-ligne', text: 'Défaire « Sorti »' });
+          defaire.addEventListener('click', agir('bureau_sortie_idee', { p_idee: i.id, p_jeu: null }, msg));
+          actions = [el('span', { text: nomJeu(c, i.jeu) + ' ' }), defaire];
+        } else if (i.etat === 'refusee') {
+          var montrer = el('button', { type: 'button', class: 'btn-ligne', text: 'La montrer' });
+          montrer.addEventListener('click', agir('bureau_relire_idee', { p_idee: i.id, p_accepte: true }, msg));
+          actions = [montrer];
+        }
+        tb.appendChild(el('tr', { 'data-idee': i.id }, [
+          el('td', { class: 'nowrap', text: date(i.cree_le) }), el('td', { class: 'b-message', lang: i.langue, text: i.texte }),
+          el('td', { text: auteur(i) }), el('td', { class: 'nowrap', text: i.age ? AGES_IDEE[i.age] || i.age : '' }),
+          el('td', { class: 'nowrap', text: ETAT_IDEE[i.etat] || i.etat }),
+          el('td', { class: 'nowrap', 'data-parents': '', text: i.parents }), el('td', { class: 'nowrap', 'data-exemples': '', text: i.exemples }),
+          el('td', null, [el('div', { class: 'b-idee-actions' }, actions), msg])
+        ]));
+      });
+      t.appendChild(tb);
+      if (!l.length) t.appendChild(el('caption', { class: 'b-vide', text: 'Pas encore d\'idée.' }));
+    }).catch(function (e) { erreur($('id-relire'), e); });
+    rendreSondagesBureau();
+  }
+  function rendreSondagesBureau() {
+    N.rpc('bureau_sondages').then(function (l) {
+      var hote = vider($('sd-liste'));
+      if (!(l || []).length) { hote.appendChild(el('p', { class: 'b-vide', text: 'Pas encore de sondage.' })); return; }
+      l.forEach(function (s) {
+        var msg = el('div', { class: 'b-avis-msg', role: 'status' });
+        var tot = Number(s.total) || 0, b = el('div');
+        var art = el('article', { class: 'b-sondage', 'data-sondage': s.id }, [
+          el('p', { class: 'b-avis-tete' }, [el('b', { text: s.ouvert ? 'Ouvert' : 'Fermé' }), ' · depuis le ' + date(s.cree_le) + (s.ferme_le ? ', fermé le ' + date(s.ferme_le) : '') + ' · ' + tot + ' réponse' + (tot > 1 ? 's' : '') + ' de parents']),
+          el('h3', { text: fr(s.question) + (s.question.en ? ' / ' + s.question.en : '') }),
+          b,
+          s.ouvert ? el('button', { type: 'button', class: 'btn-ligne', text: 'Fermer ce sondage' }) : null,
+          msg
+        ]);
+        barres(b, s.choix.map(function (ch) { var n = (s.totaux || {})[ch.id] || 0; return { nom: ch.fr + (ch.en ? ' / ' + ch.en : ''), n: n, note: pct(n, tot) }; }), { vide: 'Pas de choix.' });
+        if (s.ouvert) art.querySelector('button').addEventListener('click', function () {
+          var bt = this; bt.disabled = true;
+          N.rpc('bureau_fermer_sondage', { p_sondage: s.id }).then(rendreSondagesBureau).catch(function (e) { bt.disabled = false; erreur(msg, e); });
+        });
+        hote.appendChild(art);
+      });
+    }).catch(function (e) { erreur($('sd-liste'), e); });
+  }
+  function creerSondage(ev) {
+    ev.preventDefault();
+    var msg = $('sd-msg');
+    var q = $('sd-q').value.trim(), qen = $('sd-q-en').value.trim();
+    var choix = $('sd-choix').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) {
+      var p = x.split('|'); return { fr: p[0].trim(), en: (p[1] || '').trim() || null };
+    });
+    if (q.length < 3) { msg.textContent = 'Écrivez la question.'; return; }
+    if (choix.length < 2 || choix.length > 6) { msg.textContent = 'Il faut de 2 à 6 choix, un par ligne.'; return; }
+    N.rpc('bureau_creer_sondage', { p_question: { fr: q, en: qen || null }, p_choix: choix }).then(function () {
+      $('sd-form').reset();
+      msg.textContent = 'Sondage ouvert : il est sur la page Vos idées.';
+      rendreSondagesBureau();
+    }).catch(function (e) { msg.textContent = e && e.code === 'reseau' ? 'Pas de réseau.' : 'La base a refusé ce sondage.'; });
   }
 
   // ---------- L'usage de l'appli (statistiques sans nom, décision de Julien du 2026-11-23) ----------
@@ -396,7 +519,7 @@
   }
 
   // ---------- Navigation ----------
-  var RUBRIQUES = { apercu: rendreApercu, usage: rendreUsage, envies: rendreEnvies, comptes: rendreComptes, avis: rendreAvis, catalogue: rendreCatalogue, formules: rendreFormules };
+  var RUBRIQUES = { apercu: rendreApercu, usage: rendreUsage, envies: rendreEnvies, comptes: rendreComptes, avis: rendreAvis, idees: rendreIdeesBureau, catalogue: rendreCatalogue, formules: rendreFormules };
   function route() {
     var r = location.hash.replace('#', '');
     if (!RUBRIQUES[r]) r = 'apercu';
@@ -422,6 +545,7 @@
       $('b-qui').textContent = N.email() || '';
       $('en-filtre').addEventListener('change', rendreTableEnvies);
       $('us-periode').addEventListener('change', rendreUsage);
+      $('sd-form').addEventListener('submit', creerSondage);
       $('co-cherche').addEventListener('input', function () { clearTimeout(minuteur); minuteur = setTimeout(rendreComptes, 250); });
       $('en-csv').addEventListener('click', function () {
         csv('ludiworld-envies.csv', ['date', 'langue', 'vient pour', 'qui', 'ages', 'ce qui compte', 'ia', 'message', 'fini', 'adresse'],

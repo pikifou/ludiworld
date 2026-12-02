@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Vos idées · Ludiworld</title>
+  <meta name="description" content="Proposez le jeu que vous aimeriez voir dans Ludiworld, dites « Moi aussi » aux idées des autres familles, répondez aux sondages.">
+  <meta name="theme-color" content="#a94f24">
+  <link rel="icon" href="../icons/marmotte-192.png">
+  <link rel="apple-touch-icon" href="../icons/marmotte-180.png">
+  <link rel="preload" href="../fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site/barre.css">
+  <link rel="stylesheet" href="../site/site.css">
+  <link rel="stylesheet" href="idees.css">
+</head>
+<body data-page="idees">
+  <a class="skip" href="#contenu" data-t="skip">Aller au contenu</a>
+  <div id="lw-barre"></div>
+
+  <header class="page-tete tete-idees">
+    <p class="kicker" data-t="kick">Vos idées</p>
+    <h1><span data-t="h1a">Le prochain jeu,</span> <em data-t="h1b">c'est peut-être votre idée.</em></h1>
+    <p class="lede" data-t="lede">Les jeux de Ludiworld se décident aussi avec les familles. Proposez un jeu en une phrase, ou dites «&nbsp;Moi aussi&nbsp;» à l'idée d'un autre parent.</p>
+  </header>
+
+  <main id="contenu" class="page-corps idees">
+    <div class="id-plan">
+      <div class="id-cote">
+        <section class="id-proposer" id="proposer" aria-labelledby="id-proposer-t">
+          <h2 id="id-proposer-t" data-t="propTitle">Votre idée de jeu</h2>
+          <form id="id-form" hidden novalidate>
+            <label class="id-label" for="id-texte" data-t="propLabel">Le jeu que vous aimeriez voir, en une phrase</label>
+            <textarea id="id-texte" name="texte" rows="3" maxlength="200" required data-t-ph="propPh" placeholder="Un jeu où l'on…"></textarea>
+            <p class="id-compteur" id="id-compteur" aria-live="polite">0 / 200</p>
+            <label class="id-case"><input type="checkbox" id="id-enfant"> <span data-t="propChild">C'est l'idée de mon enfant</span></label>
+            <label class="id-age" id="id-age-l" hidden><span data-t="propAge">Son âge</span>
+              <select id="id-age">
+                <option value="4-5" data-t="age45">4 à 5 ans</option>
+                <option value="6-7" data-t="age67" selected>6 à 7 ans</option>
+                <option value="8-10" data-t="age810">8 à 10 ans</option>
+                <option value="11-12" data-t="age1112">11 à 12 ans</option>
+              </select>
+            </label>
+            <p class="id-rappel" data-t="propNote">Sans prénom ni nom. Chaque idée est relue avant d'être montrée.</p>
+            <button type="submit" class="btn btn-ink" id="id-envoyer" data-t="propSend">Envoyer</button>
+            <p class="id-msg" id="id-msg" role="status"></p>
+          </form>
+          <div id="id-connexion" hidden>
+            <p data-t="propSignIn">Pour proposer une idée ou dire «&nbsp;Moi aussi&nbsp;», connectez-vous avec votre compte de parent.</p>
+            <p class="id-boutons">
+              <a class="btn btn-ink" href="../compte/#connexion" data-retour data-t="signIn">Se connecter</a>
+              <a class="id-lien" href="../compte/#creer" data-retour data-t="signUp">Créer un compte</a>
+            </p>
+          </div>
+          <div id="id-sans-base" hidden>
+            <p data-t="propMail">Écrivez-nous votre idée&nbsp;:</p>
+            <p><a class="btn btn-ink" href="mailto:bonjour@ludiworld.app">bonjour@ludiworld.app</a></p>
+          </div>
+          <div class="id-miennes" id="id-miennes" hidden>
+            <h3 data-t="mineTitle">Vos idées envoyées</h3>
+            <ul id="id-miennes-l"></ul>
+          </div>
+        </section>
+
+        <div id="id-sondages" aria-live="polite"></div>
+      </div>
+
+      <section class="id-liste" aria-labelledby="id-liste-t">
+        <div class="id-liste-tete">
+          <h2 id="id-liste-t" data-t="listTitle">Les idées des familles</h2>
+          <div class="id-tri" role="group" aria-label="Trier" data-t-aria="sortLabel">
+            <button type="button" data-tri="partagees" aria-pressed="true" data-t="sortShared">Les plus partagées</button>
+            <button type="button" data-tri="recentes" aria-pressed="false" data-t="sortRecent">Les plus récentes</button>
+          </div>
+        </div>
+        <p class="id-note-ex"><span class="id-badge" data-t="exBadge">Profil d'exemple</span> <span data-t="exNote">Des parents imaginés par Ludiworld pour que la page ne commence pas vide. Leurs «&nbsp;Moi aussi&nbsp;» sont comptés à part et ne changent pas l'ordre.</span></p>
+        <ol class="id-idees" id="id-idees" aria-live="polite">
+          <li class="id-attente" data-t="loading">Les idées arrivent…</li>
+        </ol>
+      </section>
+    </div>
+
+    <section class="id-sorties" id="id-sorties" aria-labelledby="id-sorties-t" hidden>
+      <h2 id="id-sorties-t" data-t="outTitle">Devenues des jeux</h2>
+      <ol class="id-idees" id="id-sorties-l"></ol>
+    </section>
+  </main>
+
+  <footer class="foot" id="lw-pied"></footer>
+
+  <script src="../site/barre.js" defer></script>
+  <script src="../site/nuage.js" defer></script>
+  <script src="../site/site.js" defer></script>
+  <script src="en.js" defer></script>
+  <script src="idees.js" defer></script>
+</body>
+</html>

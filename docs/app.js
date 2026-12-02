@@ -1505,6 +1505,8 @@
     out.appendChild(el('div', { class: 'pa-decouvrir pa-tous-grille' }, ordre.map(function (g) {
       return LudiCatalogue.miniFiche(g, { lang: lang, nouveau: neufs.indexOf(g) !== -1, actions: etatPour(f, g), onOuvrir: openFiche });
     })));
+    // Vos idées (lot 3) : la page du site où les parents proposent les prochains jeux.
+    out.appendChild(el('p', { class: 'pa-site' }, [el('a', { href: 'idees/', 'data-lien': 'idees', text: t('parent.linkIdeas') })]));
     return out;
   }
   // L'état d'un jeu pour l'enfant regardé, sur sa mini-fiche : « ✓ Installé pour Malo », « Rangé », « Malo le voudrait », ou « Installer pour Malo ».

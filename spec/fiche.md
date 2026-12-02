@@ -8,7 +8,7 @@ Règle d'or : **la fiche dit la vérité, y compris quand elle est moins flatteu
 - **Chez le créateur** : à la racine du site publié, à côté de `index.html` (`https://<nom>.github.io/<jeu>/ludi.json`). Le jeu (`url`) doit être sur le même site que sa fiche.
 - **Dans le catalogue** : une copie validée, `docs/jeux/<id>.json`, listée dans `docs/jeux/index.json`. La copie protège le catalogue : un site qui tombe ne le casse pas, et une fiche modifiée après validation doit être proposée à nouveau.
 
-Comment un jeu entre dans le catalogue : voir `LUDIWORLD.md` (guide à donner à son IA) et la section « Proposer un jeu » plus bas.
+Comment un jeu entre dans le catalogue : la section « Ajouter un jeu » plus bas. Le guide à donner à son IA pour rendre un jeu compatible est rangé dans `spec/guide-createurs.md`.
 
 ## Champs
 
@@ -98,11 +98,8 @@ Voir `docs/jeux/pluie-de-cochons.json`.
 ## Validation
 `node tools/valider.js` vérifie toutes les fiches du catalogue. Les tests le lancent aussi.
 
-## Proposer un jeu
-1. Le créateur publie son jeu (GitHub Pages de préférence) avec `ludi.json` à la racine. `LUDIWORLD.md` explique tout à son IA.
-2. Il ouvre une issue avec le formulaire « Proposer un jeu » et colle l'adresse du site.
-3. Le workflow `.github/workflows/proposer-un-jeu.yml` lance `tools/importer.js` : il lit la fiche, la vérifie (format, charte, jeu sur le même site, identifiant libre, jeu et icône qui répondent, cadre autorisé ou non) et répond sur l'issue.
-4. Si tout va bien, il ouvre une demande d'ajout (pull request) avec la copie de la fiche. Julien joue au jeu, relit, et fusionne : le jeu apparaît dans Ludiworld. La fusion ferme l'issue.
-5. Pour mettre à jour une fiche : republier `ludi.json`, puis modifier l'issue ou en ouvrir une nouvelle avec la même adresse.
-
-À la main : `node tools/importer.js https://<nom>.github.io/<jeu>/`.
+## Ajouter un jeu
+Ludiworld est le catalogue des jeux de Julien (2026-11-24) : on ne propose plus de jeu par une issue (le formulaire et son workflow sont retirés).
+1. Le jeu est publié (GitHub Pages) avec `ludi.json` à la racine.
+2. `node tools/importer.js https://<nom>.github.io/<jeu>/` lit la fiche et la vérifie (format, charte, jeu sur le même site, identifiant libre, jeu et icône qui répondent, cadre autorisé ou non), puis en pose la copie dans `docs/jeux/`.
+3. Pour mettre à jour une fiche : republier `ludi.json`, puis relancer l'import.

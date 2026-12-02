@@ -6,7 +6,7 @@ Le compte appartient au parent. Il est facultatif : Ludiworld continue de marche
 - Le site est à la racine (`ludiworld.app/`), l'appli sous `app/` (`ludiworld.app/app/` ; Julien, 2026-11-18, comme Calm : l'adresse ouvre le site, « Se connecter » fait entrer dans l'appli).
 - Barre du site : « Se connecter » et « Essayer », pour qui n'a rien de préparé. « Essayer » mène à la préparation (`app/#demarrer`). Sur un appareil préparé, le bouton de droite reste « Côté parent » (`app/#carnet`).
 - `#connexion` : une fois connecté, on entre dans l'appli : le côté parent sur un appareil préparé (ou que la copie en ligne vient de préparer), derrière le code de la famille s'il le faut ; sinon la préparation. Venu des Réglages du côté parent, on y retourne.
-- `docs/compte/#essayer` : quelques questions, une par écran, toutes facultatives. Aux quatre premières, on coche autant de réponses qu'on veut. Les réponses partent sans identité au fil de l'eau (table `envies`).
+- `docs/compte/#essayer` : quelques questions, une par écran, toutes facultatives (cinq : ce qui amène, qui on est, l'âge des enfants, ce qui compte, un message ; plus de question sur faire un jeu ni sur l'IA depuis le 2026-12-02, les anciennes réponses restent lisibles dans le bureau). Aux quatre premières, on coche autant de réponses qu'on veut. Les réponses partent sans identité au fil de l'eau (table `envies`).
 - `#creer` : adresse, mot de passe, « je suis un adulte ». Les messages de Ludiworld sont décochés d'avance. « Plus tard » mène à la préparation sans compte.
 
 ## L'appli installée et le Play Store
@@ -27,6 +27,9 @@ Voir `spec/donnees.md`. La base est décrite par `supabase/migrations/`.
 | `abonnements` | la formule du compte | le parent, le bureau ; écriture hors navigateur |
 | `formules` | les formules et leurs droits | tout le monde |
 | `envies` | les réponses aux questions | le parent une fois rattachées, le bureau |
+| `idees`, `idees_voix` | les idées de jeux et les « Moi aussi » (voir `spec/idees.md`) | le parent les siennes ; le public les idées relues par `idees_publiques` ; le bureau |
+| `sondages`, `sondages_reponses` | les sondages et les réponses | le parent les siennes ; le public les totaux par `sondages_publics` ; le bureau |
+| `profils_exemple` | les profils d'exemple, marqués comme tels | le public par `idees_publiques` ; le bureau |
 | `foyers` | la copie en ligne du foyer | **le parent seul, jamais le bureau** |
 | `admins` | les adresses du bureau | personne depuis un navigateur |
 | `usage_evenements` | les statistiques d'usage, sans nom (voir `spec/donnees.md`) | écriture seule par `noter_usage`, sans compte ; le bureau des totaux par `bureau_usage` ; personne ne relit les lignes |

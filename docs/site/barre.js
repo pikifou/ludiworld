@@ -1,6 +1,6 @@
 /* Ludiworld : la barre du site, sur les pages du site. Le côté parent de l'appli a son propre et unique bandeau
    (Julien, 2026-11-18 : jamais deux bandeaux) ; il y reprend le logo (vers le site), la pastille et FR / EN (appli()).
-   Sur le site : Accueil, Les jeux, Ludiworld aime bien, FR / EN, le compte (« Se connecter », ou connecté, une pastille : initiale
+   Sur le site : Accueil, Les jeux, Ludiworld aime bien, Vos idées (la boîte à idées et les sondages), FR / EN, le compte (« Se connecter », ou connecté, une pastille : initiale
    et début de l'adresse, qui ouvre Ouvrir l'appli / Mon compte / Se déconnecter). Sur une page du site d'un appareil préparé
    ou d'un parent connecté, le bouton de droite est « Ouvrir l'appli → » (vers app/#carnet).
    Le site est à la racine, l'appli sous app/ : la marque et « Accueil » mènent à la racine, même depuis l'appli.
@@ -22,7 +22,7 @@
 
   var T = {
     fr: {
-      nav: 'Ludiworld', accueil: 'Accueil', monLudi: 'Mon Ludiworld', jeux: 'Les jeux', creer: 'Créer un jeu', aime: 'Ludiworld aime bien',
+      nav: 'Ludiworld', accueil: 'Accueil', monLudi: 'Mon Ludiworld', jeux: 'Les jeux', creer: 'Créer un jeu', aime: 'Ludiworld aime bien', idees: 'Vos idées',
       code: 'demande le code parent', preparer: 'Préparer Ludiworld',
       connexion: 'Se connecter', compte: 'Mon compte', essayer: 'Essayer',
       connecte: 'Connecté', connecteAvec: 'Connecté avec', sortir: 'Se déconnecter',
@@ -30,7 +30,7 @@
       promesses: ['Sans pub', 'Rien à acheter', 'Aucun inconnu'], charte: 'La charte de Ludiworld', menu: 'Les pages du site'
     },
     en: {
-      nav: 'Ludiworld', accueil: 'Home', monLudi: 'My Ludiworld', jeux: 'The games', creer: 'Make a game', aime: 'Ludiworld likes',
+      nav: 'Ludiworld', accueil: 'Home', monLudi: 'My Ludiworld', jeux: 'The games', creer: 'Make a game', aime: 'Ludiworld likes', idees: 'Your ideas',
       code: 'asks for the parent code', preparer: 'Set up Ludiworld',
       connexion: 'Sign in', compte: 'My account', essayer: 'Try it',
       connecte: 'Signed in', connecteAvec: 'Signed in as', sortir: 'Sign out',
@@ -180,7 +180,7 @@
       return el('a', { href: x[1], 'aria-current': x[0] === o.actif ? 'page' : null, class: 'lw-onglet lw-' + x[0] }, [D[x[0]]]);
     }
     var accueil = b || './'; // l'accueil du site, c'est sa racine
-    var onglets = [['accueil', accueil], ['jeux', b + 'les-jeux/'], ['aime', b + 'aime-bien/']];
+    var onglets = [['accueil', accueil], ['jeux', b + 'les-jeux/'], ['aime', b + 'aime-bien/'], ['idees', b + 'idees/']];
     // « Créer un jeu » (creer/) n'est plus dans la barre : la page reste à son adresse, liée nulle part (Julien, 2026-11-18).
     var nav = el('nav', { class: 'lw-onglets', 'aria-label': D.nav }, onglets.map(onglet));
     var langs = el('div', { class: 'lw-langs', role: 'group', 'aria-label': 'Langue / Language' }, ['fr', 'en'].map(function (l) {

@@ -1,0 +1,183 @@
+/* Ludiworld : les pages statiques (tools/pages.js) : une page par jeu, par fiche de « Ludiworld aime bien », et les conseils.
+   Elles reprennent la tête de nuit et le papier des pages intérieures (site.css) ; ici, seulement ce qui leur est propre.
+   Parti pris : une colonne de lecture large à gauche, et à droite une fiche bristol posée de travers qui reste en vue. */
+
+/* ---------- La barre écrite dans la page (sans JavaScript) : FR / EN sont des liens vers l'autre adresse ---------- */
+.pg-langs a, .pg-langs span {
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 700 .85rem/1 "Baloo 2", "Trebuchet MS", sans-serif; color: #fbf7ee; text-decoration: none;
+  min-width: 38px; min-height: 34px; border-radius: 9px 12px 8px 11px;
+}
+.pg-langs span { background: #fbf7ee; color: #2a3a5c; }
+@media (max-width: 480px) { .pg-langs a, .pg-langs span { min-width: 28px; min-height: 30px; font-size: .78rem; } }
+
+/* ---------- La tête ---------- */
+.pg-tete { padding-bottom: clamp(64px, 8vw, 110px); }
+.pg-tete h1 { font-size: clamp(2.1rem, 5.6vw, 4.2rem); }
+.pg-tete h1 em { font-size: .52em; line-height: 1.2; margin-top: .35em; letter-spacing: 0; }
+.pg-tete .kicker a { color: inherit; text-decoration: none; border-bottom: 2px solid rgba(232, 174, 60, .55); }
+.pg-tete .kicker a:hover { border-bottom-color: var(--soleil); }
+.pg-titre { display: flex; align-items: flex-end; gap: clamp(14px, 2.4vw, 26px); }
+.pg-icone {
+  flex: none; width: clamp(64px, 9vw, 104px); height: auto; aspect-ratio: 1;
+  border-radius: 22px 30px 18px 26px; transform: rotate(-4deg);
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, .28); background: var(--nuit-2);
+}
+.pg-tete .lede { padding-left: 0; max-width: 38em; }
+.pg-actions { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 30px 0 0; animation: rise .9s cubic-bezier(.2, .7, .2, 1) .55s both; }
+
+/* ---------- Le corps ---------- */
+.pg-corps { padding-top: clamp(44px, 6vw, 80px); }
+.pg-corps h2 {
+  font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.5rem, 3vw, 2.05rem); line-height: 1.08;
+  margin-bottom: 14px; letter-spacing: -.01em;
+}
+.pg-corps h3 { font-family: var(--f-display); font-weight: 800; font-size: 1.3rem; line-height: 1.15; margin: 26px 0 8px; }
+
+/* Les images du jeu : des tirages posés, un peu de travers, la légende écrite dessous. Sur téléphone, une bande qui défile. */
+.pg-images {
+  list-style: none; padding: 0 0 18px; margin: 0 0 clamp(40px, 6vw, 72px);
+  display: grid; grid-auto-flow: column; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+}
+.pg-paysage { grid-auto-columns: min(84%, 520px); }
+.pg-portrait { grid-auto-columns: min(58%, 260px); }
+.pg-images li { scroll-snap-align: start; }
+.pg-images figure {
+  margin: 8px 4px; background: var(--carte); padding: 10px 10px 4px; box-shadow: var(--shadow-paper);
+  border-radius: 4px 6px 5px 7px;
+}
+.pg-images li:nth-child(odd) figure { transform: rotate(-1.1deg); }
+.pg-images li:nth-child(even) figure { transform: rotate(.9deg); }
+.pg-images img { width: 100%; border-radius: 2px 3px 2px 3px; background: var(--papier-2); }
+.pg-images figcaption { font-size: .88rem; line-height: 1.35; color: var(--encre-douce); padding: 8px 2px 6px; }
+@media (min-width: 900px) {
+  .pg-images { overflow: visible; grid-auto-flow: row; scroll-snap-type: none; padding-bottom: 0; }
+  /* Paysage : la première en grand, les deux autres empilées à côté (pas trois vignettes égales). */
+  .pg-paysage { grid-template-columns: 1.7fr 1fr; grid-auto-columns: auto; }
+  .pg-paysage li:first-child { grid-row: span 2; }
+  .pg-paysage li:not(:first-child) figure { margin-left: 10px; }
+  .pg-portrait { grid-template-columns: repeat(3, minmax(0, 250px)); grid-auto-columns: auto; justify-content: start; gap: 34px; }
+  .pg-portrait li:nth-child(2) { margin-top: 44px; }
+}
+
+/* Deux colonnes : le texte à gauche, la fiche à droite (dessus sur téléphone). */
+.pg-grille { display: grid; gap: clamp(36px, 5vw, 56px); align-items: start; }
+@media (min-width: 900px) {
+  .pg-grille { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); column-gap: clamp(48px, 6vw, 96px); }
+  .pg-grille > .pg-fiche, .pg-grille > .pg-bref { grid-column: 2; grid-row: 1; position: sticky; top: 24px; }
+  .pg-grille > .pg-texte { grid-column: 1; grid-row: 1; }
+}
+
+.pg-texte { max-width: 44em; }
+.pg-bloc + .pg-bloc { margin-top: clamp(34px, 4.5vw, 52px); }
+.pg-niveau {
+  display: inline-block; font-family: var(--f-display); font-weight: 700; font-size: .98rem;
+  background: var(--papier-2); padding: 4px 12px 3px; border-radius: 10px 14px 9px 13px; margin-bottom: 12px;
+}
+
+/* La fiche : un bristol, bande orange en haut, posé de travers. */
+.pg-fiche, .pg-bref {
+  background: var(--carte); box-shadow: var(--shadow-paper); border-top: 10px solid var(--corail-encre);
+  border-radius: 4px 6px 18px 24px; padding: 18px 22px 20px; transform: rotate(.6deg);
+}
+.pg-fiche h2, .pg-bref h2 {
+  font-family: var(--f-display); font-weight: 800; font-size: .9rem; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--corail-encre); margin-bottom: 6px;
+}
+.pg-fiche dl { margin: 0; }
+.pg-fiche dl > div { display: grid; grid-template-columns: 7.2em minmax(0, 1fr); gap: 10px; padding: 9px 0; border-bottom: 1.5px dashed rgba(29, 43, 79, .16); }
+.pg-fiche dl > div:last-child { border-bottom: 0; }
+.pg-fiche dt { font-family: var(--f-display); font-weight: 700; font-size: .92rem; color: var(--encre-douce); }
+.pg-fiche dd { margin: 0; font-size: .98rem; line-height: 1.45; font-weight: 450; }
+
+/* L'activité hors écran : l'idée, puis les étapes en petits schémas numérotés. */
+.pg-hors-ecran {
+  background: var(--papier-2); background-image: var(--grain); padding: clamp(20px, 3vw, 32px);
+  border-radius: var(--r-paper-3); margin-top: clamp(40px, 5vw, 60px);
+}
+.pg-idee { font-family: var(--f-edito); font-style: italic; font-size: 1.25rem; line-height: 1.35; }
+.pg-etapes { list-style: none; counter-reset: etape; padding: 0; margin: 14px 0 0; display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+.pg-etapes li { counter-increment: etape; position: relative; background: var(--carte); padding: 10px 12px 12px; border-radius: 6px 10px 8px 12px; box-shadow: 2px 3px 0 rgba(29, 43, 79, .1); }
+.pg-etapes li::before {
+  content: counter(etape); position: absolute; top: -10px; left: -8px; width: 30px; height: 30px;
+  display: grid; place-items: center; font: 800 1rem/1 var(--f-display); color: var(--encre);
+  background: var(--soleil); border-radius: 50% 44% 52% 46%; box-shadow: 2px 2px 0 var(--soleil-fonce);
+}
+.pg-etapes img { width: 100%; height: auto; margin-bottom: 8px; }
+.pg-etapes p { margin: 0; font-size: .95rem; line-height: 1.4; }
+
+/* Les autres pages : une liste serrée, pas des cartes. */
+.pg-autres { margin-top: clamp(56px, 8vw, 96px); max-width: 1240px; }
+.pg-autres ul { list-style: none; padding: 0; margin: 0 0 16px; columns: 2 260px; column-gap: 40px; }
+.pg-autres li { break-inside: avoid; padding: 7px 0; border-bottom: 1.5px dashed rgba(29, 43, 79, .16); line-height: 1.3; }
+.pg-autres li a { font-family: var(--f-display); font-weight: 700; font-size: 1.08rem; text-decoration-color: var(--soleil); text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.pg-autres li span { display: block; font-size: .88rem; color: var(--encre-douce); }
+.pg-fleche { font-family: var(--f-display); font-weight: 800; color: var(--corail-encre); text-underline-offset: 4px; }
+.pg-fleche::after { content: " →"; }
+.pg-autres-conseils { margin-top: clamp(40px, 6vw, 64px); }
+.pg-autres-conseils h2 { font-size: clamp(1.25rem, 2.4vw, 1.6rem); }
+.pg-autres-conseils ul { columns: 3 220px; }
+
+/* ---------- Ludiworld aime bien ---------- */
+.pg-grille-aime .pg-autres { margin-top: 0; }
+.pg-grille-aime .pg-autres ul { columns: 1; }
+@media (min-width: 900px) {
+  .pg-grille-aime { grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); }
+}
+.pg-reco { transform: rotate(-.4deg); max-width: 44em; padding-bottom: 22px; }
+.pg-reco .reco-fiche dd { font-size: 1.04rem; line-height: 1.55; }
+.pg-par { margin: 18px 0 0; font-family: var(--f-display); font-weight: 700; }
+
+/* ---------- Les conseils ---------- */
+.pg-bref { border-top-color: var(--soleil); transform: rotate(-.8deg); }
+.pg-bref h2 { color: var(--encre); }
+.pg-bref ul { margin: 0; padding: 0; list-style: none; }
+.pg-bref li { position: relative; padding: 8px 0 8px 26px; border-bottom: 1.5px dashed rgba(29, 43, 79, .16); line-height: 1.4; font-size: .98rem; }
+.pg-bref li:last-child { border-bottom: 0; }
+.pg-bref li::before { content: ""; position: absolute; left: 2px; top: .95em; width: 11px; height: 11px; background: var(--soleil); border-radius: 50% 40% 55% 45%; box-shadow: 1px 1px 0 var(--soleil-fonce); }
+
+.pg-prose { font-size: 1.08rem; line-height: 1.7; }
+.pg-prose h2 { margin-top: clamp(36px, 5vw, 54px); }
+.pg-prose > h2:first-child { margin-top: 0; }
+.pg-prose p { max-width: 38em; }
+.pg-prose strong { font-weight: 650; }
+.pg-prose a { color: var(--corail-encre); font-weight: 500; text-underline-offset: 3px; }
+.pg-prose ul { padding-left: 1.2em; max-width: 38em; }
+.pg-prose li { margin-bottom: .4em; }
+/* « À regarder » : une petite note en marge, couleur et filet (pas seulement la couleur). */
+.pg-prose .pg-regarder { border-left: 4px solid var(--soleil); padding: 4px 0 4px 16px; font-size: 1rem; background: linear-gradient(90deg, rgba(232, 174, 60, .12), transparent 70%); }
+
+.pg-jeux-age { list-style: none; padding: 0 !important; display: grid; gap: 10px; }
+.pg-jeux-age li { background: var(--carte); padding: 12px 16px; border-radius: 6px 12px 8px 14px; box-shadow: 2px 3px 0 rgba(29, 43, 79, .1); margin: 0 !important; }
+.pg-jeux-age a { font-family: var(--f-display); font-weight: 800; font-size: 1.12rem; color: var(--encre) !important; text-decoration-color: var(--soleil); }
+.pg-jeux-age span { display: block; font-size: .9rem; line-height: 1.4; color: var(--encre-douce); }
+
+/* L'index des conseils : des fiches empilées, décalées, numérotées. */
+.pg-articles { list-style: none; padding: 0; margin: 0; counter-reset: art; display: grid; gap: 26px; max-width: 900px; }
+.pg-articles li { counter-increment: art; }
+.pg-articles li:nth-child(2) { margin-left: clamp(0px, 8vw, 110px); }
+.pg-articles li:nth-child(3) { margin-left: clamp(0px, 3vw, 40px); }
+.pg-articles a {
+  position: relative; display: block; text-decoration: none; background: var(--carte); box-shadow: var(--shadow-paper);
+  padding: 22px 24px 20px 74px; border-radius: 6px 10px 20px 26px; transition: transform .15s ease;
+}
+.pg-articles a::before {
+  content: counter(art); position: absolute; left: 20px; top: 20px; width: 38px; height: 38px; display: grid; place-items: center;
+  font: 800 1.2rem/1 var(--f-display); background: var(--soleil); border-radius: 50% 44% 52% 46%; box-shadow: 2px 2px 0 var(--soleil-fonce);
+}
+.pg-articles a:hover { transform: translate(-1px, -2px); }
+.pg-articles h2 { font-size: clamp(1.35rem, 2.6vw, 1.75rem); margin-bottom: 8px; }
+.pg-articles p { color: var(--encre-douce); font-size: 1rem; margin-bottom: 10px; }
+
+/* ---------- Les liens ajoutés sur Les jeux et Ludiworld aime bien ---------- */
+.pg-liens { margin-top: clamp(40px, 6vw, 64px); font-size: .95rem; color: var(--encre-douce); }
+.pg-liens p { margin: 0; max-width: 60em; }
+.pg-liens a { color: var(--encre); font-weight: 500; text-decoration-color: var(--soleil); text-underline-offset: 3px; white-space: nowrap; }
+.page-corps > .pg-liens { max-width: 1240px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-actions { animation: none; }
+  .pg-articles a { transition: none; }
+}
+.pg-besoin strong { display: block; font-family: var(--f-display); font-weight: 800; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--encre-douce); }

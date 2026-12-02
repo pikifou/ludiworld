@@ -428,9 +428,14 @@ def run():
                 page.wait_for_timeout(800)
                 page.locator("#charte").screenshot(path=str(OUT / "telephone-0-charte-positive.png"))
             page.goto(BASE + "/ludiworld/creer/")
-            page.wait_for_selector(".etape")   # la page reste à son adresse
+            page.wait_for_url("**/les-jeux/")   # « Créer un jeu » est retiré : l'adresse renvoie vers les jeux
+            pied = page.locator("#lw-pied")
+            pied.wait_for()
+            assert "github" not in pied.inner_html().lower() and "mailto:bonjour@ludiworld.app" in pied.inner_html(), "le pied de page donne l'e-mail, plus le code"
+            assert "par des parents" not in page.locator("body").inner_text(), "les jeux de Julien, plus « faits par des parents »"
             page.goto(BASE + "/ludiworld/aime-bien/")
             page.wait_for_selector("#ab-valides .reco")
+            assert page.locator("#ab-proposes, .ab-regle, a[href*='github.com']").count() == 0, "la sélection de Ludiworld : ni file, ni vote annoncé, ni formulaire GitHub"
             page.locator("[data-filtre=appli]").click()
             assert page.locator("#ab-valides .reco").count() == page.locator("#ab-valides .reco-appli").count() >= 1, "le filtre ne garde que les applis"
             page.locator(".lw-langs button", has_text="EN").click()
@@ -740,7 +745,7 @@ def run():
         page.goto(BASE + "/ludiworld/les-jeux/")
         page.wait_for_selector(".cat-mini")
         assert page.get_attribute(".lw-onglet[aria-current=page]", "class").endswith("lw-jeux")
-        assert [t.strip() for t in page.locator(".lw-onglets > .lw-onglet").all_inner_texts()] == ["Accueil", "Les jeux", "Ludiworld aime bien"], "la barre normale du site"
+        assert [t.strip() for t in page.locator(".lw-onglets > .lw-onglet").all_inner_texts()] == ["Accueil", "Les jeux", "Ludiworld aime bien", "Vos idées"], "la barre normale du site"
         assert page.locator("#jx-retour:visible").count() == 0, "pas de second retour vers le côté parent"
         page.locator(".cat-mini[data-jeu=tour-aimants] .cat-mini-ouvrir").click()
         page.wait_for_selector("dialog.cat-fiche[open]")
@@ -1996,16 +2001,17 @@ def run():
             page.click("#q-go")
             page.wait_for_selector(".q[data-q=envie]:not([hidden])")
             assert page.inner_text("#q-suite") == "Passer", "toujours possible de passer"
-            assert page.inner_text("#q-rang").endswith("sur 5"), "sans envie d'aider, pas de question sur l'IA"
+            assert page.inner_text("#q-rang").endswith("sur 5"), "cinq questions, plus de question sur l'IA"
+            assert page.locator(".opt[data-val=creer], .opt[data-val=createur], .q[data-q=experience]").count() == 0, "plus rien sur faire un jeu ni sur l'IA"
             page.click(".q[data-q=envie] .opt[data-val=aider]")
             page.click(".q[data-q=envie] .opt[data-val=jouer]")
             assert page.inner_text("#q-suite") == "Suivant"
             page.wait_for_timeout(200)
             page.screenshot(path=str(OUT / f"{name}-22-question.png"))
             page.click("#q-suite")
-            for v in ["parent", "enseignant", "createur"]:
+            for v in ["parent", "enseignant", "autre"]:
                 page.click(f".q[data-q=profils] .opt[data-val={v}]")
-            page.click(".q[data-q=profils] .opt[data-val=createur]")
+            page.click(".q[data-q=profils] .opt[data-val=autre]")
             assert page.locator(".q[data-q=profils] .opt[aria-pressed=true]").count() == 2, "on coche plusieurs profils, et on peut décocher"
             page.click("#q-suite")
             page.click(".q[data-q=ages] .opt[data-val='6-8']")
@@ -2015,9 +2021,6 @@ def run():
             assert page.locator(".q[data-q=priorites] .opt[aria-pressed=true]").count() == 5, "pas de limite"
             page.wait_for_timeout(1200)
             page.screenshot(path=str(OUT / f"{name}-23-le-jour-se-leve.png"))
-            page.click("#q-suite")
-            assert page.locator(".q[data-q=experience]:not([hidden])").count() == 1, "qui veut aider voit la question sur l'IA"
-            page.click(".q[data-q=experience] .opt[data-val=jamais]")
             page.click("#q-suite")
             page.fill("#q-message", "Un jeu sur les volcans")
             assert page.inner_text("#q-suite") == "Créer mon compte"

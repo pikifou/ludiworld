@@ -145,7 +145,7 @@ function rapport(r) {
     L.push('');
     r.errors.forEach((e) => L.push(`- ${e}`));
     L.push('');
-    L.push('Corrigez puis modifiez cette issue (ou recréez-la) : la vérification se relance toute seule. Guide : https://github.com/pikifou/ludiworld/blob/main/LUDIWORLD.md');
+    L.push('Corrigez puis modifiez cette issue (ou recréez-la) : la vérification se relance toute seule. Guide : https://github.com/pikifou/ludiworld/blob/main/spec/guide-createurs.md');
   }
   if (r.warnings.length) {
     L.push('');
