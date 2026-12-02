@@ -14,9 +14,9 @@
   "url": "https://pikifou.github.io/les-petits-enclos/",
   "icon": "https://pikifou.github.io/les-petits-enclos/icon-512.png",
   "screenshots": [
-    { "src": "img/les-petits-enclos-1.webp", "alt": { "fr": "Placer les pandas dans leurs enclos", "en": "Placing pandas in their pens" } },
-    { "src": "img/les-petits-enclos-2.webp", "alt": { "fr": "Une grande grille de chats", "en": "A big grid of cats" } },
-    { "src": "img/les-petits-enclos-3.webp", "alt": { "fr": "Chaque mouton a sa place", "en": "Every sheep has its place" } }
+    { "src": "img/les-petits-enclos-1.webp", "alt": { "fr": "Le Bois des Lucioles : une luciole par ligne, par colonne et par enclos", "en": "The Firefly Wood: one firefly per row, per column and per enclosure" } },
+    { "src": "img/les-petits-enclos-2.webp", "alt": { "fr": "Les Îles des Hiboux : l'indice donne une règle, à toi de trouver où elle sert", "en": "The Owl Islands: the hint gives a rule, you find where it applies" } },
+    { "src": "img/les-petits-enclos-3.webp", "alt": { "fr": "Tous les moutons ont leur place : un nouveau monde attend", "en": "Every sheep has its place: a new world is waiting" } }
   ],
   "screens": "portrait",
   "color": "#d8dfc8",

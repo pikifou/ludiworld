@@ -13,9 +13,9 @@
   },
   "url": "https://pikifou.github.io/ludigames/defis-de-barnabe/",
   "screenshots": [
-    { "src": "img/defis-de-barnabe-1.webp", "alt": { "fr": "Le chemin le long de la mer et la prochaine leçon", "en": "The path along the sea and the next lesson" } },
-    { "src": "img/defis-de-barnabe-2.webp", "alt": { "fr": "Barnabé montre une fourchette à Léo", "en": "Barnabé shows Léo a fork" } },
-    { "src": "img/defis-de-barnabe-3.webp", "alt": { "fr": "Barnabé prévient Léo d'un coup risqué", "en": "Barnabé warns Léo about a risky move" } }
+    { "src": "img/defis-de-barnabe-1.webp", "alt": { "fr": "Au port, Barnabé demande de mettre le cavalier à l'abri, loin des croix", "en": "At the harbour, Barnabé asks Léo to move his knight to safety, away from the crosses" } },
+    { "src": "img/defis-de-barnabe-2.webp", "alt": { "fr": "Le chemin le long de la mer : quatre médailles, Léo arrive aux cabanes", "en": "The path along the sea: four medals, Léo reaches the huts" } },
+    { "src": "img/defis-de-barnabe-3.webp", "alt": { "fr": "Le match au phare : Barnabé prévient Léo d'un coup risqué", "en": "The match at the lighthouse: Barnabé warns Léo about a risky move" } }
   ],
   "screens": "portrait",
   "icon": "https://pikifou.github.io/ludigames/defis-de-barnabe/icons/icon-512.png",

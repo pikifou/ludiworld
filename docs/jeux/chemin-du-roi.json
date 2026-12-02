@@ -14,9 +14,9 @@
   "url": "https://pikifou.github.io/ludigames/chemin-du-roi/",
   "icon": "https://pikifou.github.io/ludigames/chemin-du-roi/icons/icon-512.png",
   "screenshots": [
-    { "src": "img/chemin-du-roi-1.webp", "alt": { "fr": "Malo explique la valeur des pièces", "en": "Malo explains what pieces are worth" } },
-    { "src": "img/chemin-du-roi-2.webp", "alt": { "fr": "Barnabé prévient d'un coup risqué", "en": "Barnabé warns about a risky move" } },
-    { "src": "img/chemin-du-roi-3.webp", "alt": { "fr": "Le chemin des leçons", "en": "The path of lessons" } }
+    { "src": "img/chemin-du-roi-1.webp", "alt": { "fr": "Barnabé apprend à Léo comment bouge la tour", "en": "Barnabé teaches Léo how the rook moves" } },
+    { "src": "img/chemin-du-roi-2.webp", "alt": { "fr": "Le chemin des leçons : quatre médailles, et le fort de Sacha s'ouvre", "en": "The path of lessons: four medals, and Sacha's fort opens" } },
+    { "src": "img/chemin-du-roi-3.webp", "alt": { "fr": "Pendant la vraie partie, Barnabé montre un coup que Léo a manqué", "en": "During the real game, Barnabé points out a move Léo missed" } }
   ],
   "screens": "portrait",
   "color": "#d9a441",

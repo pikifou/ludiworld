@@ -11,9 +11,9 @@
   "url": "https://pikifou.github.io/simon-des-monstres/",
   "icon": "https://pikifou.github.io/simon-des-monstres/icons/icon-512.png",
   "screenshots": [
-    { "src": "img/simon-des-monstres-1.webp", "alt": { "fr": "Un monstre chante sa note", "en": "A monster sings its note" } },
-    { "src": "img/simon-des-monstres-2.webp", "alt": { "fr": "Cinq notes retenues, bravo !", "en": "Five notes remembered, well done!" } },
-    { "src": "img/simon-des-monstres-3.webp", "alt": { "fr": "Un nouveau record", "en": "A new record" } }
+    { "src": "img/simon-des-monstres-1.webp", "alt": { "fr": "L'étoile chante sa note : on écoute la chanson", "en": "The star sings its note: listen to the song" } },
+    { "src": "img/simon-des-monstres-2.webp", "alt": { "fr": "À toi de rejouer la chanson : 7 notes, bientôt le concert", "en": "Your turn to play the song back: 7 notes, the concert is close" } },
+    { "src": "img/simon-des-monstres-3.webp", "alt": { "fr": "Huit notes retenues : les monstres donnent leur concert", "en": "Eight notes remembered: the monsters give their concert" } }
   ],
   "screens": "portrait",
   "color": "#140f33",

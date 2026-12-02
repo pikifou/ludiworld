@@ -11,9 +11,9 @@
   "url": "https://pikifou.github.io/ludigames/monde-a-la-craie/",
   "icon": "https://pikifou.github.io/ludigames/monde-a-la-craie/icons/icon-512.png",
   "screenshots": [
-    { "src": "img/monde-a-la-craie-1.webp", "alt": { "fr": "Trouver la Suisse sur la carte", "en": "Find Switzerland on the map" } },
-    { "src": "img/monde-a-la-craie-2.webp", "alt": { "fr": "Le savais-tu ? La Pologne", "en": "Did you know? Poland" } },
-    { "src": "img/monde-a-la-craie-3.webp", "alt": { "fr": "Douze pays trouvés en Europe", "en": "Twelve countries found in Europe" } }
+    { "src": "img/monde-a-la-craie-1.webp", "alt": { "fr": "L'Europe : l'Allemagne est trouvée, et un « Le savais-tu ? » s'ouvre", "en": "Europe: Germany is found, and a \"Did you know?\" opens" } },
+    { "src": "img/monde-a-la-craie-2.webp", "alt": { "fr": "L'épreuve de l'Asie : chaque pays une fois, sans aide", "en": "The Asia challenge: every country once, with no help" } },
+    { "src": "img/monde-a-la-craie-3.webp", "alt": { "fr": "Médaille d'or, et un nouveau tampon dans le carnet de Nina", "en": "A gold medal, and a new stamp in Nina's travel book" } }
   ],
   "screens": "landscape",
   "color": "#2b3f37",

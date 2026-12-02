@@ -13,7 +13,7 @@
   "screenshots": [
     { "src": "img/du-feu-a-la-fusee-1.webp", "alt": { "fr": "Un village de l'âge de pierre", "en": "A Stone Age village" } },
     { "src": "img/du-feu-a-la-fusee-2.webp", "alt": { "fr": "Découverte : la chasse et la pêche", "en": "Discovery: hunting and fishing" } },
-    { "src": "img/du-feu-a-la-fusee-3.webp", "alt": { "fr": "Le soir, autour du feu", "en": "Evening around the fire" } }
+    { "src": "img/du-feu-a-la-fusee-3.webp", "alt": { "fr": "À l'âge de la vapeur, le village est devenu une ville", "en": "In the age of steam, the village has become a town" } }
   ],
   "screens": "landscape",
   "color": "#e9dcc4",

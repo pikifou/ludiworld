@@ -11,9 +11,9 @@
   "url": "https://pikifou.github.io/tour-aimants/",
   "icon": "https://pikifou.github.io/tour-aimants/icon-512.png",
   "screenshots": [
-    { "src": "img/tour-aimants-1.webp", "alt": { "fr": "L'aimant ouvre la cage", "en": "The magnet opens the cage" } },
-    { "src": "img/tour-aimants-2.webp", "alt": { "fr": "Les pôles nord et sud", "en": "North and south poles" } },
-    { "src": "img/tour-aimants-3.webp", "alt": { "fr": "La tour, étage par étage", "en": "The tower, floor by floor" } }
+    { "src": "img/tour-aimants-1.webp", "alt": { "fr": "L'aimant attire le chevalier, la limaille montre sa force", "en": "The magnet pulls the knight, iron filings show its force" } },
+    { "src": "img/tour-aimants-2.webp", "alt": { "fr": "La tour : une fenêtre s'allume à chaque étage réussi", "en": "The tower: a window lights up for each floor done" } },
+    { "src": "img/tour-aimants-3.webp", "alt": { "fr": "Au sommet, la cage s'ouvre : Mei Mei est libre", "en": "At the top, the cage opens: Mei Mei is free" } }
   ],
   "screens": "landscape",
   "color": "#1b1430",

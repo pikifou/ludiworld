@@ -17,22 +17,22 @@
     {
       "src": "img/chasseur-dragons-1.webp",
       "alt": {
-        "fr": "Combat contre le dragon de feu",
-        "en": "Fighting the fire dragon"
+        "fr": "Le héros tire des flèches sur Givre, le dragon de glace",
+        "en": "The hero shoots arrows at Frost, the ice dragon"
       }
     },
     {
       "src": "img/chasseur-dragons-2.webp",
       "alt": {
-        "fr": "Victoire dans la grotte de glace",
-        "en": "Victory in the ice cave"
+        "fr": "Après la victoire, on choisit un nouveau pouvoir",
+        "en": "After a win, you choose a new power"
       }
     },
     {
       "src": "img/chasseur-dragons-3.webp",
       "alt": {
-        "fr": "Choisir un nouveau pouvoir",
-        "en": "Choosing a new power"
+        "fr": "Le combat final contre le Roi Dragon",
+        "en": "The final battle against the Dragon King"
       }
     }
   ],
