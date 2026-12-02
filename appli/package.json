@@ -1,0 +1,17 @@
+{
+  "name": "ludiworld-appli",
+  "private": true,
+  "description": "Les applis Android et iPhone de Ludiworld (Capacitor). Elles affichent https://ludiworld.app/app/ en plein écran.",
+  "scripts": {
+    "sync": "cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.2",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.2",
+    "@capacitor/ios": "8.6.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.2"
+  }
+}

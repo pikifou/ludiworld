@@ -1,0 +1,19 @@
+{
+  "appId": "app.ludiworld",
+  "appName": "Ludiworld",
+  "webDir": "www",
+  "server": {
+    "url": "https://ludiworld.app/app/",
+    "allowNavigation": ["ludiworld.app", "*.ludiworld.app"],
+    "errorPath": "hors-ligne.html"
+  },
+  "backgroundColor": "#7cc6f2",
+  "android": {
+    "backgroundColor": "#7cc6f2"
+  },
+  "ios": {
+    "backgroundColor": "#7cc6f2",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": true
+  }
+}

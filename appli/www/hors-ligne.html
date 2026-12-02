@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludiworld</title>
+<style>
+  :root { --ciel: #7cc6f2; --encre: #1e2a4a; --carte: #fbf6ec; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--ciel); color: var(--encre); font: 600 20px/1.4 "Trebuchet MS", "Segoe UI", sans-serif;
+         display: grid; place-items: center; text-align: center; padding: 24px; box-sizing: border-box; }
+  .carte { background: var(--carte); border-radius: 22px 18px 24px 16px; padding: 28px 24px; max-width: 420px; }
+  button { margin-top: 18px; font: inherit; padding: 12px 26px; border: 0; border-radius: 999px; background: var(--encre); color: #fff; }
+</style></head>
+<body><div class="carte">
+  <p id="t">Ludiworld a besoin d'internet pour s'ouvrir la première fois.</p>
+  <button id="b" type="button">Réessayer</button>
+</div>
+<script>
+  var en = (navigator.language || 'fr').slice(0, 2) !== 'fr';
+  if (en) { document.documentElement.lang = 'en'; document.getElementById('t').textContent = 'Ludiworld needs the internet to open the first time.'; document.getElementById('b').textContent = 'Try again'; }
+  document.getElementById('b').addEventListener('click', function () { location.replace('https://ludiworld.app/app/'); });
+</script>
+</body></html>

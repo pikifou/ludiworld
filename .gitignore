@@ -5,11 +5,9 @@ rapport.md
 pr.md
 .vercel
 
-# Appli Android : ni les fichiers de construction, ni la clé de signature
-android/.gradle/
-android/build/
-android/app/build/
-android/local.properties
+# Appli (appli/) : ni la clé de signature, ni les paquets construits, ni les dépendances de npm
+# (appli/android/ et appli/ios/ ont leur propre .gitignore pour leurs fichiers de construction)
+appli/node_modules/
 *.keystore
 *.jks
 *.apk
