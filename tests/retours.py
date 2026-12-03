@@ -242,19 +242,20 @@ def run():
             page.wait_for_selector("#avis[open]")
             page.wait_for_timeout(450)   # la fenêtre monte
             rep = page.locator("label.avis-repondre")
-            assert rep.count() == 1 and page.is_checked("#avis-repondre") and "Me répondre à " in rep.inner_text(), "connecté : « Me répondre à … », coché"
+            assert rep.count() == 1 and not page.is_checked("#avis-repondre") and "Me répondre à " in rep.inner_text(), "connecté : « Me répondre à … », décoché au départ"
             assert SESSION_EMAIL not in rep.inner_text(), "l'adresse est masquée"
             page.fill("#avis-texte", "La Tour plante sur ma vieille tablette.")
             page.screenshot(path=str(OUT / f"retours-{fmt}-6-avis-connecte.png"))
+            page.check("#avis-repondre")
             page.click(".avis-envoyer")
             page.wait_for_selector(".avis-merci")
             m = nuage.messages[-1]
             assert m["compte"] == SESSION_EMAIL and m["corps"]["p_repondre"] is True, m
             page.click(".avis-inner .pa-retour-fermer")
-            # Décoché : le message part sans le compte.
+            # Laissé décoché (comme au départ) : le message part sans le compte.
             page.click("#pa-un-avis")
             page.fill("#avis-texte", "Sans réponse, merci.")
-            page.uncheck("#avis-repondre")
+            assert not page.is_checked("#avis-repondre"), "la case revient décochée"
             page.click(".avis-envoyer")
             page.wait_for_selector(".avis-merci")
             assert nuage.messages[-1]["compte"] is None and nuage.messages[-1]["corps"]["p_repondre"] is False, nuage.messages[-1]

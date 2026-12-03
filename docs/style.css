@@ -171,7 +171,7 @@ select { width: auto; min-height: 40px; padding: 4px 10px; font-size: 1rem; }
 .a-jours-mots { margin: 6px 0 0; font-size: .92rem; color: var(--encre-douce); }
 .a-compte-ligne { margin: 18px 0 0; font-size: .92rem; color: var(--encre-douce); }
 .a-tel { margin-top: 14px; }
-.a-tel b { word-break: break-all; }
+.a-tel b { overflow-wrap: anywhere; } /* l'adresse passe entière à la ligne ; coupée seulement si elle ne tient pas seule */
 
 /* Fin douce / fin nette */
 .fins { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
@@ -1081,14 +1081,14 @@ select { width: auto; min-height: 40px; padding: 4px 10px; font-size: 1rem; }
   .enfant.beaucoup .e-monde { place-items: start center; }
   .enfant.beaucoup .ile { width: clamp(150px, 24vh, 230px); }
   .enfant.beaucoup .soleil { left: calc(66% + var(--p, 0) * 26%); top: calc(3% + var(--p2, 0) * 6%); width: clamp(60px, 7vw, 96px); }
-  .enfant.beaucoup .e-jeux { align-self: start; padding-top: 6px; }
+  .enfant.beaucoup .e-jeux { align-self: start; align-self: safe center; padding-top: 6px; } /* au milieu de la place libre, jamais sous le salut */
   /* En largeur, les rangées côte à côte (« En cours », « À commencer », « Finis »), chacune avec son titre au-dessus de ses tuiles :
      moins de place perdue, la liste tient sans défiler. */
   .enfant .e-jeux { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; gap: 18px 40px; }
   .enfant .e-rangee-groupe { display: flex; flex-direction: column; gap: 10px; max-width: 100%; }
   .enfant .e-rangee-tuiles { display: flex; flex-wrap: wrap; gap: 16px 22px; }
   .enfant .e-rangee { margin: 0 0 0 4px; }
-  .enfant .e-jeux .tuile { width: clamp(140px, 13vw, 170px); }
+  .enfant .e-jeux .tuile { width: var(--tuile-l, clamp(140px, 13vw, 170px)); } /* --tuile-l : app.js, ajusterTuiles */
   .enfant .e-repos, .enfant .e-vide { flex: 1 0 100%; }
 }
 

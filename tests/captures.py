@@ -572,8 +572,22 @@ def porte_sorties(browser, formats, errors):
             if natif:
                 page.wait_for_timeout(1200)
                 page.screenshot(path=str(OUT / f"{nom}-50-premier-ecran-appli-store.png"), full_page=True)
-                # Pas encore de code : « J'ai déjà un compte », puis « Nous écrire » sur la page du compte → la question d'adulte
+                # Pas encore de code : « J'ai déjà un compte » pose d'abord la question d'adulte (Julien, 2026-12-03)
                 page.locator(".a-deja a").dispatch_event("click")   # (le toucher simulé sur téléphone bute sur la note au-dessus)
+                page.wait_for_selector("#gate[open] .gate-nombre")
+                assert page.inner_text("#gate h2") == "Une question pour un adulte" and page.url == APP, page.url
+                assert page.locator("#gate .gate-close").count() == 1 and page.locator("#gate .pin").count() == 0
+                page.wait_for_timeout(400)
+                (page.locator("#gate") if nom == "telephone" else page).screenshot(path=str(OUT / f"{nom}-50b-question-adulte-avant-connexion.png"))
+                repondre_adulte(page, juste=False)
+                assert page.inner_text("#gate .gate-msg") == "Ce n’est pas ce nombre. En voici un autre." and page.url == APP
+                page.click("#gate .gate-close")   # Annuler : on reste sur le premier écran
+                assert page.url == APP and not page.evaluate("document.getElementById('gate').open")
+                page.locator(".a-deja a").dispatch_event("click")
+                page.wait_for_selector("#gate[open] .gate-nombre")
+                repondre_adulte(page)
+                page.wait_for_url("**/compte/#connexion")
+                # puis « Nous écrire » sur la page du compte → la question d'adulte encore (une sortie)
                 page.wait_for_selector("#lw-pied a[href^='mailto:']")
                 page.locator("#lw-pied a[href^='mailto:']").click()
                 page.wait_for_selector("#gate[open] .gate-nombre")
@@ -591,6 +605,10 @@ def porte_sorties(browser, formats, errors):
                 page.wait_for_url("**/compte/**")
                 assert ouverts(page) == ["mailto:bonjour@ludiworld.app"], ouverts(page)
                 assert avant  # un nombre était bien écrit
+            else:
+                # Sur le site : « J'ai déjà un compte » mène droit à la connexion, sans question
+                page.locator(".a-deja a").dispatch_event("click")
+                page.wait_for_url("**/compte/#connexion")
             ctx.close()
 
         # 3. « Code oublié ? » sans compte : après les 30 minutes, l'appli du store pose une question d'adulte avant le nouveau code
@@ -813,10 +831,26 @@ def run():
             assert "preparation_finie" in evts, evts
             cree = [e for e in page.evaluate("JSON.parse(localStorage.getItem('ludiworld.usage') || '[]')") if e["evt"] == "profil_cree"]
             assert len(cree) == 1 and cree[0]["details"] == {"premier": True} and cree[0]["profil"] != cree[0]["appareil"], ("le premier profil d'enfant, avec son numéro à lui", cree)
-            page.click(".a-fin .btn-sun")
+            if name == "tablette":
+                # « Réglages » ouvre les réglages tout de suite : le code vient d'être choisi, il n'est pas redemandé
+                page.click(".a-fin [data-action=stats-reglages]")
+                parent(page)
+                assert not page.evaluate("document.getElementById('gate').open"), "le code qu'on vient de choisir n'est pas redemandé"
+                assert page.get_attribute("[data-onglet=reglages]", "aria-selected") == "true"
+                page.click("#pa-rendre")
+            else:
+                page.click(".a-fin .btn-sun")
             page.wait_for_selector(".tuile")
             page.wait_for_timeout(2500)
             page.screenshot(path=str(OUT / f"{name}-4-enfant.png"))
+            # Tablette en largeur (relevé du 3 décembre) : les tuiles grandissent dans la place libre, sans faire défiler ;
+            # téléphone : la taille d'avant (pas de --tuile-l)
+            l = page.evaluate("document.querySelector('.e-jeux .tuile').offsetWidth")
+            assert not page.evaluate("document.documentElement.scrollHeight > innerHeight + 1"), "la page ne défile pas"
+            if name == "tablette":
+                assert 170 < l <= 240, l
+            else:
+                assert page.evaluate("document.getElementById('e-jeux').style.getPropertyValue('--tuile-l')") == "", "rien ne change sur téléphone"
             fam = stocke(page)
             enfant = fam["enfants"][0]
             assert enfant["enfant"] == {"nom": "Petit Loup", "age": 8}, fam

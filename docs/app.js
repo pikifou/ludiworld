@@ -367,7 +367,9 @@
             navigator.share && !natif() ? el('button', { type: 'button', class: 'lien', text: t('hello.share'), onclick: function () { navigator.share({ title: 'Ludiworld', url: location.href.split('#')[0] }).catch(function () {}); } }) : null
           ])]) : null,
           // Après « Vider cet appareil », la copie en ligne attend : on peut se reconnecter d'ici.
-          Nuage && Nuage.actif() && !Nuage.connecte() ? el('p', { class: 'a-deja' }, [el('a', { href: 'compte/#connexion', class: 'lien', text: t('hello.haveAccount') })]) : null,
+          // Dans l'appli du store, la question d'adulte d'abord (Julien, 2026-12-03) : pas encore de code sur l'appareil.
+          Nuage && Nuage.actif() && !Nuage.connecte() ? el('p', { class: 'a-deja' }, [el('a', { href: 'compte/#connexion', class: 'lien', text: t('hello.haveAccount'),
+            onclick: natif() ? function (e) { e.preventDefault(); var vers = this.href; openGate(function () { location.href = vers; }, 'adulte'); } : null })]) : null,
           // La racine du site (adresses relatives à <base>). Pas dans l'appli du store (Julien, 2026-12-03), ni « Envoyer le lien ».
           natif() ? null : el('p', null, [el('a', { href: './', class: 'lien', text: t('hello.discover') })])
         ])
@@ -498,9 +500,10 @@
         el('p', { class: 'note' }, [icon('lock'), t('hello.doneLock', { n: nom })]),
         el('button', { type: 'button', class: 'btn-sun big', onclick: function () { show('enfant'); } }, [t('hello.doneGo')]),
         compteEnLigne ? el('p', { class: 'a-compte-ligne' }, [t('hello.doneAccount') + ' ', el('a', { class: 'lien', href: 'compte/#creer', text: t('hello.doneAccountGo') })]) : null,
-        // Les statistiques anonymes, dites dès la préparation (Julien, 2026-11-23 : « ça va avec la transparence des données »)
+        // Les statistiques anonymes, dites dès la préparation (Julien, 2026-11-23 : « ça va avec la transparence des données »).
+        // Le code vient d'être choisi sur cet écran : « Réglages » s'ouvre sans le redemander.
         el('p', { class: 'a-compte-ligne a-stats-ligne' }, [t('hello.doneStats') + ' ',
-          el('button', { type: 'button', class: 'lien', 'data-action': 'stats-reglages', text: t('hello.doneStatsGo'), onclick: function () { versParent('reglages'); } })])
+          el('button', { type: 'button', class: 'lien', 'data-action': 'stats-reglages', text: t('hello.doneStatsGo'), onclick: function () { ouvrirCarnet('reglages'); } })])
       ])
     ]));
   }
@@ -603,7 +606,26 @@
     ]);
   }
 
-  function renderEnfant() {
+  function renderEnfant() { dessinerEnfant(); ajusterTuiles(); }
+  // Tablette en largeur, écran carré (relevé du 3 décembre) : les tuiles grandissent jusqu'à occuper la place libre sous le salut,
+  // sans faire défiler la page (140 à 240 px de large, la plus grande qui tient). Téléphone et portrait : rien ne change.
+  var ECRAN_LARGE = window.matchMedia ? matchMedia('(min-width: 821px) and (min-aspect-ratio: 4/5)') : null;
+  function ajusterTuiles() {
+    var list = document.getElementById('e-jeux');
+    list.style.removeProperty('--tuile-l');
+    if (vue !== 'enfant' || list.hidden || !list.offsetParent || !ECRAN_LARGE || !ECRAN_LARGE.matches || !list.querySelector('.tuile')) return;
+    var cs = getComputedStyle(vues.enfant);
+    // La place sous la première rangée de la grille (le salut et le temps, ou l'île en petit), jusqu'aux boutons du bas.
+    var place = document.documentElement.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (parseFloat(cs.gridTemplateRows) || 0);
+    function tient(l) { list.style.setProperty('--tuile-l', l + 'px'); return list.offsetHeight <= place && list.scrollWidth <= list.clientWidth + 1; }
+    var petit = 140, grand = 240;
+    if (!tient(petit)) { list.style.removeProperty('--tuile-l'); return; } // trop de jeux pour tenir : comme avant, la page défile
+    while (grand - petit > 2) { var m = Math.floor((petit + grand) / 2); if (tient(m)) petit = m; else grand = m; }
+    list.style.setProperty('--tuile-l', petit + 'px');
+  }
+  window.addEventListener('resize', function () { if (vue === 'enfant') ajusterTuiles(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (vue === 'enfant') ajusterTuiles(); });
+  function dessinerEnfant() {
     var f = fam();
     if (!f) { show('accueil'); return; }
     var ciel = partSoleil();
@@ -1575,7 +1597,7 @@
     var champ = el('textarea', { id: 'avis-texte', class: 'avis-champ', rows: '5', maxlength: '2000', placeholder: t('retours.feedbackPlaceholder'), 'aria-label': t('retours.feedbackLabel') });
     champ.value = brouillonAvis;
     var email = Nuage.connecte() && Nuage.emailMasque ? Nuage.emailMasque() : null;
-    var caseRep = email ? el('input', { type: 'checkbox', id: 'avis-repondre', checked: true }) : null;
+    var caseRep = email ? el('input', { type: 'checkbox', id: 'avis-repondre' }) : null;
     var msg = el('p', { class: 'gate-msg avis-msg', role: 'status' });
     var envoyer = el('button', { type: 'button', class: 'btn-sun avis-envoyer', text: t('retours.feedbackSend'), disabled: !champ.value.trim() });
     champ.addEventListener('input', function () { brouillonAvis = champ.value; envoyer.disabled = !champ.value.trim(); msg.textContent = ''; });
