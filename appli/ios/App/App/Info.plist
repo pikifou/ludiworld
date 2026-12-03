@@ -66,6 +66,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>LudiGoogleClient</key>
+	<string>204172822167-tmu4olas5ravvchhbjrod37erbus3o9e.apps.googleusercontent.com</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>WKAppBoundDomains</key>

@@ -1,6 +1,8 @@
 import UIKit
 import Capacitor
 import WebKit
+import AuthenticationServices
+import CryptoKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -53,6 +55,7 @@ class LudiworldViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(SortiePlugin())
+        bridge?.registerPluginInstance(GooglePlugin())
         guard let capacitor = bridge as? CapacitorBridge else { return }
         let canal = capacitor.webViewDelegationHandler.contentController
         canal.removeScriptMessageHandler(forName: "bridge")
@@ -133,5 +136,99 @@ public class SortiePlugin: CAPPlugin, CAPBridgedPlugin {
                 if ok { call.resolve() } else { call.reject("aucune appli pour l'ouvrir", "introuvable") }
             }
         }
+    }
+}
+
+/// « Continuer avec Google » dans l'appli iPhone (pret-testeurs/google-iphone), comme GooglePlugin.java sur Android.
+///
+/// Google refuse sa page de connexion dans la vue web de l'appli. Ici, la page de Google s'ouvre dans la fenêtre
+/// de connexion du système (ASWebAuthenticationSession), avec le client « Ludiworld iPhone » de Google Cloud
+/// (LudiGoogleClient dans Info.plist, pas un secret) ; elle revient à l'appli par l'adresse inversée du client.
+/// L'appli échange le code contre la preuve d'identité (id_token, avec le nonce haché que la page a donné),
+/// et la page l'envoie à Supabase comme au retour de Google sur le site. Supabase connaît ce client (Client IDs).
+@objc(GooglePlugin)
+public class GooglePlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPresentationContextProviding {
+    public let identifier = "GooglePlugin"
+    public let jsName = "LudiGoogle"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "connecter", returnType: CAPPluginReturnPromise)
+    ]
+    private var session: ASWebAuthenticationSession?
+
+    static func base64url(_ d: Data) -> String {
+        return d.base64EncodedString().replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+    }
+
+    public func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        return bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+
+    /// connecter({ nonce }) -> { jeton } ; le « client » envoyé par la page (celui du site) ne sert pas ici.
+    @objc func connecter(_ call: CAPPluginCall) {
+        guard let client = Bundle.main.object(forInfoDictionaryKey: "LudiGoogleClient") as? String, !client.isEmpty else {
+            call.reject("client Google manquant", "config"); return
+        }
+        let prefixe = client.replacingOccurrences(of: ".apps.googleusercontent.com", with: "")
+        let schema = "com.googleusercontent.apps." + prefixe
+        let retour = schema + ":/oauth2redirect"
+        var octets = [UInt8](repeating: 0, count: 48)
+        guard SecRandomCopyBytes(kSecRandomDefault, octets.count, &octets) == errSecSuccess else {
+            call.reject("hasard indisponible", "google"); return
+        }
+        let verifieur = GooglePlugin.base64url(Data(octets))
+        let defi = GooglePlugin.base64url(Data(SHA256.hash(data: Data(verifieur.utf8))))
+        var u = URLComponents(string: "https://accounts.google.com/o/oauth2/v2/auth")!
+        var q = [
+            URLQueryItem(name: "client_id", value: client),
+            URLQueryItem(name: "redirect_uri", value: retour),
+            URLQueryItem(name: "response_type", value: "code"),
+            URLQueryItem(name: "scope", value: "openid email profile"),
+            URLQueryItem(name: "code_challenge", value: defi),
+            URLQueryItem(name: "code_challenge_method", value: "S256"),
+            URLQueryItem(name: "prompt", value: "select_account")
+        ]
+        if let nonce = call.getString("nonce"), !nonce.isEmpty { q.append(URLQueryItem(name: "nonce", value: nonce)) }
+        u.queryItems = q
+        DispatchQueue.main.async {
+            let s = ASWebAuthenticationSession(url: u.url!, callbackURLScheme: schema) { [weak self] adresse, erreur in
+                self?.session = nil
+                if let e = erreur as? ASWebAuthenticationSessionError, e.code == .canceledLogin {
+                    call.reject("annulé", "annule"); return
+                }
+                guard let adresse = adresse,
+                      let code = URLComponents(url: adresse, resolvingAgainstBaseURL: false)?
+                        .queryItems?.first(where: { $0.name == "code" })?.value else {
+                    call.reject("pas de réponse de Google", "google"); return
+                }
+                GooglePlugin.echanger(code: code, client: client, retour: retour, verifieur: verifieur, call: call)
+            }
+            s.presentationContextProvider = self
+            self.session = s
+            if !s.start() { self.session = nil; call.reject("fenêtre de connexion indisponible", "google") }
+        }
+    }
+
+    static func echanger(code: String, client: String, retour: String, verifieur: String, call: CAPPluginCall) {
+        var r = URLRequest(url: URL(string: "https://oauth2.googleapis.com/token")!)
+        r.httpMethod = "POST"
+        r.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        var corps = URLComponents()
+        corps.queryItems = [
+            URLQueryItem(name: "code", value: code),
+            URLQueryItem(name: "client_id", value: client),
+            URLQueryItem(name: "redirect_uri", value: retour),
+            URLQueryItem(name: "grant_type", value: "authorization_code"),
+            URLQueryItem(name: "code_verifier", value: verifieur)
+        ]
+        r.httpBody = corps.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
+        URLSession.shared.dataTask(with: r) { donnees, _, _ in
+            guard let donnees = donnees,
+                  let o = try? JSONSerialization.jsonObject(with: donnees) as? [String: Any],
+                  let jeton = o["id_token"] as? String else {
+                call.reject("réponse de Google illisible", "google"); return
+            }
+            call.resolve(["jeton": jeton])
+        }.resume()
     }
 }
