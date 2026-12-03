@@ -49,6 +49,6 @@
     "no_daily_pressure": true, "no_notifications": true, "no_strangers": true, "no_tracking": true,
     "natural_stops": true
   },
-  "third_parties": ["fonts.googleapis.com", "fonts.gstatic.com"],
+  "third_parties": [],
   "kit": true
 }

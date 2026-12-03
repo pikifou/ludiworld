@@ -13,11 +13,8 @@
       "sites": []
     },
     "du-feu-a-la-fusee": {
-      "le": "2026-11-18",
-      "sites": [
-        "fonts.googleapis.com",
-        "fonts.gstatic.com"
-      ]
+      "le": "2026-12-03",
+      "sites": []
     },
     "les-petits-enclos": {
       "le": "2026-11-18",
@@ -36,11 +33,8 @@
       "sites": []
     },
     "tour-aimants": {
-      "le": "2026-11-18",
-      "sites": [
-        "fonts.googleapis.com",
-        "fonts.gstatic.com"
-      ]
+      "le": "2026-12-03",
+      "sites": []
     }
   }
 }
