@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import WebKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -40,5 +41,97 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                                           sessionRole: connectingSceneSession.role)
         config.delegateClass = SceneDelegate.self
         return config
+    }
+}
+
+/// L'écran de l'appli : celui de Capacitor, avec le canal vers l'appli fermé aux jeux, et le module des sorties.
+///
+/// Règle 4.7.2 d'Apple : les mini-jeux (chargés dans un cadre, depuis pikifou.github.io) ne doivent pas
+/// pouvoir appeler les fonctions de l'appli. WebKit donne le canal « bridge » de Capacitor à tous les cadres
+/// de la page ; on ne laisse passer que les messages de la page principale de Ludiworld.
+class LudiworldViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        super.capacitorDidLoad()
+        bridge?.registerPluginInstance(SortiePlugin())
+        guard let capacitor = bridge as? CapacitorBridge else { return }
+        let canal = capacitor.webViewDelegationHandler.contentController
+        canal.removeScriptMessageHandler(forName: "bridge")
+        canal.add(CanalFiltre(vers: capacitor.webViewDelegationHandler), name: "bridge")
+    }
+}
+
+/// Ne transmet à Capacitor que les messages de la page principale, venue de ludiworld.app
+/// (ou de la page « pas d'internet » embarquée dans l'appli).
+final class CanalFiltre: NSObject, WKScriptMessageHandler {
+    private weak var suite: WKScriptMessageHandler?
+    static let origines: Set<String> = ["ludiworld.app", "localhost"]
+
+    init(vers suite: WKScriptMessageHandler) { self.suite = suite }
+
+    func userContentController(_ controleur: WKUserContentController, didReceive message: WKScriptMessage) {
+        let origine = message.frameInfo.securityOrigin.host
+        guard message.frameInfo.isMainFrame, CanalFiltre.origines.contains(origine) else {
+            print("Ludiworld : message refusé d'un cadre (\(origine))")
+            return
+        }
+        suite?.userContentController(controleur, didReceive: message)
+    }
+}
+
+/// Aucune sortie de l'appli sans la porte parentale (pret-testeurs/sortie-native), comme SortiePlugin.java sur Android.
+///
+/// Sans ce module, Capacitor ouvre tout seul dans Safari, ou dans l'appli d'e-mails, toute page principale
+/// qui n'est pas sur ludiworld.app. Ici, elle est bloquée et la page est prévenue (événement « sortie », { url }) ;
+/// la page ouvre ensuite l'adresse dehors avec ouvrir({ url }), seulement après le code parent.
+/// Les cadres des jeux (pikifou.github.io) ne sont pas concernés : ils restent dans la page, comme avant.
+@objc(SortiePlugin)
+public class SortiePlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "SortiePlugin"
+    public let jsName = "LudiSortie"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "ouvrir", returnType: CAPPluginReturnPromise)
+    ]
+
+    static let domaine = "ludiworld.app"
+
+    /// Ce que le moteur web charge lui-même, sans quitter l'appli (et la page « pas d'internet » embarquée).
+    static func interne(_ schema: String) -> Bool {
+        return ["data", "blob", "about", "javascript", "capacitor"].contains(schema)
+    }
+
+    static func chezLudiworld(_ schema: String, _ hote: String) -> Bool {
+        guard schema == "https" || schema == "http" else { return false }
+        return hote == domaine || hote.hasSuffix("." + domaine) || hote == "localhost"
+    }
+
+    static func bloquer(_ adresse: URL) -> Bool {
+        let schema = (adresse.scheme ?? "").lowercased()
+        if interne(schema) { return false }
+        return !chezLudiworld(schema, (adresse.host ?? "").lowercased())
+    }
+
+    static func ouvrable(_ adresse: URL) -> Bool {
+        return ["https", "http", "mailto"].contains((adresse.scheme ?? "").lowercased())
+    }
+
+    @objc override public func shouldOverrideLoad(_ navigationAction: WKNavigationAction) -> NSNumber? {
+        // Seulement la page principale (ou une nouvelle fenêtre) : un cadre de jeu reste un cadre de jeu.
+        let principale = navigationAction.targetFrame == nil || navigationAction.targetFrame?.isMainFrame == true
+        guard principale, let adresse = navigationAction.request.url, SortiePlugin.bloquer(adresse) else { return nil }
+        notifyListeners("sortie", data: ["url": adresse.absoluteString])
+        return true // bloquée : ni Safari, ni l'appli d'e-mails, rien
+    }
+
+    /// Ouvre l'adresse hors de l'appli. La page ne l'appelle qu'après la porte parentale.
+    @objc func ouvrir(_ call: CAPPluginCall) {
+        guard let texte = call.getString("url"), let adresse = URL(string: texte) else {
+            call.reject("adresse manquante", "adresse"); return
+        }
+        guard SortiePlugin.ouvrable(adresse) else { call.reject("adresse refusée", "refusee"); return }
+        DispatchQueue.main.async {
+            UIApplication.shared.open(adresse, options: [:]) { ok in
+                if ok { call.resolve() } else { call.reject("aucune appli pour l'ouvrir", "introuvable") }
+            }
+        }
     }
 }
