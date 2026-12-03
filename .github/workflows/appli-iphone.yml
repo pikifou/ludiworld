@@ -1,7 +1,7 @@
 # L'appli iPhone, construite sur un Mac de GitHub (Julien, 2026-12-02 : « Les Mac en ligne de GitHub »).
 #
 # À chaque changement dans appli/ : construite pour le simulateur, ouverte sur un iPhone et un iPad simulés,
-# et deux captures gardées avec la construction (onglet Actions, « captures-iphone »). Rien n'est signé, rien ne part chez Apple.
+# et deux captures (avec ce que l'appli a écrit) gardées avec la construction (onglet Actions, « captures-iphone »). Rien n'est signé, rien ne part chez Apple.
 #
 # Envoyer sur TestFlight : onglet Actions, « Appli iPhone », « Run workflow », cocher « envoyer ».
 # Il faut alors quatre secrets du dépôt (Settings, Secrets and variables, Actions), que Julien colle lui-même :
@@ -77,7 +77,7 @@ jobs:
             xcrun simctl boot "$UDID"
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl install "$UDID" "$APP"
-            xcrun simctl launch "$UDID" app.ludiworld
+            xcrun simctl launch --stdout="$PWD/captures/$MODELE.log" --stderr="$PWD/captures/$MODELE.log" "$UDID" app.ludiworld
             sleep 45
             xcrun simctl io "$UDID" screenshot "captures/$MODELE.png"
             xcrun simctl shutdown "$UDID"
