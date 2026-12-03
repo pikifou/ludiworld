@@ -75,7 +75,11 @@
     boite: '<path d="M3 4.5h18v4H3zM4.5 8.5h15V20h-15z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.5 12.5h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     retour: '<path d="M14.5 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
     // Une étoile : la note de « Votre avis » (pleine ou vide, le CSS choisit).
-    etoile: '<path d="M12 2.8l2.85 5.95 6.55.85-4.8 4.55 1.2 6.5L12 17.5l-5.8 3.15 1.2-6.5-4.8-4.55 6.55-.85z" stroke-linejoin="round"/>'
+    etoile: '<path d="M12 2.8l2.85 5.95 6.55.85-4.8 4.55 1.2 6.5L12 17.5l-5.8 3.15 1.2-6.5-4.8-4.55 6.55-.85z" stroke-linejoin="round"/>',
+    // Le pouce (« Ce jeu vous plaît ? ») : levé ; baissé, c'est le même tourné (le CSS le fait). Même couleur pour les deux.
+    pouce: '<rect x="2.5" y="10" width="4.2" height="11" rx="1.2" fill="currentColor"/><path d="M8.4 20.6V10.4l4.3-7a1.6 1.6 0 0 1 2.2-.5c1.2.8 1.6 2.2 1.2 3.5l-1.1 3.4h5a2.1 2.1 0 0 1 2.1 2.5l-1.4 7.1a2.1 2.1 0 0 1-2.1 1.7z" fill="currentColor"/>',
+    // Une bulle : « Un avis ? ».
+    bulle: '<path d="M4.2 3.8h15.6a1.9 1.9 0 0 1 1.9 1.9v9.8a1.9 1.9 0 0 1-1.9 1.9h-8.6l-5 3.8v-3.8h-2a1.9 1.9 0 0 1-1.9-1.9V5.7a1.9 1.9 0 0 1 1.9-1.9z" fill="currentColor"/><circle cx="8" cy="10.6" r="1.35" fill="#1d2b4f"/><circle cx="12" cy="10.6" r="1.35" fill="#1d2b4f"/><circle cx="16" cy="10.6" r="1.35" fill="#1d2b4f"/>'
   };
   function icon(name, cls) {
     var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -129,7 +133,7 @@
   }
   function nouvelEnfant(nom, age, jeux, regles) {
     var h = foyer(), id = 'e' + Date.now().toString(36);
-    var e = { id: id, enfant: { nom: nom, age: age }, jeux: jeux, regles: regles, games: {} };
+    var e = { id: id, cree: Date.now(), enfant: { nom: nom, age: age }, jeux: jeux, regles: regles, games: {} };
     h.enfants.push(e);
     return e;
   }
@@ -360,11 +364,12 @@
           window.innerWidth < 600 ? el('div', { class: 'note a-tel' }, [icon('warn'), el('span', null, [
             t('hello.phone') + ' ',
             el('b', { text: location.href.split('#')[0] }),
-            navigator.share ? el('button', { type: 'button', class: 'lien', text: t('hello.share'), onclick: function () { navigator.share({ title: 'Ludiworld', url: location.href.split('#')[0] }).catch(function () {}); } }) : null
+            navigator.share && !natif() ? el('button', { type: 'button', class: 'lien', text: t('hello.share'), onclick: function () { navigator.share({ title: 'Ludiworld', url: location.href.split('#')[0] }).catch(function () {}); } }) : null
           ])]) : null,
           // Après « Vider cet appareil », la copie en ligne attend : on peut se reconnecter d'ici.
           Nuage && Nuage.actif() && !Nuage.connecte() ? el('p', { class: 'a-deja' }, [el('a', { href: 'compte/#connexion', class: 'lien', text: t('hello.haveAccount') })]) : null,
-          el('p', null, [el('a', { href: './', class: 'lien', text: t('hello.discover') })]) // la racine du site (adresses relatives à <base>)
+          // La racine du site (adresses relatives à <base>). Pas dans l'appli du store (Julien, 2026-12-03), ni « Envoyer le lien ».
+          natif() ? null : el('p', null, [el('a', { href: './', class: 'lien', text: t('hello.discover') })])
         ])
       ]));
       return;
@@ -726,6 +731,8 @@
     var ga = ideeDeLaNuit(f);
     if (ga) box.appendChild(carteIdeeNuit(ga));
     if (bits.length) { box.appendChild(el('p', { class: 'dodo-titre', text: t('kid.sleepToday') })); box.appendChild(el('ul', { class: 'dodo-liste' }, bits)); }
+    var pp = poucesDuSoir(f);
+    if (pp) box.appendChild(pp);
   }
 
   // Bouton « Parents » : appui long, puis code.
@@ -890,6 +897,7 @@
     regle = null; pileOnglets = [];
     // Chaque onglet laisse une trace dans l'historique : le retour du téléphone revient à l'onglet d'avant.
     try { history.replaceState({ ludiOnglet: tab }, ''); } catch (e) { /* rien */ }
+    visiteParent();
     show('parent');
     synchroniser();
     var msg = null;
@@ -900,6 +908,7 @@
     LudiBarre.fermerParent();
     LudiCatalogue.fermer();
     fermerQui();
+    fermerAvis();
     // L'appareil est rendu : plus rien à annuler d'ici (l'enfant ne doit pas défaire un réglage).
     journal = []; majJournal();
     regarde = null;
@@ -1077,6 +1086,32 @@
         msg.textContent = t('gate.wrong'); reset(true);
       }));
       if (compteRelie()) inner.appendChild(el('button', { type: 'button', class: 'lien', text: t('gate.pwInstead'), onclick: function () { openGate(onOk, 'forgot'); } }));
+    } else if (mode === 'adulte') {
+      // Une question d'adulte, dans l'appli du store (Julien, 2026-12-03) : écrire en chiffres un nombre écrit en lettres,
+      // tiré au hasard. Avant de choisir le nouveau code après l'attente, et pour une sortie quand aucun code n'existe encore.
+      var nombre = 0;
+      var lettres = el('p', { class: 'gate-nombre', lang: lang });
+      var champNb = el('input', { type: 'text', id: 'gate-nombre', class: 'gate-champ', inputmode: 'numeric', autocomplete: 'off',
+        maxlength: '4', spellcheck: 'false', 'aria-describedby': 'gate-nombre-msg' });
+      var tirer = function () { nombre = 100 + Math.floor(Math.random() * 900); lettres.textContent = enLettres(nombre, lang); champNb.value = ''; };
+      tirer();
+      msg.id = 'gate-nombre-msg';
+      inner.appendChild(el('h2', { text: t('gate.adultTitle') }));
+      if (note) inner.appendChild(el('p', { class: 'gate-note', text: note }));
+      inner.appendChild(el('form', { class: 'gate-mdp', onsubmit: function (e) {
+        e.preventDefault();
+        var saisi = champNb.value.replace(/\s/g, '');
+        if (!saisi) { champNb.focus(); return; }
+        if (saisi === String(nombre)) { closeGate(); onOk(); return; }
+        tirer();
+        msg.textContent = t('gate.adultWrong');
+        champNb.focus();
+      } }, [
+        el('label', { for: 'gate-nombre', class: 'gate-label', text: t('gate.adultText') }),
+        lettres, champNb, msg,
+        el('button', { type: 'submit', class: 'btn-sun', text: t('gate.pwGo') })
+      ]));
+      inner.appendChild(el('button', { type: 'button', class: 'lien', text: t('gate.cancel'), onclick: closeGate }));
     } else if (mode === 'set' || mode === 'setPw') {
       var first = null;
       inner.appendChild(el('h2', { text: t('gate.forgotTitle') }));
@@ -1090,8 +1125,15 @@
         f.pin = hash(code); f.maj = Date.now(); saveStore(); planifierSynchro(); closeGate(); onOk();
       }));
     } else {
-      if (codePret()) { openGate(onOk, 'set'); return; }
+      if (codePret()) {
+        // Après l'attente de « Code oublié ? » : dans l'appli du store, une question d'adulte avant le nouveau code (Julien, 2026-12-03).
+        if (natif()) openGate(function () { openGate(onOk, 'set'); }, 'adulte', t('gate.adultThenCode'));
+        else openGate(onOk, 'set');
+        return;
+      }
       if (codeEnAttente()) { openGate(onOk, 'wait'); return; }
+      // Pas encore de code sur l'appareil (une sortie demandée avant la préparation) : la question d'adulte.
+      if (!foyer() || !foyer().pin) { openGate(onOk, 'adulte', note); return; }
       inner.appendChild(el('img', { class: 'gate-img', src: 'img/marmotte-carnet.webp', alt: '' }));
       inner.appendChild(el('h2', { text: t('gate.title') }));
       if (note) inner.appendChild(el('p', { class: 'gate-note', text: note }));
@@ -1118,11 +1160,62 @@
     if (!gate.open) { if (gate.showModal) gate.showModal(); else gate.setAttribute('open', ''); }
     var pad = gate.querySelector('.pin');
     if (pad) { pad.setAttribute('tabindex', '-1'); setTimeout(function () { pad.focus(); }, 30); }
-    var champMdp = gate.querySelector('#gate-mdp') || gate.querySelector('#gate-otp');
+    var champMdp = gate.querySelector('#gate-mdp') || gate.querySelector('#gate-otp') || gate.querySelector('#gate-nombre');
     if (champMdp) setTimeout(function () { champMdp.focus(); }, 30);
   }
   gate.addEventListener('cancel', function (e) { e.preventDefault(); closeGate(); });
   gate.addEventListener('click', function (e) { if (e.target === gate) closeGate(); });
+
+  // L'appli du store (Capacitor). Dans un navigateur, rien de ce qui en dépend ne change.
+  function natif() { return !!(window.LudiSortie && LudiSortie.natif()); }
+  // Un nombre de 0 à 999 écrit en lettres (la question d'adulte) : « six cent quarante-trois », « six hundred forty-three ».
+  function enLettres(n, l) {
+    var U, D, deux;
+    if (l === 'en') {
+      U = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+        'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+      D = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+      deux = function (x) { return x < 20 ? U[x] : D[Math.floor(x / 10)] + (x % 10 ? '-' + U[x % 10] : ''); };
+      var ce = Math.floor(n / 100), re = n % 100;
+      return ce ? U[ce] + ' hundred' + (re ? ' ' + deux(re) : '') : deux(re);
+    }
+    U = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize',
+      'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+    D = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt'];
+    deux = function (x) {
+      if (x < 20) return U[x];
+      var d = Math.floor(x / 10), u = x % 10;
+      if (d === 7 || d === 9) u += 10; // soixante-dix, quatre-vingt-onze…
+      if (u === 0) return d === 8 ? 'quatre-vingts' : D[d];
+      if ((u === 1 && d < 8) || (u === 11 && d === 7)) return D[d] + ' et ' + U[u]; // vingt et un, soixante et onze
+      return D[d] + '-' + U[u];
+    };
+    var c = Math.floor(n / 100), r = n % 100, s = '';
+    if (c) s = c === 1 ? 'cent' : U[c] + ' cent' + (r ? '' : 's');
+    if (r) s += (s ? ' ' : '') + deux(r);
+    return s || U[0];
+  }
+
+  // La porte devant chaque sortie, dans l'appli du store (Julien, 2026-12-03) : un autre site ou l'e-mail ne s'ouvre
+  // qu'après le code parent (la porte du côté parent), puis hors de l'appli (site/barre.js, LudiSortie.ouvrirDehors).
+  // depuisSite : la demande vient d'une page du site (app/#sortie=…) ; ouverte ou non, on y revient ensuite.
+  function porteSortie(adresse, depuisSite) {
+    if (!window.LudiSortie || !LudiSortie.ouvrable(adresse)) return;
+    var u = new URL(adresse), fini = false;
+    var note = u.protocol === 'mailto:' ? t('gate.exitMail', { a: decodeURIComponent(u.pathname) }) : t('gate.exitSite', { a: u.host });
+    function retour(ouverte) {
+      if (fini) return;
+      fini = true;
+      gate.removeEventListener('close', fermee);
+      // Sans le module de la coquille, l'adresse part par la page elle-même : on lui laisse le temps de sortir.
+      if (depuisSite) setTimeout(function () { history.back(); }, ouverte === false ? 600 : 0);
+    }
+    // La porte fermée sans réussir (Annuler, retour d'Android, « Code oublié ? ») : la sortie n'a pas lieu.
+    function fermee() { setTimeout(function () { if (!gate.open) retour(); }, 0); }
+    gate.addEventListener('close', fermee);
+    openGate(function () { retour(LudiSortie.ouvrirDehors(u.href)); }, null, note);
+  }
+  window.LudiPorteSortie = function (adresse) { if (natif()) porteSortie(adresse, false); };
 
   // =====================================================================
   // Côté parent : une barre (enfants, Jeux / Temps / Réglages, rendre l'appareil) et la page de l'onglet
@@ -1345,6 +1438,178 @@
     minuteurSynchro = setTimeout(synchroniser, 1500);
   }
 
+  // ---------- Le retour du parent (décision 23 de Julien, 3 décembre 2026 ; docs/retours.js) ----------
+  // Le pouce (« Ce jeu vous plaît, pour Malo ? ») côté parent en haut de Mes jeux (« Dernières parties ») et sur l'écran du soir ;
+  // une partie répondue à un endroit ne se redemande pas à l'autre. La question à 7 jours en carte en haut de Mes jeux.
+  // Ce sont des faits d'usage sans nom (avis_pouce, rejouer_semaine) : si le parent a refusé les statistiques, rien ne se montre.
+  // Ce que l'appareil retient pour chaque enfant (store.retours, hors du foyer : ne part pas avec la copie en ligne) :
+  // la photo de la dernière visite, les lignes en attente, les pouces donnés ({ jeu: jour joué }).
+  var Retours = window.LudiRetours;
+  function retoursDe(id) {
+    if (!store.retours || typeof store.retours !== 'object') store.retours = {};
+    if (!store.retours[id] || typeof store.retours[id] !== 'object') store.retours[id] = {};
+    return store.retours[id];
+  }
+  function visiteParent() {
+    var h = foyer();
+    if (!h || !Retours) return;
+    h.enfants.forEach(function (e) { Retours.visiter(retoursDe(e.id), e.games || {}, Temps.cleJour(), Date.now()); });
+    saveStore();
+  }
+  // « aujourd'hui », « hier », « mardi », puis la date.
+  function jourEnMots(k) {
+    var d = Retours.date(k), n = d ? Retours.joursEntre(d.getTime(), Date.now()) : 0;
+    if (n <= 0) return t('retours.today');
+    if (n === 1) return t('retours.yesterday');
+    if (n < 7) return d.toLocaleDateString(lang, { weekday: 'long' });
+    return d.toLocaleDateString(lang, { day: 'numeric', month: 'long' });
+  }
+  function repondrePouce(f, g, jour, oui, ou) {
+    noterUsage('avis_pouce', g, { oui: oui, ou: ou });
+    Retours.repondre(retoursDe(f.id), g.id, jour);
+    saveStore();
+  }
+  // Les deux pouces d'un jeu. Même couleur : on les distingue par la forme, et par le mot quand il y a la place.
+  // Répondu : la ligne s'en va ; la dernière emporte son bloc.
+  function boutonsPouce(f, g, jour, ou, ligne, bloc) {
+    function repondre(oui) {
+      return function () {
+        repondrePouce(f, g, jour, oui, ou);
+        var liste = ligne.parentNode;
+        ligne.remove();
+        if (bloc && liste && !liste.children.length) bloc.remove();
+        else if (liste && liste.querySelector('.pouce')) liste.querySelector('.pouce').focus();
+      };
+    }
+    var nom = pick(g.title), qui = f.enfant.nom;
+    return el('span', { class: 'pouces' }, [
+      el('button', { type: 'button', class: 'pouce pouce-oui', 'data-pouce': 'oui', 'aria-label': t('retours.yesFor', { g: nom, n: qui }), onclick: repondre(true) },
+        [icon('pouce'), el('span', { class: 'pouce-mot', text: t('retours.yes') })]),
+      el('button', { type: 'button', class: 'pouce pouce-non', 'data-pouce': 'non', 'aria-label': t('retours.notReallyFor', { g: nom, n: qui }), onclick: repondre(false) },
+        [icon('pouce', 'pouce-bas'), el('span', { class: 'pouce-mot', text: t('retours.notReally') })])
+    ]);
+  }
+  // Côté parent, en haut de Mes jeux : les jeux joués depuis la dernière visite, le jour et les minutes, un pouce par jeu.
+  function blocDernieresParties(f) {
+    if (!Retours || !mesuresPermises() || catalogueOk === false) return null;
+    var r = retoursDe(f.id);
+    var l = Retours.aDemander(r).filter(function (x) { return byId[x.jeu]; });
+    if (!l.length) return null;
+    var liste = el('ul', { class: 'pa-parties' });
+    var bloc = el('section', { class: 'pa-retour pa-dernieres', 'aria-labelledby': 'pa-dernieres-t' }, [
+      el('button', { type: 'button', class: 'pa-retour-fermer', 'aria-label': t('retours.close'), onclick: function () {
+        Retours.fermer(retoursDe(f.id)); saveStore(); bloc.remove();
+      } }, [icon('cross')]),
+      el('h2', { class: 'pa-retour-titre', id: 'pa-dernieres-t', text: t('retours.recentTitle') }),
+      el('p', { class: 'pa-retour-q', text: t(l.length > 1 ? 'retours.likeMany' : 'retours.likeOne', { n: f.enfant.nom }) }),
+      liste
+    ]);
+    l.forEach(function (x) {
+      var g = byId[x.jeu];
+      var ligne = el('li', { class: 'pa-partie', 'data-jeu': g.id }, [
+        LudiCatalogue.icone(g, 40),
+        el('span', { class: 'pa-partie-txt' }, [el('b', { text: pick(g.title) }), el('span', { text: jourEnMots(x.jour) + ' · ' + duration(x.ms) })])
+      ]);
+      ligne.appendChild(boutonsPouce(f, g, x.jour, 'parent', ligne, bloc));
+      liste.appendChild(ligne);
+    });
+    return bloc;
+  }
+  // La question à 7 jours : à partir du 7e jour après la préparation pour cet enfant, une fois, jusqu'à la réponse.
+  // La réponse est notée dans le foyer (enfant.j7, le jour de la réponse) : un autre appareil du même compte ne la repose pas.
+  function carteSemaine(f) {
+    if (!Retours || !mesuresPermises() || !Retours.questionSemaine(f, foyer(), Date.now())) return null;
+    function repondre(v) {
+      return function () {
+        noterUsage('rejouer_semaine', null, { reponse: v });
+        f.j7 = Temps.cleJour();
+        enregistrer();
+        redessiner();
+      };
+    }
+    return el('section', { class: 'pa-retour pa-rejouer', 'aria-labelledby': 'pa-rejouer-t' }, [
+      el('h2', { class: 'pa-retour-titre', id: 'pa-rejouer-t', text: t('retours.weekQuestion', { n: f.enfant.nom }) }),
+      el('div', { class: 'pa-rejouer-rep' }, [['oui', 'weekYes'], ['non', 'weekNo'], ['nsp', 'weekDunno']].map(function (x) {
+        return el('button', { type: 'button', class: 'btn-ghost pa-rejouer-btn', 'data-rejouer': x[0], text: t('retours.' + x[1]), onclick: repondre(x[0]) });
+      }))
+    ]);
+  }
+  // L'écran du soir, côté enfant : « Pour les parents », la question et un pouce par jeu joué aujourd'hui, pas encore répondu.
+  function poucesDuSoir(f) {
+    if (!Retours || !mesuresPermises()) return null;
+    var k = Temps.cleJour(), r = retoursDe(f.id);
+    var l = games.filter(function (g) { return dayMs(g.id) >= Retours.SEUIL && !Retours.aRepondu(r.pouces, g.id, k); });
+    if (!l.length) return null;
+    var liste = el('ul', { class: 'dodo-pouces' });
+    var bloc = el('div', { class: 'dodo-parents' }, [
+      el('p', { class: 'dodo-parents-titre' }, [icon('lock'), t('retours.forParents')]),
+      el('p', { class: 'dodo-parents-q', text: t(l.length > 1 ? 'retours.likeMany' : 'retours.likeOne', { n: f.enfant.nom }) }),
+      liste
+    ]);
+    l.forEach(function (g) {
+      var ligne = el('li', { 'data-jeu': g.id }, [gameIcon(g), el('span', { class: 'dodo-pouce-nom', text: pick(g.title) })]);
+      ligne.appendChild(boutonsPouce(f, g, k, 'soir', ligne, bloc));
+      liste.appendChild(ligne);
+    });
+    return bloc;
+  }
+
+  // « Un avis ? » dans le bandeau côté parent, sur tous les onglets : un message écrit à Ludiworld, lu dans le bureau.
+  // « Me répondre à … » seulement avec un compte. Le serveur de dev n'envoie rien (comme les statistiques).
+  var avisDlg = null, brouillonAvis = '';
+  var messageEnvoi = !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
+  function boutonAvis() {
+    if (!(Nuage && Nuage.actif() && Nuage.envoyerMessage)) return null;
+    return el('button', { type: 'button', class: 'pa-un-avis', id: 'pa-un-avis', 'aria-haspopup': 'dialog', title: t('retours.feedback'), onclick: ouvrirAvis },
+      [icon('bulle'), el('span', { class: 'pa-un-avis-mot', text: t('retours.feedback') })]);
+  }
+  function fermerAvis() { if (avisDlg && avisDlg.open) { if (avisDlg.close) avisDlg.close(); else avisDlg.removeAttribute('open'); } }
+  function ouvrirAvis() {
+    if (!avisDlg) {
+      avisDlg = el('dialog', { id: 'avis', class: 'gate avis', 'aria-labelledby': 'avis-t' });
+      document.body.appendChild(avisDlg);
+      avisDlg.addEventListener('click', function (e) { if (e.target === avisDlg) fermerAvis(); });
+    }
+    avisDlg.textContent = '';
+    var fermer = el('button', { type: 'button', class: 'pa-retour-fermer', 'aria-label': t('retours.close'), onclick: fermerAvis }, [icon('cross')]);
+    var champ = el('textarea', { id: 'avis-texte', class: 'avis-champ', rows: '5', maxlength: '2000', placeholder: t('retours.feedbackPlaceholder'), 'aria-label': t('retours.feedbackLabel') });
+    champ.value = brouillonAvis;
+    var email = Nuage.connecte() && Nuage.emailMasque ? Nuage.emailMasque() : null;
+    var caseRep = email ? el('input', { type: 'checkbox', id: 'avis-repondre', checked: true }) : null;
+    var msg = el('p', { class: 'gate-msg avis-msg', role: 'status' });
+    var envoyer = el('button', { type: 'button', class: 'btn-sun avis-envoyer', text: t('retours.feedbackSend'), disabled: !champ.value.trim() });
+    champ.addEventListener('input', function () { brouillonAvis = champ.value; envoyer.disabled = !champ.value.trim(); msg.textContent = ''; });
+    envoyer.addEventListener('click', function () {
+      if (!champ.value.trim()) return;
+      envoyer.disabled = true; msg.textContent = '';
+      var envoi = messageEnvoi ? Nuage.envoyerMessage({ texte: champ.value, repondre: !!(caseRep && caseRep.checked), langue: lang, format: genreAppareil(), version: versionAppli })
+        : Promise.reject(new Error('serveur de dev'));
+      envoi.then(function () {
+        brouillonAvis = '';
+        inner.textContent = '';
+        inner.appendChild(fermer);
+        inner.appendChild(el('h2', { id: 'avis-t', text: t('retours.feedback') }));
+        inner.appendChild(el('p', { class: 'avis-merci', role: 'status' }, [icon('check'), t('retours.feedbackSent')]));
+        inner.appendChild(el('button', { type: 'button', class: 'btn-sun avis-envoyer', text: t('retours.close'), onclick: fermerAvis }));
+        fermer.focus();
+      }, function (e) {
+        msg.textContent = t(e && e.code === 'reseau' ? 'retours.feedbackOffline' : 'retours.feedbackError');
+        envoyer.disabled = false;
+      });
+    });
+    var inner = el('div', { class: 'gate-inner avis-inner' }, [
+      fermer,
+      el('h2', { id: 'avis-t', text: t('retours.feedback') }),
+      champ,
+      caseRep ? el('label', { class: 'pa-case avis-repondre' }, [caseRep, el('span', { text: t('retours.feedbackReply', { a: email }) })]) : null,
+      msg,
+      envoyer
+    ]);
+    avisDlg.appendChild(inner);
+    if (!avisDlg.open) { if (avisDlg.showModal) avisDlg.showModal(); else avisDlg.setAttribute('open', ''); }
+    champ.focus();
+  }
+
   // ---------- La barre ----------
   // Quatre onglets à plat (Julien, 2026-11-18) : Mes jeux · Tous les jeux · Temps · Réglages.
   var ONGLETS = [['jeux', 'grid'], ['catalogue', 'vitrine'], ['temps', 'hourglass'], ['reglages', 'gear']];
@@ -1385,15 +1650,27 @@
     var barre = document.querySelector('.pa-barre');
     if (!barre || vue !== 'parent') return;
     barre.classList.remove('pa-deux-lignes');
-    if (window.innerWidth <= 700) return;
+    barre.classList.remove('pa-un-avis-court');
+    var avis = document.getElementById('pa-un-avis');
+    var qui = document.getElementById('pa-qui');
+    var logo = document.getElementById('pa-logo').getBoundingClientRect().right;
+    if (window.innerWidth <= 700) {
+      // Téléphone : le logo, puis « Un avis ? » et le compte ; trop serré, la bulle seule.
+      var bq = qui.getBoundingClientRect();
+      if (avis && (bq.left < logo + 8 || bq.right > window.innerWidth)) barre.classList.add('pa-un-avis-court');
+      return;
+    }
     var tabs = document.querySelectorAll('#pa-onglets button');
     if (!tabs.length) return;
-    var fin = tabs[tabs.length - 1].getBoundingClientRect().right;
     var kids = document.getElementById('pa-enfants');
-    var qui = document.getElementById('pa-qui');
-    var suite = !kids.hidden && kids.children.length ? kids.children[0].getBoundingClientRect().left : qui.children.length ? qui.getBoundingClientRect().left : document.getElementById('pa-rendre').getBoundingClientRect().left;
-    var debut = tabs[0].getBoundingClientRect().left, logo = document.getElementById('pa-logo').getBoundingClientRect().right;
-    if (fin > suite - 8 || debut < logo || tabs[0].getBoundingClientRect().height > 60) barre.classList.add('pa-deux-lignes');
+    function tropSerre() {
+      var fin = tabs[tabs.length - 1].getBoundingClientRect().right;
+      var suite = !kids.hidden && kids.children.length ? kids.children[0].getBoundingClientRect().left : qui.children.length ? qui.getBoundingClientRect().left : document.getElementById('pa-rendre').getBoundingClientRect().left;
+      return fin > suite - 8 || tabs[0].getBoundingClientRect().left < logo || tabs[0].getBoundingClientRect().height > 60;
+    }
+    // « Un avis ? » sans ses mots (la bulle seule) plutôt que les onglets sur une deuxième ligne (Julien, 3 décembre 2026).
+    if (tropSerre() && avis) barre.classList.add('pa-un-avis-court');
+    if (tropSerre()) barre.classList.add('pa-deux-lignes');
   }
   window.addEventListener('resize', function () { if (vue === 'parent') ajusterBandeau(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajusterBandeau);
@@ -1405,7 +1682,7 @@
     function poser(id, kids) { var n = document.getElementById(id); n.textContent = ''; kids.forEach(function (k) { if (k) n.appendChild(k); }); }
     poser('pa-logo', [p.marque]);
     // À droite, à côté de « Côté enfant », le même bouton que sur le site : la pastille entière, ou « Se connecter » (Julien, 2026-11-18).
-    poser('pa-qui', [p.qui || p.connexion]);
+    poser('pa-qui', [boutonAvis(), p.qui || p.connexion]);
   }
   // Changer d'onglet laisse une trace dans l'historique (le retour du téléphone y revient). ancre : un bloc où aller.
   function allerOnglet(o, ancre) {
@@ -1455,6 +1732,8 @@
         ]);
       })));
     }
+    // Le retour du parent (décision 23) : la question à 7 jours, puis « Dernières parties » et leurs pouces.
+    [carteSemaine(f), blocDernieresParties(f)].forEach(function (b) { if (b) out.appendChild(b); });
     out.appendChild(carteDuJour(f));
 
     // Ses jeux : le plus joué sur 7 jours d'abord. Les jeux rangés n'y sont pas (ils sont tout en bas, repliés).
@@ -2135,13 +2414,21 @@
     if (!o.essai && resteJeu(g.id).reste <= 0) { renderEnfant(); return; }
     var stats = gameStats(g.id);
     if (!o.essai) { stats.sessions += 1; saveStore(); }
-    if (g.embed === false) { window.open(g.url, '_blank', 'noopener'); return; }
+    if (g.embed === false) {
+      // Un jeu qui ne s'ouvre pas dans Ludiworld : dans l'appli du store, il quitte l'appli, donc derrière la porte (2026-12-03).
+      if (natif()) porteSortie(new URL(g.url, document.baseURI).href, false);
+      else window.open(g.url, '_blank', 'noopener');
+      return;
+    }
     // Essayé depuis sa fiche (côté parent) : la fiche se referme pendant le jeu et revient après.
     var fiche = LudiCatalogue.ouverte();
     playing = { game: g, origin: new URL(g.url, document.baseURI).origin, kit: false, essai: !!o.essai, last: Date.now(), phase: 'jouer', avertie: false, fiche: fiche, joue: 0, manches: 0 };
     noterUsage('jeu_lance', g, o.essai ? { essai: true } : null);
     if (fiche) LudiCatalogue.fermer();
-    frame = el('iframe', { title: pick(g.title), src: g.url, allow: 'autoplay; screen-wake-lock; gamepad' }); // pas de plein écran pour le jeu : c'est Ludiworld qui décide
+    // pas de plein écran pour le jeu : c'est Ludiworld qui décide. Le cadre ne peut pas sortir (relevé porte-parentale, tâche 4) :
+    // ni nouvelle fenêtre, ni changer la page de l'appli (pas d'allow-popups ni d'allow-top-navigation). allow-same-origin
+    // garde au jeu son adresse : sa sauvegarde, et la voix de l'appli Android, qui n'est donnée qu'aux origines des jeux.
+    frame = el('iframe', { title: pick(g.title), sandbox: 'allow-scripts allow-same-origin allow-forms allow-pointer-lock', src: g.url, allow: 'autoplay; screen-wake-lock; gamepad' });
     player.insertBefore(frame, player.firstChild);
     player.hidden = false;
     bandeau.hidden = true; cacherPastille(); rideau.hidden = true;
@@ -2524,7 +2811,8 @@
     if (m.type === 'ludi:hello') {
       playing.kit = true; g.kit = true; saveStore();
       var f = fam();
-      frame.contentWindow.postMessage({ type: 'ludi:welcome', player: f && !playing.essai ? { name: f.enfant.nom } : null, save: !playing.essai && g.save ? g.save : null, son: sonMaison() }, playing.origin);
+      // Le prénom ou le pseudo de l'enfant n'est jamais donné aux jeux (Julien, 2026-12-03) : player vaut toujours null.
+      frame.contentWindow.postMessage({ type: 'ludi:welcome', player: null, save: !playing.essai && g.save ? g.save : null, son: sonMaison() }, playing.origin);
       // Un jeu qui arrive alors que l'enfant a déjà été prévenu l'apprend aussi.
       if (playing.avertie) { var r = resteJeu(playing.game.id); postToGame({ type: 'ludi:wrapup', minutes: Math.max(0, Math.ceil(r.reste / MIN)) }); }
     } else if (m.type === 'ludi:son' && m.son && typeof m.son === 'object') {
@@ -2590,6 +2878,27 @@
     }
   });
 
+  // Le bouton retour d'Android, dans l'appli du store (Capacitor ; relevé porte-parentale, tâche 3).
+  // Sans écouteur, Capacitor recule dans tout l'historique, jusqu'aux pages du site ou du compte ouvertes avant `app/` :
+  // ces pages n'ont pas de porte. Côté enfant, il ne recule donc que dans l'appli (la porte, l'activité, le jeu,
+  // la vitrine) et s'arrête là. Côté parent et pendant la préparation, il fait comme avant : un pas d'historique.
+  function retourAndroid(ev) {
+    if (vue === 'enfant') {
+      if (gate.open) closeGate();
+      else if (activiteOuverte) activiteOuverte();
+      else if (playing) stop();
+      else if (!vitrine.hidden) retourVitrine();
+      return;
+    }
+    if (ev && ev.canGoBack) history.back();
+  }
+  try {
+    var capRetour = window.Capacitor;
+    if (capRetour && capRetour.isNativePlatform && capRetour.isNativePlatform() && capRetour.Plugins && capRetour.Plugins.App && capRetour.Plugins.App.addListener) {
+      capRetour.Plugins.App.addListener('backButton', retourAndroid);
+    }
+  } catch (e) { /* rien */ }
+
   // ---------- Plein écran ----------
   // Réglage du foyer (oui par défaut). Le navigateur n'accepte le plein écran qu'après un geste :
   // on le demande donc au premier toucher côté enfant (y compris en touchant une tuile pour jouer).
@@ -2643,6 +2952,10 @@
   var arrivee = location.hash;
   var prepare = !!(fam() && foyer().pin);
   var aJouer = /^#jouer=/.test(arrivee) ? arrivee.slice(7) : null; // « Y jouer » depuis la fiche d'un jeu
+  // Une sortie demandée sur une page du site, dans l'appli du store (site/barre.js) : la porte ici, puis retour à la page.
+  var aSortir = /^#sortie=/.test(arrivee) ? (function () { try { return decodeURIComponent(arrivee.slice(8)); } catch (e) { return null; } })() : null;
+  if (aSortir) history.replaceState(history.state, '', location.pathname + location.search);
+  if (aSortir && !(natif() && LudiSortie.ouvrable(aSortir))) aSortir = null;
   function ongletDe(hash) { return hash === '#carnet' ? 'jeux' : hash === '#reglages' ? 'reglages' : null; }
   if (aJouer) history.replaceState(history.state, '', location.pathname + location.search);
   if (ongletDe(arrivee) || arrivee === '#enfant' || arrivee === '#demarrer') history.replaceState(history.state, '', location.pathname + location.search);
@@ -2651,6 +2964,7 @@
     else openGate(function () { ouvrirCarnet(onglet); });
   }
   loadCatalogue().then(function () {
+    if (aSortir) { show(prepare ? 'enfant' : 'accueil'); porteSortie(aSortir, true); return; }
     // Un jeu choisi qui a disparu du catalogue n'est plus proposé (on garde son choix au cas où il revient).
     if (!prepare) { show('accueil'); finEssai(); return; }
     synchroniser();
@@ -2722,6 +3036,7 @@
   // Pour les tests et la démo : avancer le temps de jeu d'aujourd'hui sans attendre (console).
   window.ludiDemo = {
     ajouter: function (id, minutes) { addTime(id, minutes * MIN); flushStore(); render(); },
-    etat: function () { return JSON.parse(JSON.stringify(store)); }
+    etat: function () { return JSON.parse(JSON.stringify(store)); },
+    enLettres: enLettres // la question d'adulte (les tests vérifient l'écriture des nombres)
   };
 })();

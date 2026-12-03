@@ -89,7 +89,7 @@ test('dans le launcher : hello, welcome et événements postés à l\'origine ex
   assert.strictEqual(w.sent[0].msg.type, 'ludi:hello');
   assert.ok(w.sent.every((s) => s.origin === 'https://pikifou.github.io'));
   w.message({ type: 'ludi:welcome', player: { name: 'Joshua' } });
-  assert.deepStrictEqual(L.player(), { name: 'Joshua' });
+  assert.strictEqual(L.player(), null, "le prénom n'est jamais gardé, même si un launcher l'envoyait (2026-12-03)");
   L.progress('etage', 5);
   const last = w.sent[w.sent.length - 1].msg;
   assert.strictEqual(last.type, 'ludi:event');

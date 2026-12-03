@@ -397,7 +397,18 @@
       proposerIdee: proposerIdee,
       moiAussi: moiAussi,
       retirerIdee: retirerIdee,
-      repondreSondage: repondreSondage
+      repondreSondage: repondreSondage,
+      // « Un avis ? » côté parent (décision 23, 3 décembre 2026) : un message écrit à Ludiworld, lu dans le bureau.
+      // Sans « Me répondre », il part sans le compte, même connecté : rien ne le rattache au parent.
+      // m : { texte, repondre, langue, format, version }.
+      envoyerMessage: function (m) {
+        var texte = String((m && m.texte) || '').trim();
+        if (!texte || texte.length > 2000) return Promise.reject(erreur('longueur'));
+        var repondre = !!(m.repondre && session());
+        var corps = { p_texte: texte, p_repondre: repondre, p_langue: m.langue === 'en' ? 'en' : 'fr',
+          p_format: ['telephone', 'tablette', 'ordi'].indexOf(m.format) !== -1 ? m.format : null, p_version: m.version ? String(m.version).slice(0, 30) : null };
+        return repondre ? rpc('envoyer_message', corps) : requete('/rest/v1/rpc/envoyer_message', { method: 'POST', corps: corps }, null);
+      }
     };
   }
 

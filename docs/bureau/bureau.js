@@ -102,12 +102,14 @@
     var hote = vider($('ap-attente'));
     Promise.all([catalogue(), github().catch(function () { return null; }), N.rpc('bureau_envies', { p_limite: 1000 }).catch(function () { return []; }),
       N.rpc('bureau_avis', { p_limite: 1000 }).catch(function () { return null; }),
-      N.rpc('bureau_idees', { p_limite: 2000 }).catch(function () { return null; })]).then(function (r) {
+      N.rpc('bureau_idees', { p_limite: 2000 }).catch(function () { return null; }),
+      N.rpc('bureau_messages', { p_limite: 2000 }).catch(function () { return null; })]).then(function (r) {
       var c = r[0], gh = r[1];
       var messages = r[2].filter(function (e) { return e.message; }).length;
       var items = [
         [r[3] === null ? '?' : r[3].filter(function (a) { return a.mot_etat === 'a-relire'; }).length, 'mots de parents à relire', '#avis'],
         [r[4] === null ? '?' : r[4].filter(function (i) { return i.etat === 'a-relire'; }).length, 'idées à relire', '#idees'],
+        [r[5] === null ? '?' : r[5].filter(function (m) { return !m.lu_le; }).length, 'messages « Un avis ? » à lire', '#retours'],
         [gh === null ? '?' : gh.length, 'demandes ouvertes sur GitHub', '#catalogue'],
         [c.jeux.filter(function (g) { return g.status !== 'published'; }).length, 'fiches de jeux à relire', '#catalogue'],
         [c.recos.filter(function (x) { return x.status !== 'valide'; }).length, 'recommandations proposées', '#catalogue'],
@@ -372,6 +374,53 @@
     }).catch(function (e) { msg.textContent = e && e.code === 'reseau' ? 'Pas de réseau.' : 'La base a refusé ce sondage.'; });
   }
 
+  // ---------- Les retours des parents (décision 23, 3 décembre 2026) ----------
+  // Les messages « Un avis ? » (à lire, puis lus), la question à 7 jours et les pouces par jeu.
+  var FORMATS_M = { telephone: 'téléphone', tablette: 'tablette', ordi: 'ordinateur' };
+  function rendreRetours() {
+    N.rpc('bureau_messages', { p_limite: 1000 }).then(function (l) {
+      l = l || [];
+      var aLire = l.filter(function (m) { return !m.lu_le; }), lus = l.filter(function (m) { return m.lu_le; });
+      $('re-messages-t').textContent = 'Messages à lire (' + aLire.length + ')';
+      $('re-lus-t').textContent = 'Messages déjà lus (' + lus.length + ')';
+      [[$('re-messages'), aLire, 'Aucun message à lire.'], [$('re-lus'), lus, 'Aucun.']].forEach(function (x) {
+        var hote = vider(x[0]);
+        if (!x[1].length) hote.appendChild(el('p', { class: 'b-vide', text: x[2] }));
+        x[1].forEach(function (m) {
+          var msg = el('div', { class: 'b-avis-msg', role: 'status' });
+          var b = el('button', { type: 'button', class: 'btn-ligne', text: m.lu_le ? 'Remettre à lire' : 'Lu' });
+          b.addEventListener('click', function () {
+            b.disabled = true;
+            N.rpc('bureau_message_lu', { p_message: m.id, p_lu: !m.lu_le }).then(rendreRetours).catch(function (e) { b.disabled = false; erreur(msg, e); });
+          });
+          var tete = [date(m.cree_le), m.langue === 'en' ? 'en anglais' : 'en français', FORMATS_M[m.format] || null, m.version ? 'version ' + m.version : null].filter(Boolean).join(' · ');
+          hote.appendChild(el('article', { class: 'b-avis b-message', 'data-message': m.id }, [
+            el('p', { class: 'b-avis-tete' }, [m.email ? el('a', { href: 'mailto:' + m.email, text: 'Répondre à ' + m.email }) : el('b', { text: 'Sans réponse demandée' }), ' · ' + tete]),
+            el('blockquote', { class: 'b-avis-mot', lang: m.langue, text: m.texte }),
+            el('div', { class: 'b-avis-boutons' }, [b]),
+            msg
+          ]));
+        });
+      });
+    }).catch(function (e) { erreur($('re-messages'), e); });
+    var jours = Number($('re-periode').value) || 90;
+    Promise.all([N.rpc('bureau_retours', { p_jours: jours }), catalogue().catch(function () { return { jeux: [] }; })]).then(function (r) {
+      var u = r[0] || {}, c = r[1], j = u.j7 || {};
+      var tot = (j.oui || 0) + (j.non || 0) + (j.nsp || 0);
+      var dl = vider($('re-j7'));
+      [['Oui, a demandé à rejouer', (j.oui || 0) + (tot ? ' (' + pct(j.oui || 0, tot) + ')' : '')],
+        ['Non', (j.non || 0) + (tot ? ' (' + pct(j.non || 0, tot) + ')' : '')],
+        ['Je ne sais pas', (j.nsp || 0) + (tot ? ' (' + pct(j.nsp || 0, tot) + ')' : '')],
+        ['Enfants qui ont une réponse', tot]].forEach(function (x) {
+        dl.appendChild(el('div', null, [el('dt', { text: x[0] }), el('dd', { text: x[1] })]));
+      });
+      tableau($('re-pouces'), ['Jeu', 'Oui', 'Pas trop', 'Part de oui', 'Enfants', 'Côté parent', 'Écran du soir'],
+        (u.pouces || []).map(function (p) {
+          return [nomJeu(c, p.jeu), p.oui, p.non, pct(p.oui, p.total), p.enfants, p.parent, p.soir];
+        }), 'Pas encore de pouce.');
+    }).catch(function (e) { erreur($('re-j7'), e); });
+  }
+
   // ---------- L'usage de l'appli (statistiques sans nom, décision de Julien du 2026-11-23) ----------
   var RAISONS = { sortie: 'L\'enfant est sorti du jeu', total: 'Le temps du jour était fini', heure: 'L\'heure de fin', jeu: 'La limite de ce jeu' };
   var COTES = { enfant: 'Côté enfant', parent: 'Côté parent', accueil: 'La préparation' };
@@ -545,7 +594,7 @@
   }
 
   // ---------- Navigation ----------
-  var RUBRIQUES = { apercu: rendreApercu, usage: rendreUsage, envies: rendreEnvies, comptes: rendreComptes, avis: rendreAvis, idees: rendreIdeesBureau, catalogue: rendreCatalogue, formules: rendreFormules };
+  var RUBRIQUES = { apercu: rendreApercu, usage: rendreUsage, envies: rendreEnvies, comptes: rendreComptes, avis: rendreAvis, retours: rendreRetours, idees: rendreIdeesBureau, catalogue: rendreCatalogue, formules: rendreFormules };
   function route() {
     var r = location.hash.replace('#', '');
     if (!RUBRIQUES[r]) r = 'apercu';
@@ -571,6 +620,7 @@
       $('b-qui').textContent = N.email() || '';
       $('en-filtre').addEventListener('change', rendreTableEnvies);
       $('us-periode').addEventListener('change', rendreUsage);
+      $('re-periode').addEventListener('change', rendreRetours);
       $('sd-form').addEventListener('submit', creerSondage);
       $('co-cherche').addEventListener('input', function () { clearTimeout(minuteur); minuteur = setTimeout(rendreComptes, 250); });
       $('en-csv').addEventListener('click', function () {

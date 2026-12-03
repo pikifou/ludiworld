@@ -202,3 +202,13 @@ test('sans demande nulle part, rien n\'est ajouté à l\'enfant', () => {
   assert.strictEqual('demandes' in m.enfants[0], false);
   assert.strictEqual('demandesVues' in m.enfants[0], false);
 });
+
+test('la question à 7 jours répondue sur un appareil ne revient pas d\'un autre, même plus récent', () => {
+  const tablette = foyer({ enfants: [enfant('e1', { maj: 100, j7: '2026-12-08' })] });
+  const tel = foyer({ enfants: [enfant('e1', { maj: 500, regles: { ecole: 45 } })] });
+  [fusionner(tablette, tel), fusionner(tel, tablette)].forEach((m) => {
+    assert.strictEqual(m.enfants[0].j7, '2026-12-08');
+    assert.strictEqual(m.enfants[0].regles.ecole, 45, 'les réglages les plus récents restent');
+  });
+  assert.strictEqual('j7' in fusionner(foyer({ enfants: [enfant('e1')] }), foyer({ enfants: [enfant('e1')] })).enfants[0], false);
+});

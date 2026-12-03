@@ -13,7 +13,7 @@ Pour un jeu qui doit marcher hors ligne, copier `ludi.js` dans le jeu (ou l'int�
 
 ## Principes
 1. **Le jeu marche pareil avec ou sans Ludiworld.** Ouvert seul, le kit garde tout dans le navigateur. Ouvert depuis le launcher, il envoie aussi tout au launcher.
-2. **Le jeu ne sait pas qui est l'enfant.** Il reçoit au mieux un pseudo à afficher. Le compte appartient au launcher (et, plus tard, au parent).
+2. **Le jeu ne sait pas qui est l'enfant.** Ludiworld ne lui donne ni le prénom, ni le pseudo, ni l'âge de l'enfant (Julien, 2026-12-03 ; règle 4.7.3 de l'App Store). Le compte appartient au launcher (et au parent).
 3. **Le kit n'envoie rien sur le réseau.** Il ne parle qu'à la page qui l'a ouvert, et seulement si cette page est un launcher autorisé (`allowedLaunchers`).
 4. **Aucune fonction n'est obligatoire à part `init`.** Un jeu peut n'utiliser que le temps de jeu.
 
@@ -60,7 +60,7 @@ Limite connue : sur une tablette partagée entre plusieurs enfants, la mémoire 
 - Exemple (Chasseur de Dragons) : fini dès qu'un mode est gagné, `complet(modes gagnés / 3)`.
 
 ### `Ludi.player()`
-Renvoie `{ name }` si le launcher a donné un pseudo, sinon `null`. Le jeu peut s'en servir pour pré-remplir un prénom.
+Renvoie toujours `null` depuis le kit 0.5.1 (2026-12-03) : Ludiworld ne donne plus le prénom ou le pseudo de l'enfant aux jeux. Gardée pour les jeux qui l'appellent encore ; un jeu qui veut un prénom le demande lui-même à l'écran, et fait sans s'il n'en a pas. Avant le 3 décembre 2026, le launcher envoyait le prénom choisi à la préparation.
 
 ### `Ludi.data()`
 Ce que le kit a gardé localement pour ce jeu : temps de jeu, scores, progression, notions.
@@ -91,6 +91,8 @@ boutonMusique.onclick = function () { Ludi.reglerSon({ musique: !Ludi.son().musi
 ### `Ludi.inLauncher()`
 `true` quand le jeu est ouvert depuis Ludiworld. Le jeu cache alors ce qui ferait sortir l'enfant du cadre choisi par le parent (bouton ou conseil « installer l'appli », liens vers d'autres sites), cache son bouton plein écran et n'appelle jamais `requestFullscreen` (dans Ludiworld, c'est Ludiworld qui décide du plein écran ; le cadre du jeu ne l'autorise pas) et laisse libre le coin en haut à gauche (bouton retour de Ludiworld, environ 120 × 44 px).
 
+Le cadre du jeu, dans Ludiworld, est en `sandbox="allow-scripts allow-same-origin allow-forms allow-pointer-lock"` (2026-12-02) : un jeu ne peut ni ouvrir de fenêtre ou d'onglet (`window.open`, lien `target="_blank"`), ni changer la page de Ludiworld (`top.location`), ni afficher `alert`, `confirm` ou `prompt` (ils ne font rien). Il garde son adresse, donc sa sauvegarde, son son, sa voix et l'écran allumé (`allow="autoplay; screen-wake-lock; gamepad"`). Changer de page dans son propre cadre reste possible.
+
 ## Dialogue avec le launcher
 
 Messages `postMessage`, toujours avec une origine cible précise (jamais `*`).
@@ -100,7 +102,7 @@ Le kit ne regarde que l'origine du launcher, jamais son chemin : l'appli sous `a
 | Sens | `type` | Contenu |
 |---|---|---|
 | jeu → launcher | `ludi:hello` | `{ game, kit }` (version du kit) |
-| launcher → jeu | `ludi:welcome` | `{ player: { name }, save, son }` (`save` : `{ data, at }` ou `null`, la sauvegarde que Ludiworld garde pour cet enfant ; `son` : `{ musique, bruitages, voix }`, le réglage de la maison, depuis le kit 0.5) |
+| launcher → jeu | `ludi:welcome` | `{ player: null, save, son }` (`player` vaut toujours `null` depuis le 2026-12-03 : le prénom de l'enfant n'est plus envoyé, et le kit 0.5.1 ne le lit plus ; `save` : `{ data, at }` ou `null`, la sauvegarde que Ludiworld garde pour cet enfant ; `son` : `{ musique, bruitages, voix }`, le réglage de la maison, depuis le kit 0.5) |
 | launcher → jeu | `ludi:son` | `{ son }` : le réglage de la maison a changé |
 | jeu → launcher | `ludi:son` | `{ game, son }` : le bouton du jeu a changé le son ; Ludiworld le garde pour toute la maison |
 | jeu → launcher | `ludi:event` | `{ game, event }`, où `event` est `{ kind, at, … }` avec `kind` parmi `session`, `score`, `progress`, `skill`, `checkpoint`, `save` (`{ kind: "save", data, at }`) |

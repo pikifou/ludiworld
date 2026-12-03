@@ -342,6 +342,53 @@ MUET = """(function () { try { var s = window.speechSynthesis; if (!s) return;
   ['speak', 'cancel', 'pause', 'resume'].forEach(function (k) { try { s[k] = function () {}; } catch (e) {} });
 } catch (e) {} })();"""
 
+# Le pont de l'appli du store (Capacitor), en faux, dans la page principale seulement : Plugins.App et ses écouteurs,
+# et le module LudiSortie (Android 1.1.2) : ses écouteurs « sortie », et ouvrir(), qui note l'adresse ouverte dehors
+# (localStorage « __ouverts », pour la retrouver après un changement de page).
+# Comme dans la vraie coquille, les écouteurs disparaissent à chaque nouvelle page.
+FAUX_CAPACITOR = """if (window.top === window) { window.__retours = []; window.__sorties = [];
+  window.Capacitor = { isNativePlatform: function () { return true; }, getPlatform: function () { return 'android'; },
+    isPluginAvailable: function (n) { return n === 'App' || n === 'LudiSortie'; },
+    Plugins: { App: { getInfo: function () { return Promise.resolve({ version: '1.1.2' }); },
+      addListener: function (nom, f) { if (nom === 'backButton') window.__retours.push(f); return { remove: function () {} }; } },
+      LudiSortie: { addListener: function (nom, f) { if (nom === 'sortie') window.__sorties.push(f); return { remove: function () {} }; },
+        ouvrir: function (o) { var l = JSON.parse(localStorage.getItem('__ouverts') || '[]'); l.push(o.url); localStorage.setItem('__ouverts', JSON.stringify(l)); return Promise.resolve(); } } } }; }"""
+
+
+def ouverts(page):
+    """Les adresses que l'appli a ouvertes hors d'elle (LudiSortie.ouvrir, dans le faux pont)."""
+    return page.evaluate("JSON.parse(localStorage.getItem('__ouverts') || '[]')")
+
+
+def lien_sortant_bloque(page, adresse):
+    """Un toucher sur un lien vers cette adresse : la page l'empêche-t-elle de partir ? (le lien est retiré aussitôt)."""
+    return page.evaluate("""(adr) => {
+      const a = document.createElement('a'); a.href = adr; a.textContent = 'x'; document.body.appendChild(a);
+      let bloque = null;
+      const f = (e) => { bloque = e.defaultPrevented; e.preventDefault(); };
+      window.addEventListener('click', f);
+      a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+      window.removeEventListener('click', f); a.remove();
+      return bloque === null ? true : bloque; }""", adresse)
+
+
+def repondre_adulte(page, juste=True):
+    """La question d'adulte : retrouve le nombre écrit en lettres (par ludiDemo.enLettres) et le tape, juste ou faux."""
+    n = page.evaluate("""() => { const txt = document.querySelector('#gate .gate-nombre').textContent;
+      const l = document.querySelector('#gate .gate-nombre').lang || 'fr';
+      for (let i = 0; i < 1000; i++) if (ludiDemo.enLettres(i, l) === txt) return i; return -1; }""")
+    assert n >= 100, "le nombre en lettres se relit"
+    page.fill("#gate-nombre", str(n if juste else (n + 1 if n < 999 else n - 1)))
+    page.click("#gate .gate-mdp .btn-sun")
+    return n
+
+
+def retour_android(page):
+    """Le bouton retour d'Android dans la coquille : l'écouteur de la page s'il y en a un, sinon Capacitor recule d'un pas."""
+    return page.evaluate("""() => {
+      if (window.__retours && window.__retours.length) { window.__retours.forEach(f => f({ canGoBack: history.length > 1 })); return 'appli'; }
+      history.back(); return 'capacitor'; }""")
+
 
 def contexte(browser, store=None, nuage=None, sw="block", **opts):
     ctx = browser.new_context(service_workers=sw, locale="fr-FR", **opts)
@@ -394,6 +441,216 @@ def regler(page, jeu):
     if page.get_attribute(f".pa-ligne[data-jeu={jeu}] .pa-regler", "aria-expanded") != "true":
         page.click(f".pa-ligne[data-jeu={jeu}] .pa-regler")
     page.wait_for_selector(f".pa-ligne[data-jeu={jeu}] .pa-ligne-regl select")
+
+
+def revenu_aux_jeux(page):
+    """Revenu sur la page « Les jeux » (avec la fiche rouverte par l'adresse, qu'on referme)."""
+    page.wait_for_url(lambda u: u.startswith(BASE + "/ludiworld/les-jeux/"))
+    page.wait_for_selector("#jx-grille .cat-mini")
+    page.wait_for_timeout(300)
+    if page.locator(".cat-fiche[open]").count():
+        page.keyboard.press("Escape")
+        page.wait_for_selector(".cat-fiche[open]", state="detached")
+
+
+def porte_sorties(browser, formats, errors):
+    """L'appli du store (faux pont de Capacitor), décisions de Julien du 3 décembre 2026 :
+    1. toute sortie vers un autre site ou l'e-mail passe par le code parent, puis s'ouvre dehors (LudiSortie.ouvrir) ;
+    2. le premier écran n'a plus « C'est quoi, Ludiworld ? » ni « Envoyer le lien » ;
+    3. « Code oublié ? » sans compte : une question d'adulte avant le nouveau code ;
+    4. le prénom de l'enfant n'est plus envoyé aux jeux (ludi:welcome), dans l'appli comme dans le navigateur.
+    Dans un navigateur, rien d'autre ne change."""
+    PARTAGE = "navigator.share = function () { return Promise.resolve(); };"   # pour voir « Envoyer le lien » là où il s'affiche
+    ECOUTE_WELCOME = "window.addEventListener('message', function (e) { if (e.data && e.data.type === 'ludi:welcome') window.__welcome = e.data; });"
+
+    # Les nombres en lettres de la question d'adulte
+    ctx = contexte(browser, famille(), **formats["tablette"])
+    page = ctx.new_page()
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(APP)
+    page.wait_for_selector(".tuile")
+    for n, fr, en in [(100, "cent", "one hundred"), (101, "cent un", "one hundred one"), (121, "cent vingt et un", "one hundred twenty-one"),
+                      (171, "cent soixante et onze", "one hundred seventy-one"), (172, "cent soixante-douze", "one hundred seventy-two"),
+                      (180, "cent quatre-vingts", "one hundred eighty"), (181, "cent quatre-vingt-un", "one hundred eighty-one"),
+                      (191, "cent quatre-vingt-onze", "one hundred ninety-one"), (200, "deux cents", "two hundred"),
+                      (280, "deux cent quatre-vingts", "two hundred eighty"), (211, "deux cent onze", "two hundred eleven"),
+                      (643, "six cent quarante-trois", "six hundred forty-three"), (770, "sept cent soixante-dix", "seven hundred seventy"),
+                      (999, "neuf cent quatre-vingt-dix-neuf", "nine hundred ninety-nine")]:
+        assert page.evaluate("[ludiDemo.enLettres(%d, 'fr'), ludiDemo.enLettres(%d, 'en')]" % (n, n)) == [fr, en], n
+    # Dans un navigateur : aucun lien n'est retenu, rien ne parle de l'appli du store
+    assert page.evaluate("LudiSortie.natif()") is False
+    assert lien_sortant_bloque(page, "https://exemple.test/") is False and lien_sortant_bloque(page, "mailto:a@b.test") is False
+    ctx.close()
+
+    for nom, opts in formats.items():
+        # 1. Sur une page du site, un appareil préparé : « Essayer le jeu » puis « Nous écrire »
+        ctx = contexte(browser, famille(), **opts)
+        ctx.add_init_script(FAUX_CAPACITOR)
+        ctx.add_init_script("window.LUDI_CODE_TOUJOURS = true;")
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(BASE + "/ludiworld/les-jeux/")
+        page.wait_for_selector("#jx-grille .cat-mini")
+        assert lien_sortant_bloque(page, BASE + "/ludiworld/aime-bien/") is False, "une page de Ludiworld reste un simple lien"
+        page.locator("#jx-grille .cat-mini").first.click()
+        page.wait_for_selector(".cat-fiche[open] .cat-bouton")
+        essai = page.locator(".cat-fiche[open] .cat-bouton", has_text="Essayer le jeu")
+        adresse_jeu = essai.get_attribute("href")
+        essai.click()
+        page.wait_for_selector("#gate[open]")
+        assert page.url == APP, ("la porte est dans l'appli, l'adresse sans #sortie", page.url)
+        assert len(ctx.pages) == 1, "rien ne s'ouvre dans un nouvel onglet"
+        assert page.inner_text("#gate h2") == "Code parent"
+        assert page.inner_text("#gate .gate-note") == "Pour ouvrir pikifou.github.io, hors de Ludiworld.", page.inner_text("#gate .gate-note")
+        page.wait_for_timeout(400)
+        page.screenshot(path=str(OUT / f"{nom}-48-porte-avant-sortie-site.png"))
+        page.click("#gate .gate-close")   # Annuler : rien ne s'ouvre, retour à la page du site
+        revenu_aux_jeux(page)
+        assert ouverts(page) == [], "annulé : rien ne s'ouvre"
+        # « Nous écrire » : un mauvais code ne sort pas ; le bon ouvre l'e-mail dehors, puis on revient à la page
+        page.locator("#lw-pied a[href^='mailto:']").click()
+        page.wait_for_selector("#gate[open]")
+        assert page.inner_text("#gate .gate-note") == "Pour écrire à bonjour@ludiworld.app."
+        code(page, "1111")
+        assert page.inner_text("#gate .gate-msg") == "Ce n’est pas le bon code." and ouverts(page) == []
+        if nom == "telephone":
+            page.screenshot(path=str(OUT / f"{nom}-49-porte-avant-sortie-email.png"))
+        code(page, PIN)
+        revenu_aux_jeux(page)
+        assert ouverts(page) == ["mailto:bonjour@ludiworld.app"], ouverts(page)
+        # Le jeu, après le code : son adresse s'ouvre dehors
+        page.locator("#jx-grille .cat-mini").first.click()
+        page.locator(".cat-fiche[open] .cat-bouton", has_text="Essayer le jeu").click()
+        page.wait_for_selector("#gate[open]")
+        code(page, PIN)
+        revenu_aux_jeux(page)
+        assert ouverts(page) == ["mailto:bonjour@ludiworld.app", adresse_jeu], ouverts(page)
+        # Une sortie bloquée et signalée par la coquille (événement « sortie »), sur une page du site : la porte aussi
+        page.wait_for_function("window.__sorties && window.__sorties.length === 1")
+        page.evaluate("window.__sorties.forEach(f => f({ url: 'https://exemple.test/page' }))")
+        page.wait_for_selector("#gate[open]")
+        assert page.inner_text("#gate .gate-note") == "Pour ouvrir exemple.test, hors de Ludiworld."
+        retour_android(page)   # le retour d'Android referme la porte : rien ne s'ouvre
+        revenu_aux_jeux(page)
+        assert len(ouverts(page)) == 2
+        # Dans l'appli, côté enfant : la porte s'ouvre sur place, et l'appli reste où elle était
+        page.goto(APP)
+        page.wait_for_selector(".tuile")
+        page.wait_for_function("window.__sorties && window.__sorties.length === 1")
+        page.evaluate("window.__sorties.forEach(f => f({ url: 'mailto:bonjour@ludiworld.app' }))")
+        page.wait_for_selector("#gate[open]")
+        assert page.locator("#v-enfant:not([hidden])").count() == 1
+        code(page, PIN)
+        page.wait_for_function("!document.getElementById('gate').open")
+        assert page.url == APP and page.locator("#v-enfant:not([hidden])").count() == 1 and page.locator("#v-parent:not([hidden])").count() == 0
+        assert ouverts(page)[-1] == "mailto:bonjour@ludiworld.app" and len(ouverts(page)) == 3
+        # Une adresse qui n'est ni un site ni un e-mail (intent:, tel:…) : rien, pas même la porte
+        page.evaluate("window.__sorties.forEach(f => f({ url: 'intent://x#Intent;end' }))")
+        page.wait_for_timeout(300)
+        assert not page.evaluate("document.getElementById('gate').open") and len(ouverts(page)) == 3
+        ctx.close()
+
+        # 2. Le premier écran, avant toute préparation : dans l'appli du store, ni « C'est quoi, Ludiworld ? » ni « Envoyer le lien »
+        #    (« J'ai déjà un compte » reste) ; dans un navigateur, rien ne change.
+        for natif in (False, True):
+            ctx = contexte(browser, nuage=FauxSupabase(), **opts)
+            ctx.add_init_script(PARTAGE)
+            if natif:
+                ctx.add_init_script(FAUX_CAPACITOR)
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(APP)
+            page.wait_for_selector("#v-accueil:not([hidden]) .a-texte")
+            texte = page.inner_text("#v-accueil .a-texte")
+            assert page.locator(".a-deja a[href='compte/#connexion']").count() == 1, "« J'ai déjà un compte » reste"
+            assert ("C’est quoi" in texte) is (not natif), texte
+            assert page.locator("#v-accueil .a-texte a[href='./']").count() == (0 if natif else 1)
+            if nom == "telephone":
+                assert ("Envoyer le lien" in texte) is (not natif), texte
+            else:
+                assert "Envoyer le lien" not in texte   # sur tablette, la note du téléphone n'est pas là
+            if natif:
+                page.wait_for_timeout(1200)
+                page.screenshot(path=str(OUT / f"{nom}-50-premier-ecran-appli-store.png"), full_page=True)
+                # Pas encore de code : « J'ai déjà un compte », puis « Nous écrire » sur la page du compte → la question d'adulte
+                page.locator(".a-deja a").dispatch_event("click")   # (le toucher simulé sur téléphone bute sur la note au-dessus)
+                page.wait_for_selector("#lw-pied a[href^='mailto:']")
+                page.locator("#lw-pied a[href^='mailto:']").click()
+                page.wait_for_selector("#gate[open] .gate-nombre")
+                assert page.inner_text("#gate h2") == "Une question pour un adulte"
+                assert page.inner_text("#gate .gate-note") == "Pour écrire à bonjour@ludiworld.app."
+                assert page.inner_text("#gate .gate-label") == "Écrivez ce nombre en chiffres :"
+                page.wait_for_timeout(400)
+                # sur téléphone, la porte seule : le nuage du premier écran déborde dans le navigateur de test et décale la page
+                (page.locator("#gate") if nom == "telephone" else page).screenshot(path=str(OUT / f"{nom}-51-question-adulte-avant-sortie.png"))
+                avant = page.inner_text("#gate .gate-nombre")
+                repondre_adulte(page, juste=False)
+                assert page.inner_text("#gate .gate-msg") == "Ce n’est pas ce nombre. En voici un autre." and ouverts(page) == []
+                assert page.input_value("#gate-nombre") == ""
+                repondre_adulte(page)
+                page.wait_for_url("**/compte/**")
+                assert ouverts(page) == ["mailto:bonjour@ludiworld.app"], ouverts(page)
+                assert avant  # un nombre était bien écrit
+            ctx.close()
+
+        # 3. « Code oublié ? » sans compte : après les 30 minutes, l'appli du store pose une question d'adulte avant le nouveau code
+        for natif in (False, True):
+            fam = famille()
+            fam["famille"]["reset"] = int((datetime.datetime.now() - datetime.timedelta(minutes=31)).timestamp() * 1000)
+            ctx = contexte(browser, fam, **opts)
+            if natif:
+                ctx.add_init_script(FAUX_CAPACITOR)
+            page = ctx.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto(APP)
+            page.wait_for_selector("#v-enfant:not([hidden])")
+            page.focus("#e-parents")
+            page.keyboard.press("Enter")
+            page.wait_for_selector("#gate[open]")
+            if natif:
+                assert page.inner_text("#gate h2") == "Une question pour un adulte"
+                assert page.inner_text("#gate .gate-note") == "Ensuite, vous choisirez le nouveau code."
+                assert page.locator("#gate .pin").count() == 0, "pas de nouveau code avant la question"
+                page.wait_for_timeout(400)
+                page.screenshot(path=str(OUT / f"{nom}-52-question-adulte-code-oublie.png"))
+                repondre_adulte(page, juste=False)
+                assert page.locator("#gate .pin").count() == 0 and stocke(page).get("reset")
+                page.click("#gate .gate-close")   # Annuler : rien ne change, la question revient la fois suivante
+                page.focus("#e-parents")
+                page.keyboard.press("Enter")
+                page.wait_for_selector("#gate[open] .gate-nombre")
+                repondre_adulte(page)
+            page.wait_for_selector("#gate[open] .pin")
+            assert page.inner_text("#gate h2") == "Nouveau code"
+            code(page, "1357")
+            code(page, "1357")
+            parent(page)
+            f = stocke(page)
+            assert f.get("reset") is None and f["pin"] != famille()["famille"]["pin"], "le nouveau code est pris"
+            ctx.close()
+
+    # 4. Le prénom de l'enfant n'est plus envoyé aux jeux : ludi:welcome porte player: null (navigateur et appli du store)
+    for natif in (False, True):
+        ctx = contexte(browser, famille(), **formats["telephone"])
+        ctx.add_init_script(ECOUTE_WELCOME)
+        if natif:
+            ctx.add_init_script(FAUX_CAPACITOR)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(APP)
+        page.locator(".tuile", has_text="Jeu kit").click()
+        page.wait_for_selector("#player:not([hidden]) iframe")
+        jeu_cadre = None
+        for _ in range(40):
+            jeu_cadre = next((f for f in page.frames if f.url.startswith(BASE + "/jeu-kit/")), None)
+            if jeu_cadre and jeu_cadre.evaluate("!!window.__welcome"):
+                break
+            page.wait_for_timeout(100)
+        w = jeu_cadre.evaluate("window.__welcome")
+        assert w and "player" in w and w["player"] is None, ("le jeu ne reçoit pas le prénom", w)
+        assert "Petit Loup" not in json.dumps(w, ensure_ascii=False), w
+        assert jeu_cadre.evaluate("Ludi.player()") is None
+        ctx.close()
 
 
 def run():
@@ -1960,7 +2217,9 @@ def run():
             page.wait_for_function("document.querySelector('#player iframe')?.contentWindow?.jeu?.pret", timeout=15000)
             cadre = next(fr for fr in page.frames if "/ludigames/monde-a-la-craie/" in fr.url)
             assert cadre.evaluate("Ludi.inLauncher()"), "le kit sait qu'il est dans Ludiworld"
-            cadre.wait_for_function("jeu.app.joueur === 'Petit Loup'", timeout=3000)
+            # Le prénom n'est plus donné aux jeux (Julien, 2026-12-03) : le jeu marche sans, et ne l'affiche nulle part.
+            cadre.wait_for_function("jeu.app.joueur === null && Ludi.player() === null", timeout=3000)
+            assert "Petit Loup" not in cadre.locator("body").inner_text()
             page.screenshot(path=str(OUT / "tablette-16-monde-a-la-craie.png"))
             page.wait_for_timeout(600)
             if cadre.locator(".cine [data-action=passer]").count():   # l'introduction du jeu (une histoire) : on la passe
@@ -2708,6 +2967,86 @@ def run():
         page.wait_for_selector("#v-accueil:not([hidden])")
         assert page.evaluate("localStorage.getItem('ludiworld.session')") is None and page.evaluate("localStorage.getItem('ludiworld.synchro')") is None
         assert page.get_attribute(".a-deja a", "href") == "compte/#connexion", "après « Vider », on peut se reconnecter d'ici"
+
+        # 16. L'appli du store (relevé porte-parentale, tâches 3 et 4), avec un faux pont de Capacitor :
+        #     le bouton retour d'Android ne sort jamais du côté enfant ; côté parent, il revient à l'onglet d'avant ;
+        #     le jeu est dans un cadre qui ne peut ni ouvrir de fenêtre ni changer la page de l'appli.
+        ctx = contexte(browser, famille(), **formats["telephone"])
+        ctx.add_init_script(FAUX_CAPACITOR)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(APP + "#carnet")
+        page.wait_for_selector("#gate[open]")
+        code(page, PIN)
+        parent(page)
+        assert page.evaluate("window.__retours.length") == 1, "l'appli écoute le bouton retour d'Android"
+        onglet(page, "temps")
+        onglet(page, "reglages")
+        assert retour_android(page) == "appli"
+        page.wait_for_function("document.querySelector('[data-onglet=temps]').getAttribute('aria-selected') === 'true'")
+        # Le cas du relevé : le parent passe par le site (le logo), revient par « Ouvrir l'appli », puis rend l'appareil
+        page.click("#v-parent .lw-marque")
+        page.wait_for_selector("#jeux-list .cat-mini")
+        assert retour_android(page) == "capacitor", "sur le site, pas d'écouteur : Capacitor recule comme avant"
+        parent(page)
+        page.click("#v-parent .lw-marque")
+        page.wait_for_selector("#jeux-list .cat-mini")
+        page.click(".lw-action")   # « Ouvrir l'appli »
+        parent(page)
+        page.click("#pa-rendre")
+        page.wait_for_selector("#v-enfant:not([hidden]) .tuile")
+        for _ in range(4):   # côté enfant : rien d'ouvert, « retour » ne fait rien, même répété
+            assert retour_android(page) == "appli"
+            page.wait_for_timeout(250)
+            assert page.url.startswith(APP) and page.locator("#v-enfant:not([hidden])").count() == 1, ("le retour ne sort pas du côté enfant", page.url)
+        # la vitrine : le retour revient à la liste, puis la ferme, et s'arrête là
+        page.click("#e-vitrine")
+        page.wait_for_selector("#vitrine:not([hidden]) .v-tuile")
+        page.locator("#vitrine .v-tuile").first.click()
+        page.wait_for_selector("#vitrine .v-jeu")
+        retour_android(page)
+        page.wait_for_function("!document.querySelector('#vitrine .v-jeu') && !!document.querySelector('#vitrine .v-tuile')")
+        retour_android(page)
+        page.wait_for_selector("#vitrine", state="hidden")
+        retour_android(page)
+        page.wait_for_timeout(250)
+        assert page.url.startswith(APP) and page.locator("#v-enfant:not([hidden])").count() == 1, page.url
+        # le code : « retour » le referme, sans ouvrir le côté parent
+        page.locator("#e-parents").dispatch_event("pointerdown")
+        page.wait_for_selector("#gate[open]", timeout=4000)
+        retour_android(page)
+        page.wait_for_function("!document.getElementById('gate').open")
+        assert page.locator("#v-enfant:not([hidden])").count() == 1
+        # un jeu : « retour » le ferme, puis plus rien
+        page.locator(".tuile", has_text="Jeu kit").click()
+        page.wait_for_selector("#player:not([hidden]) iframe")
+        cadre = page.get_attribute("#player iframe", "sandbox")
+        assert cadre is not None and set(cadre.split()) == {"allow-scripts", "allow-same-origin", "allow-forms", "allow-pointer-lock"}, ("le cadre du jeu ne peut pas sortir", cadre)
+        jeu = page.frame_locator("#player iframe")
+        jeu.locator("#b").click()
+        page.wait_for_timeout(300)
+        jeu_cadre = next(f for f in page.frames if f.url.startswith(BASE + "/jeu-kit/"))
+        sorties = jeu_cadre.evaluate("""() => {
+          const o = {};
+          try { o.fenetre = window.open('https://exemple.test/') === null ? 'bloquee' : 'ouverte'; } catch (e) { o.fenetre = e.name; }
+          try { window.top.location.href = 'https://exemple.test/'; } catch (e) { /* refusé */ }
+          try { localStorage.setItem('essai', '1'); o.stockage = localStorage.getItem('essai'); } catch (e) { o.stockage = e.name; }
+          return o; }""")
+        page.wait_for_timeout(500)
+        assert sorties["fenetre"] == "bloquee" and len(ctx.pages) == 1 and page.url.startswith(APP), ("le jeu ne sort pas", sorties, page.url)
+        assert sorties["stockage"] == "1", ("le jeu garde son stockage", sorties)
+        st = page.evaluate("JSON.parse(localStorage.getItem('ludiworld.v1')).famille.enfants[0].games['jeu-kit']")
+        assert st["kit"] is True and st["scores"]["points"]["value"] == 42, ("le dialogue avec le kit marche dans le cadre", st)
+        retour_android(page)
+        page.wait_for_selector("#player", state="hidden")
+        retour_android(page)
+        page.wait_for_timeout(250)
+        assert page.url.startswith(APP) and page.locator("#v-enfant:not([hidden])").count() == 1, ("après le jeu, le retour reste dans l'appli", page.url)
+        page.screenshot(path=str(OUT / "telephone-47-retour-android-reste-cote-enfant.png"))
+        ctx.close()
+
+        # 17. L'appli du store, décisions de Julien du 3 décembre 2026 (relevé porte-parentale)
+        porte_sorties(browser, formats, errors)
         telephone.close()
         tablette.close()
         browser.close()

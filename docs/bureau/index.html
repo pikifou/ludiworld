@@ -27,6 +27,7 @@
         <a href="#envies">Les envies</a>
         <a href="#comptes">Les comptes</a>
         <a href="#avis">Les avis</a>
+        <a href="#retours">Les retours</a>
         <a href="#idees">Les idées</a>
         <a href="#catalogue">Le catalogue</a>
         <a href="#formules">Les formules</a>
@@ -134,6 +135,31 @@
         <div class="b-tableau"><table id="av-jeux"></table></div>
         <h2>Tous les avis</h2>
         <div class="b-tableau"><table id="av-table"></table></div>
+      </section>
+
+      <section data-rub="retours" hidden>
+        <h1>Les retours des parents</h1>
+        <p class="b-note">Ce que les parents disent dans l'appli (décision 23, 3 décembre 2026). Le pouce et la question à 7 jours sont des statistiques sans nom : les familles qui les ont refusées ne les voient pas. « Un avis ? » : les messages écrits côté parent ; l'adresse n'est là que si le parent a coché « Me répondre ».</p>
+        <h2 id="re-messages-t">Messages à lire</h2>
+        <div id="re-messages"></div>
+        <div class="b-outils">
+          <label>Période
+            <select id="re-periode">
+              <option value="30">30 derniers jours</option>
+              <option value="90" selected>90 derniers jours</option>
+              <option value="365">un an</option>
+              <option value="750">tout</option>
+            </select>
+          </label>
+        </div>
+        <h2>A demandé à rejouer (la question à 7 jours)</h2>
+        <p class="b-note">« Cette semaine, … vous a demandé de rejouer ? », posée une fois par enfant, à partir du 7e jour après la préparation. Une réponse par enfant (la dernière).</p>
+        <dl class="b-chiffres" id="re-j7"></dl>
+        <h2>Les pouces par jeu</h2>
+        <p class="b-note">« Ce jeu vous plaît, pour … ? » : une réponse par jeu et par jour joué, côté parent (« Dernières parties ») ou sur l'écran du soir.</p>
+        <div class="b-tableau"><table id="re-pouces"></table></div>
+        <h2 id="re-lus-t">Messages déjà lus</h2>
+        <div id="re-lus"></div>
       </section>
 
       <section data-rub="idees" hidden>

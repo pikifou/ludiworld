@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var VERSION = '0.5.0';
+  var VERSION = '0.5.1';
   var DEFAULT_LAUNCHERS = ['https://ludiworld.app', 'https://pikifou.github.io'];
   var LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
   var MAX_EVENTS = 300;
@@ -109,8 +109,7 @@
       var m = e.data;
       if (!m || typeof m !== 'object') return;
       if (m.type === 'ludi:welcome') {
-        var name = m.player && typeof m.player.name === 'string' ? m.player.name.slice(0, 40) : null;
-        st.player = name ? { name: name } : null;
+        // Ludiworld ne donne plus le prénom de l'enfant aux jeux (2026-12-03, kit 0.5.1) : m.player n'est plus lu.
         if (m.son && typeof m.son === 'object') changerSon(m.son, false);
         receiveSave(m.save);
       } else if (m.type === 'ludi:pause') {
@@ -177,7 +176,7 @@
         var data = load(key) || emptyData();
         var t = now();
         st = {
-          game: game, key: key, data: data, player: null, pauseFns: [], wrapFns: [], restoreFns: [], pending: null,
+          game: game, key: key, data: data, pauseFns: [], wrapFns: [], restoreFns: [], pending: null,
           son: sonPropre(load(SON_CLE)), sonFns: [],
           launcher: findLauncher(o.launchers),
           sessionId: t, activeSince: visible() ? t : null
@@ -282,7 +281,8 @@
         if (st.pending) { var d = st.pending; st.pending = null; restoreNow(fn, d); }
       },
 
-      player: function () { return st && st.player ? { name: st.player.name } : null; },
+      // Toujours null : Ludiworld ne donne pas le prénom de l'enfant aux jeux (2026-12-03). Gardée pour les jeux qui l'appellent.
+      player: function () { return null; },
 
       data: function () {
         if (!st) return null;

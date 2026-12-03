@@ -243,9 +243,68 @@
     });
   }
 
+  // ---------- La porte devant chaque sortie, dans l'appli du store (Julien, 2026-12-03) ----------
+  // Dans l'appli du store seulement (Capacitor) : toute sortie vers un autre site ou l'e-mail (« Nous écrire », « Essayer le jeu »,
+  // une sortie bloquée et signalée par la coquille, module LudiSortie) passe d'abord par le code parent. La porte est celle du
+  // côté parent (openGate, dans app.js) : dans l'appli, app.js la donne (window.LudiPorteSortie) ; sur une page du site, on passe
+  // par l'appli (app/#sortie=…), qui revient ensuite à la page. Après la porte seulement, l'appli ouvre l'adresse dehors.
+  // Dans un navigateur, rien ne change.
+  var RACINE = (function () {
+    try { return new URL('../', document.currentScript.src).href; } catch (e) { return new URL('./', location.href).href; }
+  })();
+  function natif() {
+    try { var c = window.Capacitor; return !!(c && c.isNativePlatform && c.isNativePlatform()); } catch (e) { return false; }
+  }
+  function moduleSortie() {
+    try {
+      var c = window.Capacitor;
+      return natif() && c.isPluginAvailable && c.isPluginAvailable('LudiSortie') && c.Plugins && c.Plugins.LudiSortie ? c.Plugins.LudiSortie : null;
+    } catch (e) { return null; }
+  }
+  // Une adresse qui quitte Ludiworld : un autre site, ou un autre schéma qu'une page (mailto:, tel:…).
+  function sortante(adresse) {
+    var u;
+    try { u = new URL(adresse, document.baseURI); } catch (e) { return false; }
+    if (/^(javascript|data|blob|about):$/.test(u.protocol)) return false;
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return true;
+    if (u.hostname === 'ludiworld.app' || /\.ludiworld\.app$/.test(u.hostname)) return false;
+    return u.href.indexOf(RACINE) !== 0; // la même adresse que le site (serveur de dev, ancienne adresse)
+  }
+  // Ce que l'appli accepte d'ouvrir dehors, après la porte : un site ou un e-mail (comme LudiSortie.ouvrir).
+  function ouvrable(adresse) {
+    try { return /^(https?|mailto):$/.test(new URL(adresse, document.baseURI).protocol) && sortante(adresse); } catch (e) { return false; }
+  }
+  // Après la porte : l'adresse s'ouvre hors de l'appli. Sans le module (Android 1.1.1, iPhone), Capacitor l'ouvre lui-même dehors.
+  function ouvrirDehors(adresse) {
+    var m = moduleSortie();
+    if (m && m.ouvrir) { try { m.ouvrir({ url: adresse }).catch(function () { /* rien */ }); } catch (e) { /* rien */ } return true; }
+    location.href = adresse;
+    return false;
+  }
+  function demanderSortie(adresse) {
+    var u = new URL(adresse, document.baseURI).href;
+    if (!ouvrable(u)) return;
+    if (typeof window.LudiPorteSortie === 'function') { window.LudiPorteSortie(u); return; }
+    location.href = RACINE + 'app/#sortie=' + encodeURIComponent(u);
+  }
+  if (natif()) {
+    // Un lien touché qui quitte Ludiworld : la porte d'abord (avant les autres écouteurs de la page).
+    document.addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
+      if (!a || ev.defaultPrevented || !sortante(a.href)) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      demanderSortie(a.href);
+    }, true);
+    // Une sortie que la coquille a bloquée (une page qui change d'adresse toute seule, window.open…).
+    var m = moduleSortie();
+    if (m && m.addListener) { try { m.addListener('sortie', function (d) { if (d && d.url) demanderSortie(d.url); }); } catch (e) { /* rien */ } }
+  }
+
   window.LudiBarre = {
     rendre: rendre, appli: appli, configure: configure, lienApp: lienApp, lienMonLudi: lienMonLudi, nouveauVenu: nouveauVenu, connecte: connecte,
     nuage: function () { return NUAGE; }, libelleEssai: function (lang) { var D = T[lang] || T.fr; return D.essayer; },
     parentOuvert: parentOuvert, ouvrirParent: ouvrirParent, fermerParent: fermerParent
   };
+  window.LudiSortie = { natif: natif, sortante: sortante, ouvrable: ouvrable, demander: demanderSortie, ouvrirDehors: ouvrirDehors };
 })();

@@ -70,6 +70,9 @@
     Object.keys(demandes).forEach(function (id) { if (vues[id] >= demandes[id]) delete demandes[id]; });
     if (Object.keys(vues).length) out.demandesVues = vues; else delete out.demandesVues;
     if (Object.keys(demandes).length) out.demandes = demandes; else delete out.demandes;
+    // La question à 7 jours (le jour de la réponse) : répondue sur un appareil, elle ne revient pas d'un autre.
+    var j7 = [a.j7, b.j7].filter(function (x) { return typeof x === 'string'; }).sort().pop();
+    if (j7) out.j7 = j7; else delete out.j7;
     return out;
   }
 

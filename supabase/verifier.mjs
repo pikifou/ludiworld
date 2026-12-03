@@ -463,5 +463,70 @@ console.log('Vos idées : la boîte à idées et les sondages');
   check('plus rien du compte effacé', r2.v === 0 && r2.s === 0, r2);
 }
 
+console.log('Le retour du parent : le pouce, la question à 7 jours, « Un avis ? »');
+{
+  const R = { m1: '30000000-0000-4000-8000-000000000001', m2: '30000000-0000-4000-8000-000000000002' };
+  await db.exec(`insert into auth.users (id, email, email_confirmed_at) values ('${R.m1}', 'm1@exemple.test', now()), ('${R.m2}', 'm2@exemple.test', now())`);
+  const sans = (await en('anon', null, `select public.envoyer_message('  Le jeu des cochons plante sur ma tablette  ', false, 'fr', 'tablette', '0.12.26') id`))[0].id;
+  const l1 = (await db.query('select * from public.messages_parents where id = $1', [sans])).rows[0];
+  check('sans compte : le message est gardé, espaces nettoyés, rattaché à personne', l1.texte === 'Le jeu des cochons plante sur ma tablette' && l1.compte_id === null && l1.format === 'tablette' && l1.version === '0.12.26', l1);
+  await refuse('sans compte, « Me répondre » est refusé', 'anon', null, `select public.envoyer_message('Bonjour', true)`);
+  await refuse('un message vide est refusé', 'anon', null, `select public.envoyer_message('   ')`);
+  await refuse('un message trop long est refusé', 'anon', null, `select public.envoyer_message(repeat('x', 2001))`);
+  const nonRat = (await en('authenticated', R.m1, `select public.envoyer_message('Connecté, sans réponse voulue', false) id`))[0].id;
+  check('connecté sans « Me répondre » : rattaché à personne', (await db.query('select compte_id from public.messages_parents where id = $1', [nonRat])).rows[0].compte_id === null);
+  const rep = (await en('authenticated', R.m1, `select public.envoyer_message('Merci de me répondre', true, 'en', 'pas-un-format') id`))[0].id;
+  const l2 = (await db.query('select * from public.messages_parents where id = $1', [rep])).rows[0];
+  check('« Me répondre » : le compte est rattaché, un format inconnu n\'est pas gardé', l2.compte_id === R.m1 && l2.langue === 'en' && l2.format === null, l2);
+  await refuse('anon ne relit pas les messages', 'anon', null, 'select * from public.messages_parents');
+  check('le parent relit les siens (ceux avec « Me répondre »)', (await en('authenticated', R.m1, 'select texte from public.messages_parents')).map(x => x.texte).join() === 'Merci de me répondre');
+  await vide('un autre parent ne voit rien', 'authenticated', R.m2, 'select * from public.messages_parents');
+  await refuse('pas d\'écriture à la main', 'authenticated', R.m2, `insert into public.messages_parents (texte) values ('x')`);
+  await en('authenticated', R.m1, 'update public.messages_parents set texte = $1', ['changé']).catch(() => {});
+  check('ni de changement à la main', (await db.query('select texte from public.messages_parents where id = $1', [rep])).rows[0].texte === 'Merci de me répondre');
+  await refuse('un parent ne lit pas le bureau des messages', 'authenticated', R.m1, 'select * from public.bureau_messages()');
+  await refuse('ni ne les marque lus', 'authenticated', R.m1, 'select public.bureau_message_lu($1)', [sans]);
+  let bm = await en('authenticated', ID.adm, 'select * from public.bureau_messages()');
+  check('le bureau lit tout, l\'adresse seulement pour « Me répondre »', bm.length === 3 && bm.find(m => m.id === rep).email === 'm1@exemple.test' && bm.find(m => m.id === sans).email === null && bm.find(m => m.id === nonRat).email === null, bm);
+  check('le bureau marque lu', (await en('authenticated', ID.adm, 'select public.bureau_message_lu($1) r', [sans]))[0].r === true);
+  bm = await en('authenticated', ID.adm, 'select * from public.bureau_messages()');
+  check('les messages lus passent après les autres', bm[bm.length - 1].id === sans && bm[bm.length - 1].lu_le !== null, bm.map(m => [m.texte, m.lu_le]));
+
+  // Le pouce et la question à 7 jours : des faits d'usage, notés par noter_usage.
+  const jour = new Date().toISOString().slice(0, 10);
+  const A1 = '6f1c2a3b-4d5e-4f60-8a7b-0000000000a1', A2 = '6f1c2a3b-4d5e-4f60-8a7b-0000000000a2';
+  const E1 = '7b000000-0000-4000-8000-000000000001', E2 = '7b000000-0000-4000-8000-000000000002';
+  const n = (await en('anon', null, 'select public.noter_usage($1::jsonb) n', [JSON.stringify([
+    { jour, appareil: A1, profil: E1, evt: 'avis_pouce', jeu: 'pluie-de-cochons', details: { oui: true, ou: 'parent' } },
+    { jour, appareil: A1, profil: E1, evt: 'avis_pouce', jeu: 'tour-aimants', details: { oui: false, ou: 'soir' } },
+    { jour, appareil: A1, profil: E2, evt: 'avis_pouce', jeu: 'pluie-de-cochons', details: { oui: true, ou: 'soir' } },
+    { jour, appareil: A2, evt: 'avis_pouce', jeu: 'pluie-de-cochons', details: { oui: false, ou: 'parent' } },
+    { jour, appareil: A2, evt: 'avis_pouce', jeu: 'pluie-de-cochons', details: { oui: 'peut-etre' } },
+    { jour, appareil: A1, profil: E1, evt: 'rejouer_semaine', details: { reponse: 'non' } },
+    { jour, appareil: A1, profil: E1, evt: 'rejouer_semaine', details: { reponse: 'oui' } },
+    { jour, appareil: A1, profil: E2, evt: 'rejouer_semaine', details: { reponse: 'nsp' } },
+    { jour, appareil: A2, evt: 'rejouer_semaine', details: { reponse: 'oui' } },
+    { jour, appareil: A2, evt: 'rejouer_semaine', details: { reponse: 'pas-une-reponse' } }])]))[0].n;
+  check('noter_usage accepte les deux nouveaux faits sans changement', n === 10, n);
+  await refuse('un parent ne lit pas les retours', 'authenticated', R.m1, 'select public.bureau_retours(90)');
+  await refuse('anon non plus', 'anon', null, 'select public.bureau_retours(90)');
+  const rt = (await en('authenticated', ID.adm, 'select public.bureau_retours(90) r'))[0].r;
+  const pl = rt.pouces.find(x => x.jeu === 'pluie-de-cochons'), to = rt.pouces.find(x => x.jeu === 'tour-aimants');
+  check('les pouces par jeu : oui, pas trop, d\'où, combien d\'enfants ; une valeur étrange ne compte pas', pl.oui === 2 && pl.non === 1 && pl.total === 3 && pl.parent === 2 && pl.soir === 1 && pl.enfants === 3 && to.non === 1 && rt.pouces[0].jeu === 'pluie-de-cochons', rt.pouces);
+  check('à 7 jours : une réponse par enfant, la dernière', rt.j7.oui === 2 && rt.j7.non === 0 && rt.j7.nsp === 1, rt.j7);
+
+  console.log('Effacer son compte emporte ses messages');
+  await en('authenticated', R.m1, 'select public.effacer_mon_compte()');
+  check('plus de message du compte effacé, les autres restent', (await db.query('select count(*)::int n from public.messages_parents')).rows[0].n === 2);
+
+  console.log('Un message sans compte est gardé 12 mois');
+  await db.query("insert into public.messages_parents (texte, cree_le) values ('vieux', now() - interval '13 months'), ('presque', now() - interval '11 months')");
+  await db.query("insert into public.messages_parents (texte, cree_le, compte_id) values ('vieux, avec réponse', now() - interval '13 months', $1)", [R.m2]);
+  await en('anon', null, `select public.envoyer_message('Un de plus')`);
+  const restent = (await db.query('select texte from public.messages_parents')).rows.map(r => r.texte);
+  check('plus vieux que 12 mois sans compte : effacé au fil des envois', !restent.includes('vieux') && restent.includes('presque') && restent.includes('Un de plus'), restent);
+  check('rattaché à un compte : gardé (il part avec le compte)', restent.includes('vieux, avec réponse'), restent);
+}
+
 console.log(`\n${ok} vérifications passées, ${ko} en échec.`);
 process.exit(ko ? 1 : 0);

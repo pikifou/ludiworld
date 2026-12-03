@@ -155,7 +155,13 @@ window.LudiTextes = {
       mailBusy: 'Trop de demandes. Réessayez dans un moment.',
       mailError: 'Ça ne marche pas pour le moment. Réessayez plus tard, ou attendez 30 minutes.',
       cancel: 'Annuler',
-      erase: 'Effacer'
+      erase: 'Effacer',
+      exitMail: 'Pour écrire à {a}.',
+      exitSite: 'Pour ouvrir {a}, hors de Ludiworld.',
+      adultTitle: 'Une question pour un adulte',
+      adultText: 'Écrivez ce nombre en chiffres :',
+      adultWrong: 'Ce n’est pas ce nombre. En voici un autre.',
+      adultThenCode: 'Ensuite, vous choisirez le nouveau code.'
     },
 
     // Côté parent
@@ -357,8 +363,8 @@ window.LudiTextes = {
       onlineList: 'Ce que garde la copie en ligne',
       onlineListText: 'Partent en ligne : le prénom (ou le surnom) et l’âge des enfants, leurs jeux (installés, rangés, demandés), le temps de jeu, les records et ce que chaque jeu a noté de ses réussites, la sauvegarde de chaque jeu, le code parent sous une forme brouillée, et, si vous en avez noté, ce que l’enfant a aimé ou appris et les sujets qui vous font envie. Le bureau de Ludiworld n’y a pas accès ; elles ne sont pas chiffrées dans la base : techniquement, son administrateur pourrait les lire, et il s’engage à ne pas le faire.',
       data: 'Les données',
-      dataText: 'Tout reste sur cet appareil. Les jeux ne reçoivent que le pseudo.',
-      dataTextSync: 'Les jeux ne reçoivent que le pseudo. Vider cet appareil ne touche pas à la copie en ligne.',
+      dataText: 'Tout reste sur cet appareil. Les jeux ne reçoivent pas le prénom de l’enfant.',
+      dataTextSync: 'Les jeux ne reçoivent pas le prénom de l’enfant. Vider cet appareil ne touche pas à la copie en ligne.',
       erase: 'Tout effacer sur cet appareil',
       eraseConfirm: 'Tout effacer ? Les réglages, le temps de jeu et les records de cet appareil seront perdus.',
       eraseSync: 'Vider cet appareil',
@@ -382,6 +388,33 @@ window.LudiTextes = {
       cStats: 'statistiques anonymes',
       cKidRemoved: '{n} retiré',
       cKidAdded: '{n} ajouté'
+    },
+
+    // Le retour du parent (décision 23, 3 décembre 2026) : le pouce, la question à 7 jours, « Un avis ? »
+    retours: {
+      recentTitle: 'Dernières parties',
+      likeOne: 'Ce jeu vous plaît, pour {n} ?',
+      likeMany: 'Ces jeux vous plaisent, pour {n} ?',
+      yes: 'Oui',
+      notReally: 'Pas trop',
+      yesFor: 'Oui, {g} lui plaît',
+      notReallyFor: 'Pas trop, pour {g}',
+      today: 'aujourd’hui',
+      yesterday: 'hier',
+      close: 'Fermer',
+      forParents: 'Pour les parents',
+      weekQuestion: 'Cette semaine, {n} vous a demandé de rejouer ?',
+      weekYes: 'Oui',
+      weekNo: 'Non',
+      weekDunno: 'Je ne sais pas',
+      feedback: 'Un avis ?',
+      feedbackLabel: 'Votre message',
+      feedbackPlaceholder: 'Ce qui marche, ce qui coince, une idée…',
+      feedbackReply: 'Me répondre à {a}',
+      feedbackSend: 'Envoyer',
+      feedbackSent: 'Merci, c’est envoyé.',
+      feedbackOffline: 'Pas envoyé : pas de réseau. Votre message reste ici.',
+      feedbackError: 'Pas envoyé. Réessayez dans un moment.'
     }
   },
 
@@ -534,7 +567,13 @@ window.LudiTextes = {
       mailBusy: 'Too many requests. Try again in a little while.',
       mailError: 'This isn’t working right now. Try again later, or wait 30 minutes.',
       cancel: 'Cancel',
-      erase: 'Delete'
+      erase: 'Delete',
+      exitMail: 'To write to {a}.',
+      exitSite: 'To open {a}, outside Ludiworld.',
+      adultTitle: 'A question for a grown-up',
+      adultText: 'Write this number in digits:',
+      adultWrong: 'That’s not the number. Here’s another one.',
+      adultThenCode: 'Then you’ll choose the new code.'
     },
 
     parent: {
@@ -724,8 +763,8 @@ window.LudiTextes = {
       onlineList: 'What the online copy keeps',
       onlineListText: 'What goes online: the children’s first names (or nicknames) and ages, their games (installed, put away, asked for), play time, records and what each game noted about their successes, each game’s save, the parent code in scrambled form, and, if you noted any, what the child liked or learned and the topics you wish for. The Ludiworld back office has no access to them; they are not encrypted in the database: technically its administrator could read them, and undertakes not to.',
       data: 'Data',
-      dataText: 'Everything stays on this device. Games only receive the nickname.',
-      dataTextSync: 'Games only receive the nickname. Emptying this device does not touch the online copy.',
+      dataText: 'Everything stays on this device. Games don’t receive the child’s name.',
+      dataTextSync: 'Games don’t receive the child’s name. Emptying this device does not touch the online copy.',
       erase: 'Erase everything on this device',
       eraseConfirm: 'Erase everything? Settings, play time and records on this device will be lost.',
       eraseSync: 'Empty this device',
@@ -748,6 +787,32 @@ window.LudiTextes = {
       cStats: 'anonymous statistics',
       cKidRemoved: '{n} removed',
       cKidAdded: '{n} added'
+    },
+
+    retours: {
+      recentTitle: 'Recent games',
+      likeOne: 'Do you like this game for {n}?',
+      likeMany: 'Do you like these games for {n}?',
+      yes: 'Yes',
+      notReally: 'Not really',
+      yesFor: 'Yes, {n} likes {g}',
+      notReallyFor: 'Not really, for {g}',
+      today: 'today',
+      yesterday: 'yesterday',
+      close: 'Close',
+      forParents: 'For parents',
+      weekQuestion: 'This week, did {n} ask you to play again?',
+      weekYes: 'Yes',
+      weekNo: 'No',
+      weekDunno: 'I don’t know',
+      feedback: 'Feedback?',
+      feedbackLabel: 'Your message',
+      feedbackPlaceholder: 'What works, what doesn’t, an idea…',
+      feedbackReply: 'Reply to me at {a}',
+      feedbackSend: 'Send',
+      feedbackSent: 'Thanks, it’s sent.',
+      feedbackOffline: 'Not sent: no connection. Your message stays here.',
+      feedbackError: 'Not sent. Try again in a moment.'
     }
   }
 };

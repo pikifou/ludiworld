@@ -500,3 +500,27 @@ test('Google : retour annulé, d\'un autre départ, ou d\'un autre compte que ce
   assert.strictEqual(d.n.email(), 'a@exemple.test');
   assert.match(d.fetch.appels[2].url, /logout/);
 });
+
+test('« Un avis ? » : sans « Me répondre », le message part sans le compte, même connecté ; avec, il porte le jeton', async () => {
+  const c = client([{ status: 200, body: SESSION }, { status: 200, body: 'm1' }, { status: 200, body: 'm2' }]);
+  await c.n.connecter('a@exemple.test', 'motdepasse');
+  await c.n.envoyerMessage({ texte: '  Le jeu plante  ', repondre: false, langue: 'fr', format: 'tablette', version: '0.12.26' });
+  const sans = c.fetch.appels[1];
+  assert.strictEqual(sans.url, URL_ + '/rest/v1/rpc/envoyer_message');
+  assert.strictEqual(sans.entetes.Authorization, undefined, 'pas de jeton : rien ne relie le message au compte');
+  assert.deepStrictEqual(sans.corps, { p_texte: 'Le jeu plante', p_repondre: false, p_langue: 'fr', p_format: 'tablette', p_version: '0.12.26' });
+  await c.n.envoyerMessage({ texte: 'Répondez-moi', repondre: true, langue: 'en', format: 'montre' });
+  const avec = c.fetch.appels[2];
+  assert.strictEqual(avec.entetes.Authorization, 'Bearer jeton');
+  assert.strictEqual(avec.corps.p_repondre, true);
+  assert.strictEqual(avec.corps.p_format, null, 'un type d\'appareil inconnu ne part pas');
+  await assert.rejects(c.n.envoyerMessage({ texte: '   ' }), (e) => e.code === 'longueur');
+  assert.strictEqual(c.fetch.appels.length, 3, 'un message vide ne part pas');
+});
+
+test('« Un avis ? » sans compte : « Me répondre » ne peut pas rattacher le message', async () => {
+  const c = client([{ status: 200, body: 'm1' }]);
+  await c.n.envoyerMessage({ texte: 'Bonjour', repondre: true });
+  assert.strictEqual(c.fetch.appels[0].entetes.Authorization, undefined);
+  assert.strictEqual(c.fetch.appels[0].corps.p_repondre, false);
+});

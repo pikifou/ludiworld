@@ -26,4 +26,4 @@ Un jeu Ludiworld respecte l'enfant et le temps de sa famille. La fiche le décla
 Ce sont les questions posées aux parents quand ils notent un jeu (v2).
 
 ## Ce que ça veut dire pour le kit
-`ludi.js` lui-même suit la charte : il n'envoie rien sur le réseau, il ne parle qu'au launcher Ludiworld qui a ouvert le jeu, et il ne connaît de l'enfant qu'un pseudo. Voir `spec/donnees.md`.
+`ludi.js` lui-même suit la charte : il n'envoie rien sur le réseau, il ne parle qu'au launcher Ludiworld qui a ouvert le jeu, et il ne connaît rien de l'enfant, pas même son prénom (2026-12-03). Voir `spec/donnees.md`.

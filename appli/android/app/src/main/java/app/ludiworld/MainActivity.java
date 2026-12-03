@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(VoixPlugin.class); // la voix des pages, avant le chargement de la première page
         registerPlugin(GooglePlugin.class); // « Continuer avec Google » dans l'appli
+        registerPlugin(SortiePlugin.class); // aucune sortie hors de ludiworld.app sans la porte parentale
         super.onCreate(savedInstanceState);
         pleinEcran();
     }

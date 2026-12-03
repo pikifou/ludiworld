@@ -422,10 +422,12 @@
         // La boîte à idées : ses idées, ses « Moi aussi », ses réponses aux sondages.
         N.lireTable('idees?select=texte,langue,age,etat,jeu,cree_le').catch(function () { return []; }),
         N.lireTable('idees_voix?select=idee_id,cree_le').catch(function () { return []; }),
-        N.lireTable('sondages_reponses?select=sondage_id,choix,maj_le').catch(function () { return []; })
+        N.lireTable('sondages_reponses?select=sondage_id,choix,maj_le').catch(function () { return []; }),
+        // « Un avis ? » : ses messages envoyés avec « Me répondre » (les autres ne sont rattachés à rien).
+        N.lireTable('messages_parents?select=texte,langue,cree_le').catch(function () { return []; })
       ]).then(function (r) {
         var data = { adresse: N.email(), compte: r[0] && r[0][0], formule: r[1], reponses: r[2], copie_en_ligne: r[3] && r[3][0] || null, avis: r[4] || [],
-          idees: r[5] || [], moi_aussi: r[6] || [], reponses_sondages: r[7] || [] };
+          idees: r[5] || [], moi_aussi: r[6] || [], reponses_sondages: r[7] || [], messages: r[8] || [] };
         var a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
         a.download = 'ludiworld-mes-donnees.json';
