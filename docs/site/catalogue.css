@@ -394,3 +394,8 @@ html.cat-verrou { overflow: hidden; }
   .cat-fiche[open] .cat-panneau, .cat-fiche[open]::backdrop, .cat-loupe { animation: none; }
   .cat-mini-images, .cat-galerie { scroll-behavior: auto; }
 }
+
+/* Signaler un problème avec ce jeu : discret, en bas de la fiche. */
+.cat-signaler { margin: 18px 0 0; font-size: .9rem; }
+.cat-signaler a { color: inherit; opacity: .75; text-underline-offset: 3px; }
+.cat-signaler a:hover, .cat-signaler a:focus-visible { opacity: 1; }

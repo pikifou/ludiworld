@@ -12,6 +12,7 @@ import base64
 import datetime
 import decimal
 import json
+from urllib.parse import quote
 import mimetypes
 import pathlib
 import sys
@@ -548,6 +549,26 @@ def porte_sorties(browser, formats, errors):
         page.evaluate("window.__sorties.forEach(f => f({ url: 'intent://x#Intent;end' }))")
         page.wait_for_timeout(300)
         assert not page.evaluate("document.getElementById('gate').open") and len(ouverts(page)) == 3
+        # Côté parent, la fiche d'un jeu : « Signaler un problème avec ce jeu » (règle 4.7.1 d'Apple) passe par le code, puis l'e-mail
+        page.goto(APP + "#carnet")
+        page.wait_for_selector("#gate[open]")
+        code(page, PIN)
+        parent(page)
+        onglet(page, "catalogue")
+        page.locator(".pa-tous-grille .cat-mini").first.click()
+        page.wait_for_selector("dialog.cat-fiche[open] .cat-signaler a")
+        lien = page.locator("dialog.cat-fiche[open] .cat-signaler a")
+        assert lien.inner_text() == "Signaler un problème avec ce jeu"
+        titre = page.inner_text("dialog.cat-fiche[open] #cat-fiche-titre")
+        lien.click()
+        page.wait_for_selector("#gate[open]")
+        assert page.inner_text("#gate .gate-note") == "Pour écrire à bonjour@ludiworld.app."
+        code(page, PIN)
+        page.wait_for_function("!document.getElementById('gate').open")
+        assert page.locator("dialog.cat-fiche[open]").count() == 1, "la fiche reste ouverte"
+        assert ouverts(page)[-1] == "mailto:bonjour@ludiworld.app?subject=" + quote("Signaler un problème : " + titre, safe="!~*'()"), ouverts(page)
+        if nom == "telephone":
+            page.screenshot(path=str(OUT / f"{nom}-49b-signaler-un-jeu.png"))
         ctx.close()
 
         # 2. Le premier écran, avant toute préparation : dans l'appli du store, ni « C'est quoi, Ludiworld ? » ni « Envoyer le lien »

@@ -28,6 +28,7 @@
     } catch (e) { return ''; }
   })();
 
+  var CONTACT = 'bonjour@ludiworld.app';
   var TX = {
     fr: {
       ans: function (a, b) { return a === b ? a + ' ans' : a + ' à ' + b + ' ans'; },
@@ -47,6 +48,7 @@
       },
       apprend: 'Ce qu\'on y apprend', comment: 'Comment ça se joue', aSavoir: 'À savoir', engagements: 'Les sites contactés',
       tout: 'Toute la fiche',
+      signaler: 'Signaler un problème avec ce jeu', signalerSujet: function (t) { return 'Signaler un problème : ' + t; },
       tiersAucun: 'Ne contacte aucun autre site.', tiers: function (l) { return 'Contacte aussi : ' + l + '.'; },
       controle: function (d, s) { return 'Contrôlé le ' + d + ' : ' + (s ? 'pendant quelques minutes de jeu, il a contacté ' + s + '.' : 'pendant quelques minutes de jeu, il n\'a contacté aucun autre site.'); },
       par: function (n) { return 'par ' + n; },
@@ -84,6 +86,7 @@
       },
       apprend: 'What it teaches', comment: 'How it plays', aSavoir: 'Worth knowing', engagements: 'Sites it contacts',
       tout: 'The whole card',
+      signaler: 'Report a problem with this game', signalerSujet: function (t) { return 'Report a problem: ' + t; },
       tiersAucun: 'Contacts no other site.', tiers: function (l) { return 'Also contacts: ' + l + '.'; },
       controle: function (d, s) { return 'Checked on ' + d + ': ' + (s ? 'during a few minutes of play, it contacted ' + s + '.' : 'during a few minutes of play, it contacted no other site.'); },
       par: function (n) { return 'by ' + n; },
@@ -522,7 +525,10 @@
           el('p', { class: 'cat-tiers', text: tiers.length ? T.tiers(tiers.join(', ')) : T.tiersAucun }),
           ligneControle(g, l)
         ])
-      ])
+      ]),
+      // Signaler un problème avec ce jeu (règle 4.7.1 d'Apple) : un e-mail à l'adresse de contact, l'objet nomme le jeu.
+      // Dans l'appli du store, le lien passe d'abord par le code parent (site/barre.js), comme « Nous écrire ».
+      el('p', { class: 'cat-signaler' }, [el('a', { href: 'mailto:' + CONTACT + '?subject=' + encodeURIComponent(T.signalerSujet(pick(g.title, l))), text: T.signaler })])
     ]);
   }
 
