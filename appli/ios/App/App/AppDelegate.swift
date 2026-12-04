@@ -56,6 +56,7 @@ class LudiworldViewController: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(SortiePlugin())
         bridge?.registerPluginInstance(GooglePlugin())
+        bridge?.registerPluginInstance(ApplePlugin())
         guard let capacitor = bridge as? CapacitorBridge else { return }
         let canal = capacitor.webViewDelegationHandler.contentController
         canal.removeScriptMessageHandler(forName: "bridge")
@@ -230,5 +231,61 @@ public class GooglePlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPrese
             }
             call.resolve(["jeton": jeton])
         }.resume()
+    }
+}
+
+/// « Continuer avec Apple » dans l'appli iPhone (règle 4.8 d'Apple : une appli qui propose Google doit proposer Apple).
+///
+/// La fenêtre du système (ASAuthorizationController) demande Face ID ou le code de l'iPhone, puis rend la preuve
+/// d'identité d'Apple (identityToken), signée pour app.ludiworld, avec le nonce haché que la page a donné.
+/// La page l'envoie à Supabase comme la preuve de Google (fournisseur « apple », Client IDs : app.ludiworld).
+/// Il faut le droit « Sign in with Apple » (App.entitlements) et l'identifiant app.ludiworld qui l'a, chez Apple.
+@objc(ApplePlugin)
+public class ApplePlugin: CAPPlugin, CAPBridgedPlugin, ASAuthorizationControllerDelegate,
+                          ASAuthorizationControllerPresentationContextProviding {
+    public let identifier = "ApplePlugin"
+    public let jsName = "LudiApple"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "connecter", returnType: CAPPluginReturnPromise)
+    ]
+    private var appel: CAPPluginCall?
+
+    public func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        return bridge?.viewController?.view.window ?? ASPresentationAnchor()
+    }
+
+    /// connecter({ nonce }) -> { jeton } ; nonce : déjà haché (SHA-256, en hexadécimal) par la page.
+    @objc func connecter(_ call: CAPPluginCall) {
+        let demande = ASAuthorizationAppleIDProvider().createRequest()
+        demande.requestedScopes = [.email]
+        if let nonce = call.getString("nonce"), !nonce.isEmpty { demande.nonce = nonce }
+        DispatchQueue.main.async {
+            if let ancien = self.appel { ancien.reject("remplacé", "annule") }
+            self.appel = call
+            let c = ASAuthorizationController(authorizationRequests: [demande])
+            c.delegate = self
+            c.presentationContextProvider = self
+            c.performRequests()
+        }
+    }
+
+    public func authorizationController(controller: ASAuthorizationController,
+                                        didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let call = appel else { return }
+        appel = nil
+        guard let cle = authorization.credential as? ASAuthorizationAppleIDCredential,
+              let donnees = cle.identityToken, let jeton = String(data: donnees, encoding: .utf8) else {
+            call.reject("pas de réponse d'Apple", "apple"); return
+        }
+        call.resolve(["jeton": jeton])
+    }
+
+    public func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) {
+        guard let call = appel else { return }
+        appel = nil
+        if let e = error as? ASAuthorizationError, e.code == .canceled {
+            call.reject("annulé", "annule"); return
+        }
+        call.reject("connexion Apple impossible", "apple")
     }
 }

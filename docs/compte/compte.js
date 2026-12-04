@@ -275,6 +275,36 @@
       });
     });
 
+    // Continuer avec Apple : seulement dans l'appli iPhone (règle 4.8 d'Apple), par la fenêtre du système
+    // (appli/ios/…/AppDelegate.swift, ApplePlugin). Ailleurs, les boutons restent cachés.
+    var apple = appleNatif();
+    document.querySelectorAll('.btn-apple').forEach(function (b) {
+      if (!apple) return;
+      b.hidden = false;
+      b.addEventListener('click', function () {
+        var f = b.closest('form'), creation = f.id === 'f-creer';
+        sansAlerte(f);
+        if (creation && !$('c-adulte').checked) {
+          alerte(f, 'erreurAdulte');
+          $('c-adulte').scrollIntoView({ block: 'center', behavior: 'smooth' });
+          return focaliser($('c-adulte'));
+        }
+        b.disabled = true;
+        N.departApple().then(function (d) {
+          if (!d) { b.disabled = false; return alerte(f, 'erreurFerme'); }
+          var attendu = { nouvelles: creation && $('c-nouvelles').checked, vue: creation ? 'creer' : 'connexion', nonce: d.nonce };
+          return apple.connecter({ nonce: d.hache }).then(function (r) {
+            return N.retourApple(r && r.jeton, attendu)
+              .catch(function () { return { erreur: 'apple' }; })
+              .then(function (x) { b.disabled = false; apresGoogle(x || { erreur: 'apple' }, attendu, 'erreurApple'); });
+          }, function (e) {
+            b.disabled = false;
+            if (!(e && e.code === 'annule')) alerte(f, 'erreurApple');
+          });
+        }).catch(function () { b.disabled = false; alerte(f, 'erreurApple'); });
+      });
+    });
+
     $('f-connexion').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var f = this; sansAlerte(f);
@@ -460,13 +490,22 @@
     } catch (e) { /* rien */ }
     return null;
   }
-  function apresGoogle(r, google) {
+  // L'appli iPhone sait se connecter avec Apple (ApplePlugin) ; nulle part ailleurs.
+  function appleNatif() {
+    try {
+      var c = window.Capacitor;
+      if (c && c.isNativePlatform && c.isNativePlatform() && c.isPluginAvailable && c.isPluginAvailable('LudiApple')) return c.Plugins.LudiApple;
+    } catch (e) { /* rien */ }
+    return null;
+  }
+  // Après Google ou Apple (`message` : l'erreur à montrer, celle de Google par défaut).
+  function apresGoogle(r, google, message) {
     if (r.erreur === 'autre_compte') return autreCompte();
     if (r.erreur) {
       // Annulé chez Google, ou refusé : on revient au formulaire d'où l'on est parti.
       var vue = google.vue === 'creer' ? 'creer' : 'connexion';
       if (location.hash === '#' + vue) route(); else location.hash = vue;
-      setTimeout(function () { alerte($('f-' + vue), 'erreurGoogle'); }, 0);
+      setTimeout(function () { alerte($('f-' + vue), message || 'erreurGoogle'); }, 0);
       return;
     }
     // Connecté par Google : comme après le mot de passe (questions rattachées, appareil relié, on entre dans l'appli).

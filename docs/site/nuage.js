@@ -115,6 +115,19 @@
       });
     }
 
+    // Une preuve d'identité (Google, Apple) échangée contre une session. Un autre compte déjà ouvert ici : on le garde.
+    function echangerPreuve(fournisseur, jeton, nonce) {
+      return requete('/auth/v1/token?grant_type=id_token', { method: 'POST', corps: { provider: fournisseur, id_token: jeton, nonce: nonce } }).then(function (r) {
+        var id = (r && r.user && r.user.id) || lireJwt(r && r.access_token).sub, deja = session();
+        if (deja && deja.id && deja.id !== id) {
+          return requete('/auth/v1/logout?scope=local', { method: 'POST' }, r.access_token).catch(function () { /* rien */ })
+            .then(function () { return { erreur: 'autre_compte' }; });
+        }
+        garder(r);
+        ecrire(CLE_LIAISON, { compte: session().id });
+        return { type: fournisseur };
+      });
+    }
     function hexa(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
     function aleatoire() { var b = new Uint8Array(16); cryptoWeb.getRandomValues(b); return hexa(b.buffer); }
 
@@ -339,16 +352,22 @@
         if (p.get('error')) return Promise.resolve({ erreur: p.get('error') });
         if (!p.get('id_token')) return Promise.resolve(null);
         if (!attendu || !attendu.nonce || p.get('state') !== attendu.etat) return Promise.resolve({ erreur: 'etat' });
-        return requete('/auth/v1/token?grant_type=id_token', { method: 'POST', corps: { provider: 'google', id_token: p.get('id_token'), nonce: attendu.nonce } }).then(function (r) {
-          var id = (r && r.user && r.user.id) || lireJwt(r && r.access_token).sub, deja = session();
-          if (deja && deja.id && deja.id !== id) {
-            return requete('/auth/v1/logout?scope=local', { method: 'POST' }, r.access_token).catch(function () { /* rien */ })
-              .then(function () { return { erreur: 'autre_compte' }; });
-          }
-          garder(r);
-          ecrire(CLE_LIAISON, { compte: session().id });
-          return { type: 'google' };
+        return echangerPreuve('google', p.get('id_token'), attendu.nonce);
+      },
+      // Se connecter avec Apple, dans l'appli iPhone seulement (règle 4.8 d'Apple) : la fenêtre du système rend une
+      // preuve d'identité pour le nonce haché (`hache`) ; `nonce` (brut) reste ici pour retourApple. null sans compte.
+      departApple: function () {
+        if (!url || !cryptoWeb || !cryptoWeb.subtle) return Promise.resolve(null);
+        var brut = aleatoire();
+        return cryptoWeb.subtle.digest('SHA-256', new TextEncoder().encode(brut)).then(function (h) {
+          return { nonce: brut, hache: hexa(h) };
         });
+      },
+      // Comme retourGoogle : jamais de remplacement du compte déjà ouvert ici.
+      retourApple: function (jeton, attendu) {
+        if (!jeton) return Promise.resolve(null);
+        if (!attendu || !attendu.nonce) return Promise.resolve({ erreur: 'etat' });
+        return echangerPreuve('apple', jeton, attendu.nonce);
       },
       emailMasque: function () { var s = session(); return s && s.email ? masquer(s.email) : null; },
       renvoyer: function (email, retour) {

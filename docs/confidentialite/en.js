@@ -9,6 +9,7 @@ LudiSite.en({
   c: 'With an account',
   c1: 'Your email address and your password, so you can sign in. The password is kept scrambled: nobody can read it back.',
   c1g: 'If you sign in with Google: Google gives us your email address, your name, the link to your profile picture and the number that identifies your Google account. Ludiworld only uses the address, and that number to recognise you when you sign in. Your Google password stays with Google.',
+  c1a: 'If you sign in with Apple (in the iPhone app): Apple gives us your email address, or a relay address if you choose to hide yours, and the number that identifies your Apple account. Ludiworld only uses them to recognise you when you sign in. Your Apple password stays with Apple.',
   c2: 'Your language, and whether you accept our messages (you do not, unless you ticked the box).',
   c3: 'Ludiworld sees the list of accounts and the last sign-in date. Never a child\'s name, nor your family\'s play time.',
   b1: 'If you answered the few questions about what you expect from Ludiworld, your answers are kept with no name or address, and attached to your account if you create one. Ludiworld sees them (including the ages you ticked and your message): they help decide what to build next.',

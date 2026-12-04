@@ -501,6 +501,22 @@ test('Google : retour annulé, d\'un autre départ, ou d\'un autre compte que ce
   assert.match(d.fetch.appels[2].url, /logout/);
 });
 
+test('Apple (appli iPhone) : nonce haché pour Apple, preuve échangée chez Supabase avec le nonce brut', async () => {
+  const c = client([{ status: 200, body: { access_token: jwtDe({ sub: 'u4', email: 'x@privaterelay.appleid.com' }), refresh_token: 'ra', expires_in: 3600, user: { id: 'u4', email: 'x@privaterelay.appleid.com' } } }]);
+  const d = await c.n.departApple();
+  assert.strictEqual(d.hache, crypto_.createHash('sha256').update(d.nonce).digest('hex'));
+  assert.strictEqual(c.fetch.appels.length, 0);
+  assert.deepStrictEqual(await c.n.retourApple('JA', { nonce: d.nonce }), { type: 'apple' });
+  assert.deepStrictEqual(c.fetch.appels[0].corps, { provider: 'apple', id_token: 'JA', nonce: d.nonce });
+  assert.strictEqual(c.n.liaisonDemandee(), true);
+  assert.strictEqual(await c.n.retourApple('', { nonce: 'N' }), null);
+  assert.deepStrictEqual(await c.n.retourApple('J', null), { erreur: 'etat' });
+  const e = client([{ status: 200, body: SESSION }, { status: 200, body: { access_token: jwtDe({ sub: 'u9' }), refresh_token: 'r9', expires_in: 3600, user: { id: 'u9' } } }, { status: 204 }]);
+  await e.n.connecter('a@exemple.test', 'secret');
+  assert.deepStrictEqual(await e.n.retourApple('J', { nonce: 'N' }), { erreur: 'autre_compte' });
+  assert.strictEqual(e.n.email(), 'a@exemple.test');
+});
+
 test('« Un avis ? » : sans « Me répondre », le message part sans le compte, même connecté ; avec, il porte le jeton', async () => {
   const c = client([{ status: 200, body: SESSION }, { status: 200, body: 'm1' }, { status: 200, body: 'm2' }]);
   await c.n.connecter('a@exemple.test', 'motdepasse');
