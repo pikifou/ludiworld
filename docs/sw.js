@@ -3,7 +3,7 @@
 // Il est à la racine du site (sa portée couvre le site et l'appli) ; l'appli vit sous app/ (Julien, 2026-11-18) et marche hors ligne.
 // La racine ('./', l'accueil du site) et l'aiguillage restent en cache : une appli installée avant app/ (départ à la racine)
 // retombe dans l'appli, même hors ligne.
-const VERSION = 'ludiworld-0.12.29';
+const VERSION = 'ludiworld-0.12.30';
 const SHELL = [
   'app/', 'app/index.html', './', 'site/demenager.js', 'site/aiguillage.js', 'style.css', 'app.js', 'textes.js', 'temps.js', 'synchro.js', 'usage.js', 'retours.js', 'site/nuage.js', 'manifest.webmanifest', 'kit/ludi.js',
   'site/barre.js', 'site/barre.css', 'site/catalogue.js', 'site/catalogue.css',
@@ -12,7 +12,7 @@ const SHELL = [
   'img/ile-jour.webp', 'img/ile-nuit.webp', 'img/soleil.webp', 'img/lune.webp',
   'img/nuage-1.webp', 'img/nuage-2.webp', 'img/nuage-3.webp',
   'img/marmotte-salut.webp', 'img/marmotte-baille.webp', 'img/marmotte-dodo.webp', 'img/marmotte-carnet.webp',
-  'icons/marmotte-192.png', 'icons/marmotte-512.png', 'icons/marmotte-64.png'
+  'icons/ludiworld-192.png', 'icons/ludiworld-512.png', 'icons/ludiworld-64.png'
 ];
 
 self.addEventListener('install', (e) => {

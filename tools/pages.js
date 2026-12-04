@@ -241,8 +241,8 @@ ${o.commentaire ? o.commentaire + '\n' : ''}${MARQUE}
   <meta property="og:locale:alternate" content="${TX[l === 'fr' ? 'en' : 'fr'].locale}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#a94f24">
-  <link rel="icon" href="${b}icons/marmotte-192.png">
-  <link rel="apple-touch-icon" href="${b}icons/marmotte-180.png">
+  <link rel="icon" href="${b}icons/ludiworld-192.png">
+  <link rel="apple-touch-icon" href="${b}icons/ludiworld-180.png">
   <link rel="preload" href="${b}fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="${b}fonts/baloo2-800.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="${b}fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>

@@ -8,8 +8,8 @@
   "background_color": "#7cc6f2",
   "theme_color": "#7cc6f2",
   "icons": [
-    { "src": "icons/marmotte-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/marmotte-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/marmotte-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icons/ludiworld-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/ludiworld-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/ludiworld-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
