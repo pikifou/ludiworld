@@ -133,6 +133,14 @@
 
     function retourParam(retour) { return retour ? '?redirect_to=' + encodeURIComponent(retour) : ''; }
 
+    function raisonMaison(e) {
+      var m = (e && e.message) || '';
+      if (/adultes/.test(m)) e.code = 'adultes';
+      else if (/perime/.test(m)) e.code = 'perime';
+      else if (/pas de maison/.test(m)) e.code = 'sans_maison';
+      else if (/trop de liens/.test(m)) e.code = 'trop';
+      throw e;
+    }
     function rpc(nom, args) { return moi('/rest/v1/rpc/' + nom, { method: 'POST', corps: args || {} }); }
     function lireTable(chemin) { return moi('/rest/v1/' + chemin); }
 
@@ -369,6 +377,20 @@
         if (!attendu || !attendu.nonce) return Promise.resolve({ erreur: 'etat' });
         return echangerPreuve('apple', jeton, attendu.nonce);
       },
+      // Plusieurs adultes, chacun son compte, une seule maison (Julien, 2026-12-04). Un lien d'invitation (7 jours, une
+      // fois) fait rejoindre la maison en ligne ; erreurs : 'adultes' (des adultes partagent déjà la sienne), 'perime',
+      // 'sans_maison' (pas de copie en ligne), 'trop' (cinq liens en cours).
+      inviterAdulte: function () { return rpc('inviter_adulte').catch(raisonMaison); },
+      voirInvitation: function (code) {
+        if (!/^[0-9a-f]{32}$/.test(code || '')) return Promise.resolve({ valable: false });
+        var corps = { p_code: code };
+        return (session() ? rpc('voir_invitation', corps) : requete('/rest/v1/rpc/voir_invitation', { method: 'POST', corps: corps }));
+      },
+      rejoindreMaison: function (code) { return rpc('rejoindre_maison', { p_code: code }).catch(raisonMaison).then(function () { return true; }); },
+      quitterMaison: function () { return rpc('quitter_maison').then(function () { return true; }); },
+      retirerAdulte: function (id) { return rpc('retirer_adulte', { p_compte: id }).then(function () { return true; }); },
+      // [{ compte_id, email, createur, moi }], celui qui a créé la maison d'abord ; [] sans autre adulte.
+      adultesMaison: function () { return rpc('adultes_maison').then(function (l) { return l || []; }); },
       emailMasque: function () { var s = session(); return s && s.email ? masquer(s.email) : null; },
       renvoyer: function (email, retour) {
         return requete('/auth/v1/resend' + retourParam(retour), { method: 'POST', corps: { type: 'signup', email: email } });

@@ -185,6 +185,26 @@
         </div>
       </form>
     </section>
+
+    <!-- Rejoindre la maison d'un autre adulte (un lien d'invitation) -->
+    <section class="feuille" data-vue="rejoindre" hidden>
+      <h1 tabindex="-1" data-t="rT">Rejoindre une maison Ludiworld</h1>
+      <p id="r-qui" hidden></p>
+      <div id="r-valable" hidden>
+        <p data-t="rP">Vous verrez les mêmes enfants, les mêmes jeux et les mêmes règles, avec le même code parent. Vous gardez votre compte et votre mot de passe, et vous pourrez quitter cette maison quand vous voulez.</p>
+        <p class="q-aide" id="r-appareil" data-t="rH" hidden>Ce qui est déjà sur cet appareil s'ajoute à cette maison.</p>
+        <p class="alerte" id="r-alerte" role="alert" hidden></p>
+        <div class="actions" id="r-sans-compte" hidden>
+          <a class="btn btn-sun" href="#creer" data-t="rCreer">Créer mon compte</a>
+          <a href="#connexion" data-t="rConnexion">J'ai déjà un compte</a>
+        </div>
+        <div class="actions" id="r-avec-compte" hidden>
+          <button type="button" class="btn btn-sun" id="r-go" data-t="rGo">Rejoindre cette maison</button>
+          <button type="button" class="lien-doux" id="r-non" data-t="rNon">Pas maintenant</button>
+        </div>
+      </div>
+      <p class="alerte" id="r-perime" role="alert" data-t="rPerime" hidden>Ce lien a expiré ou a déjà servi. Demandez-en un nouveau à l'adulte qui vous l'a envoyé.</p>
+    </section>
   </main>
 
   <!-- Mon espace -->
@@ -222,6 +242,27 @@
           <p class="bien" id="e-synchro-etat" role="status" hidden></p>
         </section>
 
+        <section class="e-bloc e-large" id="e-adultes" hidden>
+          <h2 data-t="eAdT">Les adultes de la maison</h2>
+          <ul class="e-adultes-liste" id="e-adultes-liste" hidden></ul>
+          <p id="e-adultes-sans" data-t="eAdSans" hidden>Pour ajouter un adulte, gardez une copie en ligne.</p>
+          <div id="e-adultes-ajout" hidden>
+            <p data-t="eAdP">L'autre adulte aura son propre compte et verra les mêmes enfants, les mêmes jeux et les mêmes règles.</p>
+            <button type="button" class="btn-ligne" id="e-inviter" data-t="eAdGo">Ajouter un adulte</button>
+            <div class="e-lien" id="e-lien" hidden>
+              <label for="e-lien-adresse" data-t="eAdLien">Le lien à lui envoyer (7 jours, une seule fois)</label>
+              <input id="e-lien-adresse" type="text" readonly>
+              <div class="actions">
+                <button type="button" class="btn btn-sun" id="e-lien-copier" data-t="eAdCopier">Copier le lien</button>
+                <a class="btn-ligne" id="e-lien-mail" href="#" data-t="eAdMail">L'envoyer par e-mail</a>
+              </div>
+              <p class="bien" id="e-lien-copie" role="status" data-t="eAdCopie" hidden>Lien copié.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-ligne" id="e-quitter" data-t="eAdQuitter" hidden>Quitter cette maison</button>
+          <p class="alerte" id="e-adultes-alerte" role="alert" hidden></p>
+        </section>
+
         <section class="e-bloc">
           <h2 data-t="eFoT">Formule</h2>
           <p class="e-formule" id="e-formule"></p>
@@ -242,7 +283,7 @@
           <button type="button" class="btn-ligne" id="e-exporter" data-t="eEx">Télécharger mes données</button>
           <details class="e-effacer">
             <summary data-t="eEfS">Effacer mon compte</summary>
-            <p data-t="eEfP">Le compte, la copie en ligne et vos réponses disparaissent aussitôt, sans retour possible. Ce qui est sur les appareils y reste&nbsp;: effacez-le depuis le côté parent de chacun (Réglages).</p>
+            <p data-t="eEfP">Le compte, la copie en ligne et vos réponses disparaissent aussitôt, sans retour possible. Ce qui est sur les appareils y reste&nbsp;: effacez-le depuis le côté parent de chacun (Réglages). Une maison partagée avec d'autres adultes leur reste.</p>
             <form id="f-effacer" novalidate>
               <label for="e-mot" data-t="eEfL">Pour confirmer, écrivez EFFACER</label>
               <input id="e-mot" type="text" autocomplete="off">
@@ -270,6 +311,18 @@
     <span data-t="erreurFerme">Les inscriptions sont fermées pour l'instant.</span>
     <span data-t="erreurSession">Votre session a expiré. Reconnectez-vous.</span>
     <span data-t="erreurGoogle">La connexion avec Google n'a pas abouti. Réessayez, ou utilisez votre adresse e-mail.</span>
+    <span data-t="rQui">Invitation de {m}.</span>
+    <span data-t="erreurAdultes">D'autres adultes partagent déjà votre maison. Retirez-les d'abord, dans « Mon compte ».</span>
+    <span data-t="erreurAdultesSynchro">D'autres adultes partagent cette maison&nbsp;: retirez-les d'abord, plus bas.</span>
+    <span data-t="erreurTropLiens">Cinq liens attendent déjà. Réessayez quand l'un d'eux aura servi ou expiré.</span>
+    <span data-t="adVous">vous</span>
+    <span data-t="adCreateur">a créé la maison</span>
+    <span data-t="adRetirer">Retirer</span>
+    <span data-t="adRetirerQ">Retirer {e} de la maison&nbsp;? Ses appareils garderont ce qu'ils ont, sans les changements suivants.</span>
+    <span data-t="adQuitterQ">Quitter cette maison&nbsp;? Vos appareils gardent ce qu'ils ont, mais ne verront plus les changements des autres adultes.</span>
+    <span data-t="adMailSujet">Ludiworld : rejoins notre maison</span>
+    <span data-t="adMailCorps">Avec ce lien, tu crées ton compte Ludiworld (ou tu te connectes) et tu vois nos enfants, leurs jeux et leurs règles : {l}</span>
+    <span data-t="rejointe">C'est fait, vous partagez cette maison.</span>
     <span data-t="erreurApple">La connexion avec Apple n'a pas abouti. Réessayez, ou utilisez votre adresse e-mail.</span>
     <span data-t="erreurLien">Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.</span>
     <span data-t="erreurAutre">Ça n'a pas marché. Réessayez dans un instant.</span>

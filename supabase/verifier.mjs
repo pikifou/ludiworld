@@ -528,5 +528,74 @@ console.log('Le retour du parent : le pouce, la question à 7 jours, « Un avis 
   check('rattaché à un compte : gardé (il part avec le compte)', restent.includes('vieux, avec réponse'), restent);
 }
 
+console.log('Plusieurs adultes, une maison');
+{
+  const P = '40000000-0000-4000-8000-000000000001', Q = '40000000-0000-4000-8000-000000000002',
+    R = '40000000-0000-4000-8000-000000000003', S = '40000000-0000-4000-8000-000000000004';
+  await db.exec(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values
+    ('${P}', 'paul@exemple.test', now(), '{"synchro": true}'), ('${Q}', 'quentin@exemple.test', now(), '{}'),
+    ('${R}', 'rose@exemple.test', now(), '{"synchro": true}'), ('${S}', 'sam@exemple.test', now(), '{"synchro": true}')`);
+  await refuse('inviter sans maison en ligne : refusé', 'authenticated', P, 'select public.inviter_adulte()');
+  await en('authenticated', P, `select public.pousser_foyer('{"pin":"p","enfants":[{"id":"malo"}]}', 0)`);
+  await en('authenticated', R, `select public.pousser_foyer('{"pin":"r"}', 0)`);
+  const code = (await en('authenticated', P, 'select public.inviter_adulte() c'))[0].c;
+  check('un lien : 32 signes au hasard', /^[0-9a-f]{32}$/.test(code), code);
+  await refuse('anon ne crée pas de lien', 'anon', null, 'select public.inviter_adulte()');
+  const vu = (await en('anon', null, 'select public.voir_invitation($1) v', [code]))[0].v;
+  check('le lien se lit sans compte : adresse masquée seulement', vu.valable === true && vu.maison === 'p•••@exemple.test', vu);
+  check('un faux lien ne dit rien', (await en('anon', null, `select public.voir_invitation('0123456789abcdef0123456789abcdef') v`))[0].v.valable === false);
+  await refuse('anon ne rejoint pas', 'anon', null, 'select public.rejoindre_maison($1)', [code]);
+  await refuse('anon ne lit pas les adultes', 'anon', null, 'select * from public.foyer_adultes');
+  await refuse('lire la table des liens : refusé', 'authenticated', Q, 'select * from public.invitations_adulte');
+  await refuse('s\'ajouter soi-même à une maison : refusé', 'authenticated', Q, `insert into public.foyer_adultes (compte_id, foyer_id) values ($1, $2)`, [Q, P]);
+  await vide('avant le lien, Quentin ne voit pas la maison de Paul', 'authenticated', Q, 'select * from public.foyers');
+  await refuse('un lien inventé ne fait rien rejoindre', 'authenticated', Q, `select public.rejoindre_maison('0123456789abcdef0123456789abcdef')`);
+  await en('authenticated', Q, 'select public.rejoindre_maison($1)', [code]);
+  check('Quentin rejoint : il lit la maison de Paul', (await en('authenticated', Q, 'select etat from public.foyers'))[0].etat.pin === 'p');
+  check('rejoindre active sa copie en ligne', (await db.query('select synchro from public.comptes where id = $1', [Q])).rows[0].synchro === true);
+  check('le lien ne sert qu\'une fois', (await en('anon', null, 'select public.voir_invitation($1) v', [code]))[0].v.valable === false);
+  await refuse('rejouer le lien : refusé', 'authenticated', S, 'select public.rejoindre_maison($1)', [code]);
+  check('Quentin écrit dans la maison (version 2)', Number((await en('authenticated', Q, `select public.pousser_foyer('{"pin":"q","enfants":[{"id":"malo"}]}', 1) v`))[0].v) === 2);
+  check('Paul relit ce que Quentin a écrit', (await en('authenticated', P, 'select etat from public.foyers'))[0].etat.pin === 'q');
+  await refuse('Quentin ne crée pas de seconde maison', 'authenticated', Q, `select public.pousser_foyer('{"pin":"x"}', 0)`);
+  await vide('Rose ne voit pas la maison partagée', 'authenticated', R, `select * from public.foyers where compte_id = '${P}'`);
+  await en('authenticated', R, `update public.foyers set etat = '{"pin":"pirate"}' where compte_id = $1`, [P]);
+  check('Rose ne la modifie pas', (await db.query('select etat from public.foyers where compte_id = $1', [P])).rows[0].etat.pin === 'q');
+  const ad = await en('authenticated', Q, 'select * from public.adultes_maison()');
+  check('les adultes : Paul (créateur) puis Quentin (moi)', ad.length === 2 && ad[0].email === 'paul@exemple.test' && ad[0].createur && ad[1].moi, ad);
+  await vide('Rose ne voit pas les adultes des autres', 'authenticated', R, 'select * from public.adultes_maison()');
+  await en('authenticated', P, `delete from public.foyers where compte_id = $1`, [P]);
+  check('maison partagée : Paul ne l\'efface pas d\'un geste', (await db.query('select count(*)::int n from public.foyers where compte_id = $1', [P])).rows[0].n === 1);
+  await refuse('maison partagée : Paul ne coupe pas la copie en ligne', 'authenticated', P, 'select public.poser_synchro(false)');
+  await en('authenticated', Q, 'select public.retirer_adulte($1)', [P]);
+  check('Quentin ne retire pas Paul', (await en('authenticated', P, 'select * from public.adultes_maison()')).length === 2);
+  // Rose rejoint aussi ; sa propre copie s'efface (son appareil garde la sienne).
+  const code2 = (await en('authenticated', Q, 'select public.inviter_adulte() c'))[0].c;
+  await en('authenticated', R, 'select public.rejoindre_maison($1)', [code2]);
+  check('Rose rejoint : sa propre copie en ligne s\'efface', (await db.query('select count(*)::int n from public.foyers where compte_id = $1', [R])).rows[0].n === 0);
+  check('Rose lit la maison', (await en('authenticated', R, 'select etat from public.foyers'))[0].etat.pin === 'q');
+  await en('authenticated', P, 'select public.retirer_adulte($1)', [R]);
+  await vide('Paul retire Rose : elle ne lit plus la maison', 'authenticated', R, 'select * from public.foyers');
+  check('Rose retirée peut recréer sa maison', Number((await en('authenticated', R, `select public.pousser_foyer('{"pin":"r2"}', 0) v`))[0].v) === 1);
+  // Une maison partagée ne se fond pas dans une autre.
+  const code3 = (await en('authenticated', R, 'select public.inviter_adulte() c'))[0].c;
+  await refuse('Paul, qui a des adultes chez lui, ne rejoint pas une autre maison', 'authenticated', P, 'select public.rejoindre_maison($1)', [code3]);
+  await en('authenticated', Q, 'select public.quitter_maison()');
+  await vide('Quentin quitte : il ne lit plus la maison', 'authenticated', Q, 'select * from public.foyers');
+  await vide('plus d\'adultes : la liste est vide', 'authenticated', P, 'select * from public.adultes_maison()');
+  // Paul efface son compte : la maison passe à l'adulte arrivé le premier.
+  const code4 = (await en('authenticated', P, 'select public.inviter_adulte() c'))[0].c;
+  await en('authenticated', S, 'select public.rejoindre_maison($1)', [code4]);
+  const code5 = (await en('authenticated', S, 'select public.inviter_adulte() c'))[0].c;
+  await en('authenticated', Q, 'select public.rejoindre_maison($1)', [code5]);
+  await en('authenticated', P, 'select public.effacer_mon_compte()');
+  check('Paul parti : la maison est à Sam', (await en('authenticated', S, 'select compte_id, etat from public.foyers'))[0]?.compte_id === S);
+  check('Quentin la lit toujours', (await en('authenticated', Q, 'select etat from public.foyers'))[0]?.etat.pin === 'q');
+  const ad2 = await en('authenticated', Q, 'select email, createur from public.adultes_maison()');
+  check('les adultes : Sam (créateur) puis Quentin', ad2.length === 2 && ad2[0].email === 'sam@exemple.test' && ad2[0].createur, ad2);
+  for (let i = 0; i < 5; i++) await en('authenticated', S, 'select public.inviter_adulte()');
+  await refuse('cinq liens en cours au plus', 'authenticated', S, 'select public.inviter_adulte()');
+}
+
 console.log(`\n${ok} vérifications passées, ${ko} en échec.`);
 process.exit(ko ? 1 : 0);

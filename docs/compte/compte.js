@@ -8,8 +8,10 @@
   var N = window.LudiNuage;
   var scene = document.getElementById('scene');
   var espace = document.getElementById('espace');
-  var VUES = ['ferme', 'essayer', 'creer', 'verifier', 'connexion', 'oublie', 'nouveau'];
-  var CIEL = { essayer: 'aube', ferme: 'jour', creer: 'jour', verifier: 'jour', connexion: 'nuit', oublie: 'nuit', nouveau: 'nuit' };
+  var VUES = ['ferme', 'essayer', 'creer', 'verifier', 'connexion', 'oublie', 'nouveau', 'rejoindre'];
+  var CIEL = { essayer: 'aube', ferme: 'jour', creer: 'jour', verifier: 'jour', connexion: 'nuit', oublie: 'nuit', nouveau: 'nuit', rejoindre: 'aube' };
+  // Un lien pour rejoindre la maison d'un autre adulte, gardé le temps de créer son compte ou de se connecter (7 jours).
+  var CLE_REJOINDRE = 'ludiworld.rejoindre';
   var retourUrl = location.href.split('#')[0];
 
   function $(id) { return document.getElementById(id); }
@@ -25,7 +27,7 @@
   var ERREURS = {
     identifiants: 'erreurIdentifiants', non_confirme: 'erreurNonConfirme', mot_de_passe_faible: 'erreurFaible',
     meme_mot_de_passe: 'erreurMeme', adresse: 'erreurAdresse', trop_de_demandes: 'erreurTrop', reseau: 'erreurReseau',
-    ferme: 'erreurFerme', session: 'erreurSession'
+    ferme: 'erreurFerme', session: 'erreurSession', adultes: 'erreurAdultes', trop: 'erreurTropLiens', sans_maison: 'eAdSans'
   };
   function cleErreur(e) { return ERREURS[e && e.code] || 'erreurAutre'; }
   function adresseValide(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
@@ -58,12 +60,21 @@
     window.scrollTo(0, 0);
     if (v === 'essayer') ouvrirQuestions();
     if (estEspace) chargerEspace();
+    if (v === 'rejoindre') afficherRejoindre();
     else focaliser(document.querySelector('[data-vue="' + v + '"] h1'));
   }
   function focaliser(n) { if (n) { try { n.focus({ preventScroll: true }); } catch (e) { /* rien */ } } }
   function route() {
     if (!N.actif()) return voir('ferme');
     var v = location.hash.replace('#', '');
+    var lien = /^rejoindre=([0-9a-f]{32})$/.exec(v);
+    if (lien) {
+      // Le code ne reste pas dans l'adresse (historique, capture d'écran) : il attend ici.
+      try { localStorage.setItem(CLE_REJOINDRE, JSON.stringify({ code: lien[1], le: Date.now() })); } catch (e) { /* rien */ }
+      history.replaceState(null, '', '#rejoindre');
+      v = 'rejoindre';
+    }
+    if (v === 'adultes') v = 'espace'; // depuis les Réglages de l'appli : « Ajouter un adulte »
     if (v === 'espace' || v === '') return voir(N.connecte() ? 'espace' : (v ? 'connexion' : 'essayer'));
     if (v === 'nouveau' && !N.connecte()) return voir('oublie');
     // Sur une tablette préparée, changer le mot de passe demande le code parent, sauf en arrivant du lien reçu par e-mail.
@@ -185,6 +196,7 @@
   // ---------- Après la connexion ----------
   // Le mot de passe autorise la liaison ; sur une tablette préparée, le code parent la précède.
   function apresMotDePasse() {
+    if (codeRejoindre()) { aller('rejoindre'); return Promise.resolve(); }
     var msg = '';
     return Promise.resolve().then(function () {
       if (rep.id) return N.rpc('rattacher_envie', { p_id: rep.id }).catch(function () { /* rien */ });
@@ -367,7 +379,111 @@
     if (!tactile) return 'aOrdi';
     return Math.min(screen.width, screen.height) < 600 ? 'aTelephone' : 'aTablette';
   }
+  // ---------- Rejoindre une maison, les adultes de la maison (Julien, 2026-12-04) ----------
+  function codeRejoindre() {
+    var r = null;
+    try { r = JSON.parse(localStorage.getItem(CLE_REJOINDRE)); } catch (e) { /* rien */ }
+    if (r && r.code && Date.now() - r.le < 7 * 864e5) return r.code;
+    oublierRejoindre();
+    return null;
+  }
+  function oublierRejoindre() { try { localStorage.removeItem(CLE_REJOINDRE); } catch (e) { /* rien */ } }
+  function afficherRejoindre() {
+    var code = codeRejoindre();
+    ['r-qui', 'r-valable', 'r-perime', 'r-sans-compte', 'r-avec-compte', 'r-alerte', 'r-appareil'].forEach(function (id) { $(id).hidden = true; });
+    if (!code) { aller(N.connecte() ? 'espace' : 'essayer'); return; }
+    N.voirInvitation(code).then(function (v) {
+      if (!v || !v.valable) { oublierRejoindre(); $('r-perime').hidden = false; return; }
+      if (v.deja) { oublierRejoindre(); aller('espace'); return; }
+      dire($('r-qui'), 'rQui', { m: v.maison });
+      $('r-valable').hidden = false;
+      var co = N.connecte();
+      if (co) LudiSite.rafraichir(); // la barre dit « Connecté » dès l'arrivée ici
+      $('r-sans-compte').hidden = co;
+      $('r-avec-compte').hidden = !co;
+      $('r-appareil').hidden = !(co && foyerLocal());
+    }).catch(function (e) { $('r-valable').hidden = false; dire($('r-alerte'), cleErreur(e)); });
+  }
+  function brancherRejoindre() {
+    $('r-go').addEventListener('click', function () {
+      var b = this, code = codeRejoindre();
+      if (!code) return afficherRejoindre();
+      b.disabled = true; $('r-alerte').hidden = true;
+      N.rejoindreMaison(code).then(function () {
+        oublierRejoindre();
+        // Comme après le mot de passe : l'appareil se relie, la maison partagée arrive, on entre dans l'appli.
+        return apresMotDePasse();
+      }).catch(function (e) {
+        b.disabled = false;
+        if (e && e.code === 'perime') { oublierRejoindre(); $('r-valable').hidden = true; $('r-perime').hidden = false; return; }
+        dire($('r-alerte'), cleErreur(e));
+      });
+    });
+    $('r-non').addEventListener('click', function () { oublierRejoindre(); aller('espace'); });
+  }
+  function chargerAdultes(synchro) {
+    var bloc = $('e-adultes'), liste = $('e-adultes-liste');
+    bloc.hidden = false;
+    $('e-adultes-alerte').hidden = true;
+    $('e-adultes-sans').hidden = synchro;
+    $('e-adultes-ajout').hidden = !synchro;
+    $('e-quitter').hidden = true;
+    liste.hidden = true;
+    if (!synchro) return;
+    N.adultesMaison().then(function (l) {
+      liste.textContent = '';
+      var moiCreateur = l.some(function (a) { return a.moi && a.createur; });
+      l.forEach(function (a) {
+        var li = document.createElement('li');
+        var nom = li.appendChild(document.createElement('span'));
+        nom.className = 'e-adulte-email';
+        nom.textContent = a.email;
+        var mots = [];
+        if (a.moi) mots.push(tx('adVous'));
+        if (a.createur) mots.push(tx('adCreateur'));
+        if (mots.length) li.appendChild(document.createElement('span')).textContent = ' (' + mots.join(', ') + ')';
+        if (moiCreateur && !a.moi) {
+          var r = li.appendChild(document.createElement('button'));
+          r.type = 'button'; r.className = 'lien-doux e-retirer'; r.textContent = tx('adRetirer');
+          r.addEventListener('click', function () {
+            if (!window.confirm(tx('adRetirerQ', { e: a.email }))) return;
+            r.disabled = true;
+            N.retirerAdulte(a.compte_id).then(function () { chargerAdultes(true); }, function (e) { r.disabled = false; dire($('e-adultes-alerte'), cleErreur(e)); });
+          });
+        }
+        liste.appendChild(li);
+      });
+      liste.hidden = !l.length;
+      $('e-quitter').hidden = !l.length || moiCreateur;
+    }).catch(function (e) { dire($('e-adultes-alerte'), cleErreur(e)); });
+  }
+  function brancherAdultes() {
+    $('e-inviter').addEventListener('click', function () {
+      var b = this;
+      b.disabled = true; $('e-adultes-alerte').hidden = true; $('e-lien-copie').hidden = true;
+      N.inviterAdulte().then(function (code) {
+        var lien = location.origin + location.pathname + '#rejoindre=' + code;
+        $('e-lien-adresse').value = lien;
+        $('e-lien-mail').href = 'mailto:?subject=' + encodeURIComponent(tx('adMailSujet')) + '&body=' + encodeURIComponent(tx('adMailCorps', { l: lien }));
+        $('e-lien').hidden = false;
+        $('e-lien-adresse').select();
+      }).catch(function (e) { dire($('e-adultes-alerte'), cleErreur(e)); }).then(function () { b.disabled = false; });
+    });
+    $('e-lien-copier').addEventListener('click', function () {
+      var champ = $('e-lien-adresse');
+      var fait = function () { $('e-lien-copie').hidden = false; };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(champ.value).then(fait, function () { champ.select(); });
+      else { champ.select(); try { if (document.execCommand('copy')) fait(); } catch (e) { /* rien */ } }
+    });
+    $('e-quitter').addEventListener('click', function () {
+      if (!window.confirm(tx('adQuitterQ'))) return;
+      var b = this; b.disabled = true;
+      N.quitterMaison().then(function () { chargerAdultes(true); }, function (e) { dire($('e-adultes-alerte'), cleErreur(e)); }).then(function () { b.disabled = false; });
+    });
+  }
+
   function chargerEspace() {
+    if (codeRejoindre() && N.connecte()) { aller('rejoindre'); return; }
     var verrou = verrouille();
     $('e-code').hidden = !verrou;
     $('e-corps').hidden = verrou;
@@ -414,6 +530,8 @@
         $('e-formule').appendChild(document.createElement('span')).innerHTML = tx('formuleLibre');
       }
       $('e-bureau-p').hidden = r[2] !== true;
+      chargerAdultes(!!c.synchro);
+      if (location.hash === '#adultes') $('e-adultes').scrollIntoView({ block: 'start' });
       if (c.synchro && !ancienFormat()) return N.lierAppareil(foyerLocal()).then(ecrireFoyer);
     }).catch(erreurEspace).then(function () { $('e-synchro').disabled = false; });
   }
@@ -426,8 +544,12 @@
         // L'appareil n'est relié qu'une fois la première synchro réussie : la case ne ment jamais.
         return (ancienFormat() ? Promise.resolve() : N.synchroniser(foyerLocal()).then(ecrireFoyer)).then(function () { N.poserSynchroLocale(true); });
       }).then(function () { etat.classList.toggle('neutre', !on); dire(etat, on ? 'syOn' : 'syOff'); $('e-synchro-aide').hidden = !on; })
-        .catch(function (e) { boite.checked = !on; erreurEspace(e); })
-        .then(function () { boite.disabled = false; });
+        .catch(function (e) {
+          boite.checked = !on;
+          if (/adultes/.test((e && e.message) || '')) { dire($('e-alerte'), 'erreurAdultesSynchro'); return; }
+          erreurEspace(e);
+        })
+        .then(function () { boite.disabled = false; chargerAdultes(boite.checked); });
     });
     $('e-nouvelles').addEventListener('change', function () {
       var on = this.checked, boite = this;
@@ -541,6 +663,8 @@
     brancherQuestions();
     brancherFormulaires();
     brancherEspace();
+    brancherRejoindre();
+    brancherAdultes();
     LudiSite.surLangue(function () {
       if (!$('q-corps').hidden) { $('q-rang').textContent = tx('rang', { i: rangQ + 1, n: etapes().length }); majBouton(); }
       if (!espace.hidden && !$('e-corps').hidden) chargerEspace();

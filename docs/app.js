@@ -2396,6 +2396,8 @@
       maison.push(rang(t('parent.account'), [
         el('p', { class: 'pa-etat-compte', text: !co ? t(copieGardee ? 'parent.accNoneCopy' : 'parent.accNone') : t(enLigne ? 'parent.accOn' : 'parent.accOff', { e: Nuage.email() || '' }) }),
         co ? lienCompte('compte/#espace', t('parent.accOpen')) : lienCompte('compte/#connexion', t('parent.accSignIn')),
+        // Un autre adulte, avec son propre compte, dans la même maison (Julien, 2026-12-04).
+        co && enLigne ? lienCompte('compte/#adultes', t('parent.accAdults')) : null,
         el('details', { class: 'pa-plie pa-plie-petit' }, [el('summary', { text: t('parent.onlineList') }), el('p', { text: t('parent.onlineListText') })])
       ]));
     }

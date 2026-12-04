@@ -517,6 +517,32 @@ test('Apple (appli iPhone) : nonce haché pour Apple, preuve échangée chez Sup
   assert.strictEqual(e.n.email(), 'a@exemple.test');
 });
 
+test('Les adultes de la maison : inviter, voir le lien sans compte, rejoindre, quitter, retirer, lister', async () => {
+  const CODE = '0123456789abcdef0123456789abcdef';
+  const sans = client([{ status: 200, body: { valable: true, maison: 'p•••@exemple.test' } }]);
+  assert.deepStrictEqual(await sans.n.voirInvitation(CODE), { valable: true, maison: 'p•••@exemple.test' });
+  assert.strictEqual(sans.fetch.appels[0].url, URL_ + '/rest/v1/rpc/voir_invitation');
+  assert.deepStrictEqual(sans.fetch.appels[0].corps, { p_code: CODE });
+  assert.deepStrictEqual(await sans.n.voirInvitation('pas-un-code'), { valable: false });
+  assert.strictEqual(sans.fetch.appels.length, 1); // un code mal formé ne part pas
+  const c = client([{ status: 200, body: SESSION }, { status: 200, body: CODE }, { status: 204 }, { status: 204 }, { status: 204 },
+    { status: 200, body: [{ compte_id: 'u1', email: 'a@exemple.test', createur: true, moi: true }] },
+    { status: 400, body: { code: 'P0001', message: 'adultes' } }, { status: 400, body: { code: 'P0002', message: 'lien perime' } },
+    { status: 400, body: { code: '54000', message: 'trop de liens' } }]);
+  await c.n.connecter('a@exemple.test', 'secret');
+  assert.strictEqual(await c.n.inviterAdulte(), CODE);
+  assert.strictEqual(c.fetch.appels[1].url, URL_ + '/rest/v1/rpc/inviter_adulte');
+  assert.strictEqual(await c.n.rejoindreMaison(CODE), true);
+  assert.deepStrictEqual(c.fetch.appels[2].corps, { p_code: CODE });
+  assert.strictEqual(await c.n.quitterMaison(), true);
+  assert.strictEqual(await c.n.retirerAdulte('u2'), true);
+  assert.deepStrictEqual(c.fetch.appels[4].corps, { p_compte: 'u2' });
+  assert.strictEqual((await c.n.adultesMaison())[0].createur, true);
+  await assert.rejects(c.n.rejoindreMaison(CODE), (e) => e.code === 'adultes');
+  await assert.rejects(c.n.rejoindreMaison(CODE), (e) => e.code === 'perime');
+  await assert.rejects(c.n.inviterAdulte(), (e) => e.code === 'trop');
+});
+
 test('« Un avis ? » : sans « Me répondre », le message part sans le compte, même connecté ; avec, il porte le jeton', async () => {
   const c = client([{ status: 200, body: SESSION }, { status: 200, body: 'm1' }, { status: 200, body: 'm2' }]);
   await c.n.connecter('a@exemple.test', 'motdepasse');
