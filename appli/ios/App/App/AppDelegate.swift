@@ -61,7 +61,28 @@ class LudiworldViewController: CAPBridgeViewController {
         let canal = capacitor.webViewDelegationHandler.contentController
         canal.removeScriptMessageHandler(forName: "bridge")
         canal.add(CanalFiltre(vers: capacitor.webViewDelegationHandler), name: "bridge")
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LUDI_DIAG"] == "1" { diagnostic() }
+        #endif
     }
+
+    #if DEBUG
+    /// Essai sur le simulateur seulement : ouvre la page de connexion et écrit ce que la page voit de l'appli.
+    func diagnostic() {
+        let js = "JSON.stringify({u: location.href, c: !!window.Capacitor, p: window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform(), n: window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform(), g: window.Capacitor && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('LudiGoogle'), a: window.Capacitor && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('LudiApple'), k: window.Capacitor && Object.keys(Capacitor.Plugins||{}), h: window.Capacitor && (Capacitor.PluginHeaders||[]).map(function(x){return x.name}), bg: document.querySelectorAll('.btn-google').length, ba: Array.prototype.map.call(document.querySelectorAll('.btn-apple'), function(b){return b.hidden})})"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
+            self?.webView?.evaluateJavaScript("location.href = 'https://ludiworld.app/compte/#connexion'", completionHandler: nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 15) {
+                self?.webView?.evaluateJavaScript(js) { r, e in
+                    NSLog("LUDIDIAG etat %@ %@", String(describing: r), String(describing: e))
+                    self?.webView?.evaluateJavaScript("var b = document.querySelector('#f-connexion .btn-google'); if (b) b.click(); 'clic ' + !!b") { r2, e2 in
+                        NSLog("LUDIDIAG clic %@ %@", String(describing: r2), String(describing: e2))
+                    }
+                }
+            }
+        }
+    }
+    #endif
 }
 
 /// Ne transmet à Capacitor que les messages de la page principale, venue de ludiworld.app
