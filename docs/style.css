@@ -871,6 +871,7 @@ select { width: auto; min-height: 40px; padding: 4px 10px; font-size: 1rem; }
 
 .alerte { display: flex; gap: 8px; align-items: center; margin: 0 0 14px; padding: 10px 14px; background: #fde5df; color: #9b3420; border-radius: var(--coupe-3); font-weight: 600; }
 .etapes { margin: 8px 0 14px; padding-left: 20px; display: grid; gap: 8px; }
+.pa-verrou h4 { margin: 12px 0 0; font-size: 1em; }
 
 /* Les sept derniers jours (onglet Temps) */
 .semaine { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; align-items: end; height: 150px; }

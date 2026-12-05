@@ -2382,7 +2382,14 @@
     maison.push(el('details', { class: 'pa-plie' }, [
       el('summary', { text: t('parent.lock') }),
       el('p', { text: t('parent.lockText') }),
-      el('ul', { class: 'etapes' }, [el('li', { text: t('parent.lockAndroid') }), el('li', { text: t('parent.lockIos') })]),
+      // Dans l'appli du store : seulement le système de l'appareil, sans « écran d'accueil » (elle y est déjà).
+      (function () {
+        var os = natif() && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : '';
+        function bloc(titre, etapes) { return el('div', { class: 'pa-verrou' }, [el('h4', { text: titre }), el('ol', { class: 'etapes' }, etapes.map(function (x) { return el('li', { text: x }); }))]); }
+        var android = bloc(t('parent.lockAndroid'), (os ? [] : [t('parent.lockAndroidWeb')]).concat(t('parent.lockAndroidEtapes')));
+        var ios = bloc(t('parent.lockIos'), t('parent.lockIosEtapes'));
+        return el('div', {}, os === 'android' ? [android] : os === 'ios' ? [ios] : [android, ios]);
+      })(),
       installEvt ? el('button', { type: 'button', class: 'btn-ink', text: t('parent.installApp'), onclick: function () {
         installEvt.prompt(); installEvt.userChoice.finally(function () { installEvt = null; renderParent(); });
       } }) : null

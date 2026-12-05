@@ -1076,7 +1076,7 @@ def run():
         assert page.locator(".tuile", has_text="Tour").count() == 1, "le jeu installé est côté enfant"
         ctx.close()
 
-        # 2 bis. Sur un téléphone préparé : la barre ne déborde pas ; onglets et « Rendre le téléphone » en bas, sous le pouce
+        # 2 bis. Sur un téléphone préparé : la barre ne déborde pas ; onglets et « Côté enfant » en bas, sous le pouce
         ctx = contexte(browser, famille(), **formats["telephone"])
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -1089,7 +1089,7 @@ def run():
         page.wait_for_timeout(400)
         page.screenshot(path=str(OUT / "telephone-7-parent.png"))
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), "rien ne dépasse en largeur"
-        assert page.inner_text("#pa-rendre").strip() == "Rendre le téléphone", page.inner_text("#pa-rendre")
+        assert page.inner_text("#pa-rendre").strip() == "Côté enfant", page.inner_text("#pa-rendre")
         # Un seul bandeau en haut : le logo et « Se connecter », sur une ligne
         barre = page.locator("#v-parent .pa-barre").bounding_box()
         assert barre["y"] < 10 and page.locator("#v-parent .lw-barre").count() == 0, ("un seul bandeau en haut", barre)
@@ -1101,7 +1101,7 @@ def run():
         # Les trois jeux tiennent sous la carte du jour, sans faire défiler
         bas = page.locator(".pa-bas").bounding_box()["y"]
         assert all(page.locator(".pa-ligne").nth(i).bounding_box()["y"] + page.locator(".pa-ligne").nth(i).bounding_box()["height"] <= bas for i in range(page.locator(".pa-ligne").count())), "ses jeux tiennent à l'écran"
-        # SL-19 : un réglage, puis « Rendre le téléphone » touché aussitôt, à l'endroit habituel : le réglage tient
+        # SL-19 : un réglage, puis « Côté enfant » touché aussitôt, à l'endroit habituel : le réglage tient
         rendre_avant = page.locator("#pa-rendre").bounding_box()
         regler(page, "pluie-de-cochons")
         page.locator(".pa-ligne[data-jeu=pluie-de-cochons] select").select_option("10")
@@ -1112,7 +1112,7 @@ def run():
         rendre = page.locator("#pa-rendre").bounding_box()
         assert ligne["y"] + ligne["height"] <= rendre["y"] and not croise(ligne, page.locator("[data-onglet=temps]").bounding_box()), ("la ligne est au-dessus de la barre du bas", ligne, rendre)
         assert ligne["y"] >= page.locator(".pa-ligne[data-jeu=pluie-de-cochons] select").bounding_box()["y"] + 40, "la ligne ne cache pas le réglage qu'on vient de toucher"
-        assert rendre == rendre_avant, "« Rendre le téléphone » n'a pas bougé"
+        assert rendre == rendre_avant, "« Côté enfant » n'a pas bougé"
         page.mouse.click(rendre["x"] + rendre["width"] / 2, rendre["y"] + rendre["height"] / 2)
         page.wait_for_selector(".tuile")
         assert stocke(page)["enfants"][0]["jeux"]["pluie-de-cochons"]["max"] == 10, "rendre le téléphone ne défait pas le réglage"
@@ -1273,7 +1273,7 @@ def run():
                 for i in range(4):
                     assert onglets.nth(i).bounding_box()["y"] > 844 - 120, "les quatre onglets en bas"
                 r = page.locator("#pa-rendre")
-                assert r.evaluate("b => b.scrollWidth <= b.clientWidth + 1"), "« Rendre le téléphone » tient dans son bouton"
+                assert r.evaluate("b => b.scrollWidth <= b.clientWidth + 1"), "« Côté enfant » tient dans son bouton"
             dem = page.locator(".pa-demande")
             assert dem.count() == 2 and dem.nth(0).get_attribute("data-demande") == "tour-aimants", "une ligne par demande, la plus ancienne d'abord"
             assert "Petit Loup voudrait : La Tour aux Aimants" in page.inner_text(".pa-demande[data-demande=tour-aimants]").replace("\u00a0", " ")
