@@ -26,7 +26,7 @@
       code: 'demande le code parent', preparer: 'Préparer Ludiworld',
       connexion: 'Se connecter', compte: 'Mon compte', essayer: 'Essayer',
       connecte: 'Connecté', connecteAvec: 'Connecté avec', sortir: 'Se déconnecter',
-      ouvrirApp: 'Ouvrir l’appli', leSite: 'Le site Ludiworld',
+      ouvrirApp: 'Ouvrir l’appli', leSite: 'Le site Ludiworld', retourApp: 'Retour à l’appli',
       promesses: ['Sans pub', 'Rien à acheter', 'Aucun inconnu'], charte: 'La charte de Ludiworld', menu: 'Les pages du site'
     },
     en: {
@@ -34,7 +34,7 @@
       code: 'asks for the parent code', preparer: 'Set up Ludiworld',
       connexion: 'Sign in', compte: 'My account', essayer: 'Try it',
       connecte: 'Signed in', connecteAvec: 'Signed in as', sortir: 'Sign out',
-      ouvrirApp: 'Open the app', leSite: 'The Ludiworld website',
+      ouvrirApp: 'Open the app', leSite: 'The Ludiworld website', retourApp: 'Back to the app',
       promesses: ['No ads', 'Nothing to buy', 'No strangers'], charte: 'The Ludiworld charter', menu: 'The website pages'
     }
   };
@@ -47,6 +47,7 @@
     maison: '<path d="M3.5 11.5L12 4l8.5 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5V20h12v-9.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="10" y="14" width="4" height="6" fill="currentColor"/>',
     personne: '<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c.6-4.4 3.8-7 8-7s7.4 2.6 8 7z" fill="currentColor"/>',
     fleche: '<path d="M4 12h15M13.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    retour: '<path d="M20 12H5M10.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
     sortie: '<path d="M14 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M11 12h9.5M17 8.5l3.5 3.5-3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
   };
 
@@ -89,7 +90,8 @@
     function oublier() {
       try { ['ludiworld.session', 'ludiworld.synchro', 'ludiworld.liaison'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* rien */ }
     }
-    function fini() { oublier(); location.href = new URL(accueil, document.baseURI).href; }
+    // Dans l'appli du store, il n'y a pas de site : on revient à l'appli.
+    function fini() { oublier(); location.href = natif() ? RACINE + 'app/' : new URL(accueil, document.baseURI).href; }
     var fait;
     if (window.LudiNuage && window.LudiNuage.deconnecter) fait = window.LudiNuage.deconnecter();
     else if (s && s.jeton && s.expire > Date.now()) {
@@ -154,7 +156,8 @@
       email ? el('p', { class: 'lw-qui-tete' }, [el('span', { text: D.connecteAvec }), el('strong', { text: email })]) : null,
       el('ul', null, [
         // Dans l'appli : le chemin vers le site ; sur le site : le chemin vers l'appli.
-        dansAppli ? item(accueil, 'maison', D.leSite, false) : item(lienMonLudi(b), 'fleche', D.ouvrirApp, false),
+        // Dans l'appli du store, pas de site (Julien, 2026-12-05) : rien vers le site.
+        dansAppli ? (natif() ? null : item(accueil, 'maison', D.leSite, false)) : item(lienMonLudi(b), 'fleche', D.ouvrirApp, false),
         item(b + 'compte/#espace', 'personne', D.compte, o.actif === 'compte'),
         el('li', null, [el('button', { type: 'button', class: 'lw-qui-item lw-sortir', onclick: function () { this.disabled = true; seDeconnecter(accueil); } }, [svg('sortie'), D.sortir])])
       ])
@@ -173,6 +176,7 @@
   //       replie : sur téléphone, les pages du site passent dans un menu (côté parent, où la place manque) }
   var menuOuvert = false;
   function rendre(hote, o) {
+    if (natif()) return rendreAppli(hote, o);
     var D = T[o.lang] || T.fr;
     var b = o.base || '';
     var conf = configure(), ouvert = parentOuvert();
@@ -219,12 +223,32 @@
     hote.appendChild(el('a', { class: 'lw-promesses', href: accueil + '#charte', title: D.charte }, pr));
   }
 
+  // Dans l'appli du store (Julien, 2026-12-05 : « c'est le /app du site web uniquement ») : les seules pages hors de app/
+  // sont le compte et les données. Leur barre est celle de l'appli : le retour à l'appli, FR / EN, le compte. Pas d'onglets
+  // du site, pas de lien vers le site, pas la ligne des promesses (elle mène à la charte, sur le site).
+  function rendreAppli(hote, o) {
+    var D = T[o.lang] || T.fr, b = o.base || '';
+    var langs = el('div', { class: 'lw-langs', role: 'group', 'aria-label': 'Langue / Language' }, ['fr', 'en'].map(function (l) {
+      return el('button', { type: 'button', lang: l, 'aria-pressed': String(o.lang === l), text: l.toUpperCase(), onclick: function () { o.onLang(l); } });
+    }));
+    var co = connecte();
+    var compte = co ? pastille(D, b, b || './', o) : null;
+    hote.textContent = '';
+    hote.appendChild(el('header', { class: 'lw-barre lw-barre-appli' }, [
+      el('a', { class: 'lw-action lw-retour-app', href: lienMonLudi(b) }, [svg('retour'), D.retourApp]),
+      el('span', { class: 'lw-marque', 'aria-label': 'Ludiworld' }, ['Ludi', el('span', { text: 'world' })]),
+      el('div', { class: 'lw-cote' }, [langs, compte])
+    ]));
+  }
+
   // Côté parent de l'appli : un seul bandeau (Julien, 2026-11-18), pas la barre du site. L'appli y met ces pièces :
   // le logo (bouton vers l'accueil du site), la pastille « Connecté » (ou rien), FR / EN, et « Se connecter » sans compte.
   function appli(o) {
     var D = T[o.lang] || T.fr, b = o.base || '', accueil = b || './';
     return {
-      marque: el('a', { class: 'lw-marque', href: accueil, title: D.leSite, 'aria-label': D.leSite }, ['Ludi', el('span', { text: 'world' })]),
+      // Dans l'appli du store, le logo ne mène nulle part : il n'y a pas de site (Julien, 2026-12-05).
+      marque: natif() ? el('span', { class: 'lw-marque', 'aria-label': 'Ludiworld' }, ['Ludi', el('span', { text: 'world' })])
+        : el('a', { class: 'lw-marque', href: accueil, title: D.leSite, 'aria-label': D.leSite }, ['Ludi', el('span', { text: 'world' })]),
       qui: connecte() ? pastille(D, b, accueil, o) : null,
       connexion: !connecte() && nuageActif() ? el('a', { class: 'lw-compte', href: b + 'compte/#connexion', text: D.connexion }) : null,
       langs: el('div', { class: 'lw-langs', role: 'group', 'aria-label': 'Langue / Language' }, ['fr', 'en'].map(function (l) {
@@ -299,6 +323,12 @@
     // Une sortie que la coquille a bloquée (une page qui change d'adresse toute seule, window.open…).
     var m = moduleSortie();
     if (m && m.addListener) { try { m.addListener('sortie', function (d) { if (d && d.url) demanderSortie(d.url); }); } catch (e) { /* rien */ } }
+  }
+
+  // Dans l'appli du store, une page du site autre que le compte et les données renvoie à l'appli (Julien, 2026-12-05).
+  if (natif()) {
+    var ici = location.href.indexOf(RACINE) === 0 ? location.pathname.slice(new URL(RACINE).pathname.length) : '';
+    if (!/^(app|compte|confidentialite)\//.test(ici)) location.replace(RACINE + 'app/');
   }
 
   window.LudiBarre = {

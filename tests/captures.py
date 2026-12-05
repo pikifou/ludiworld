@@ -484,56 +484,50 @@ def porte_sorties(browser, formats, errors):
     ctx.close()
 
     for nom, opts in formats.items():
-        # 1. Sur une page du site, un appareil préparé : « Essayer le jeu » puis « Nous écrire »
+        # 1. Sur une page hors de app/ (dans l'appli du store, seuls le compte et les données restent, Julien 2026-12-05) :
+        #    « Nous écrire », puis une sortie signalée par la coquille
         ctx = contexte(browser, famille(), **opts)
         ctx.add_init_script(FAUX_CAPACITOR)
         ctx.add_init_script("window.LUDI_CODE_TOUJOURS = true;")
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(BASE + "/ludiworld/les-jeux/")
-        page.wait_for_selector("#jx-grille .cat-mini")
-        assert lien_sortant_bloque(page, BASE + "/ludiworld/aime-bien/") is False, "une page de Ludiworld reste un simple lien"
-        page.locator("#jx-grille .cat-mini").first.click()
-        page.wait_for_selector(".cat-fiche[open] .cat-bouton")
-        essai = page.locator(".cat-fiche[open] .cat-bouton", has_text="Essayer le jeu")
-        adresse_jeu = essai.get_attribute("href")
-        essai.click()
+        DONNEES = BASE + "/ludiworld/confidentialite/"
+        def revenu_aux_donnees():
+            page.wait_for_url(lambda u: u.startswith(DONNEES))
+            page.wait_for_selector("#lw-pied a[href^='mailto:']")
+            page.wait_for_timeout(300)
+        page.goto(DONNEES)
+        page.wait_for_selector("#lw-pied a[href^='mailto:']")
+        assert lien_sortant_bloque(page, BASE + "/ludiworld/compte/") is False, "une page de Ludiworld reste un simple lien"
+        # « Nous écrire » : un mauvais code ne sort pas ; le bon ouvre l'e-mail dehors, puis on revient à la page
+        page.locator("#lw-pied a[href^='mailto:']").click()
         page.wait_for_selector("#gate[open]")
         assert page.url == APP, ("la porte est dans l'appli, l'adresse sans #sortie", page.url)
         assert len(ctx.pages) == 1, "rien ne s'ouvre dans un nouvel onglet"
         assert page.inner_text("#gate h2") == "Code parent"
-        assert page.inner_text("#gate .gate-note") == "Pour ouvrir pikifou.github.io, hors de Ludiworld.", page.inner_text("#gate .gate-note")
-        page.wait_for_timeout(400)
-        page.screenshot(path=str(OUT / f"{nom}-48-porte-avant-sortie-site.png"))
-        page.click("#gate .gate-close")   # Annuler : rien ne s'ouvre, retour à la page du site
-        revenu_aux_jeux(page)
-        assert ouverts(page) == [], "annulé : rien ne s'ouvre"
-        # « Nous écrire » : un mauvais code ne sort pas ; le bon ouvre l'e-mail dehors, puis on revient à la page
-        page.locator("#lw-pied a[href^='mailto:']").click()
-        page.wait_for_selector("#gate[open]")
         assert page.inner_text("#gate .gate-note") == "Pour écrire à bonjour@ludiworld.app."
         code(page, "1111")
         assert page.inner_text("#gate .gate-msg") == "Ce n’est pas le bon code." and ouverts(page) == []
         if nom == "telephone":
             page.screenshot(path=str(OUT / f"{nom}-49-porte-avant-sortie-email.png"))
-        code(page, PIN)
-        revenu_aux_jeux(page)
-        assert ouverts(page) == ["mailto:bonjour@ludiworld.app"], ouverts(page)
-        # Le jeu, après le code : son adresse s'ouvre dehors
-        page.locator("#jx-grille .cat-mini").first.click()
-        page.locator(".cat-fiche[open] .cat-bouton", has_text="Essayer le jeu").click()
+        page.click("#gate .gate-close")   # Annuler : rien ne s'ouvre, retour à la page
+        revenu_aux_donnees()
+        assert ouverts(page) == [], "annulé : rien ne s'ouvre"
+        page.locator("#lw-pied a[href^='mailto:']").click()
         page.wait_for_selector("#gate[open]")
         code(page, PIN)
-        revenu_aux_jeux(page)
-        assert ouverts(page) == ["mailto:bonjour@ludiworld.app", adresse_jeu], ouverts(page)
-        # Une sortie bloquée et signalée par la coquille (événement « sortie »), sur une page du site : la porte aussi
+        revenu_aux_donnees()
+        assert ouverts(page) == ["mailto:bonjour@ludiworld.app"], ouverts(page)
+        # Une sortie bloquée et signalée par la coquille (événement « sortie ») : la porte aussi
         page.wait_for_function("window.__sorties && window.__sorties.length === 1")
         page.evaluate("window.__sorties.forEach(f => f({ url: 'https://exemple.test/page' }))")
         page.wait_for_selector("#gate[open]")
         assert page.inner_text("#gate .gate-note") == "Pour ouvrir exemple.test, hors de Ludiworld."
+        if nom == "telephone":
+            page.screenshot(path=str(OUT / f"{nom}-48-porte-avant-sortie-site.png"))
         retour_android(page)   # le retour d'Android referme la porte : rien ne s'ouvre
-        revenu_aux_jeux(page)
-        assert len(ouverts(page)) == 2
+        revenu_aux_donnees()
+        assert len(ouverts(page)) == 1
         # Dans l'appli, côté enfant : la porte s'ouvre sur place, et l'appli reste où elle était
         page.goto(APP)
         page.wait_for_selector(".tuile")
@@ -544,11 +538,11 @@ def porte_sorties(browser, formats, errors):
         code(page, PIN)
         page.wait_for_function("!document.getElementById('gate').open")
         assert page.url == APP and page.locator("#v-enfant:not([hidden])").count() == 1 and page.locator("#v-parent:not([hidden])").count() == 0
-        assert ouverts(page)[-1] == "mailto:bonjour@ludiworld.app" and len(ouverts(page)) == 3
+        assert ouverts(page)[-1] == "mailto:bonjour@ludiworld.app" and len(ouverts(page)) == 2
         # Une adresse qui n'est ni un site ni un e-mail (intent:, tel:…) : rien, pas même la porte
         page.evaluate("window.__sorties.forEach(f => f({ url: 'intent://x#Intent;end' }))")
         page.wait_for_timeout(300)
-        assert not page.evaluate("document.getElementById('gate').open") and len(ouverts(page)) == 3
+        assert not page.evaluate("document.getElementById('gate').open") and len(ouverts(page)) == 2
         # Côté parent, la fiche d'un jeu : « Signaler un problème avec ce jeu » (règle 4.7.1 d'Apple) passe par le code, puis l'e-mail
         page.goto(APP + "#carnet")
         page.wait_for_selector("#gate[open]")
@@ -1551,7 +1545,7 @@ def run():
         assert all(e["age"] == "8-10" and e["format"] in ("telephone", "tablette", "ordi") and e["langue"] == "fr" for e in file), file[0]
         assert "Petit Loup" not in json.dumps(file) and len({e["appareil"] for e in file}) == 1, "jamais le prénom ; un seul numéro d'appareil"
         profils = {e.get("profil") for e in file}
-        assert len(profils) == 1 and None not in profils and file[0]["appareil"] not in profils and stocke(page)["enfants"][0]["id"] not in json.dumps(file), ("un numéro d'enfant tiré au hasard, jamais son id", profils)
+        assert len(profils) == 1 and None not in profils and file[0]["appareil"] not in profils and json.dumps(stocke(page)["enfants"][0]["id"]) not in json.dumps(file), ("un numéro d'enfant tiré au hasard, jamais son id", profils)
         assert fin["details"]["kit"] is True and isinstance(fin["details"]["manches"], int), ("un jeu qui a le kit : ses fins de manche", fin)
         # La nuit, l'idée de ce soir se rouvre d'un toucher, sans compter de temps (Julien, 2026-11-23)
         assert page.inner_text(".e-dodo .dodo-activite-idee") == APRES_FR, "la nuit, l'idée de ce soir est là"
@@ -3039,14 +3033,21 @@ def run():
         onglet(page, "reglages")
         assert retour_android(page) == "appli"
         page.wait_for_function("document.querySelector('[data-onglet=temps]').getAttribute('aria-selected') === 'true'")
-        # Le cas du relevé : le parent passe par le site (le logo), revient par « Ouvrir l'appli », puis rend l'appareil
-        page.click("#v-parent .lw-marque")
-        page.wait_for_selector("#jeux-list .cat-mini")
-        assert retour_android(page) == "capacitor", "sur le site, pas d'écouteur : Capacitor recule comme avant"
-        parent(page)
-        page.click("#v-parent .lw-marque")
-        page.wait_for_selector("#jeux-list .cat-mini")
-        page.click(".lw-action")   # « Ouvrir l'appli »
+        # Dans l'appli du store, pas de site (Julien, 2026-12-05 : « c'est le /app du site web uniquement ») :
+        # le logo ne mène nulle part, une page du site renvoie à l'appli ; le compte garde une barre d'appli.
+        assert page.evaluate("document.querySelector('#v-parent .lw-marque').tagName") == "SPAN", "le logo n'est pas un lien vers le site"
+        assert page.locator("#v-parent a[href='idees/']").count() == 0, "pas de lien vers « Vos idées » (page du site)"
+        for site in ["/", "/les-jeux/", "/idees/", "/aime-bien/"]:
+            page.goto(BASE + "/ludiworld" + site)
+            page.wait_for_url(APP + "**")
+        page.goto(BASE + "/ludiworld/compte/#connexion")
+        page.wait_for_selector(".lw-barre-appli .lw-retour-app")
+        assert page.locator(".lw-onglet").count() == 0 and page.locator(".lw-promesses").count() == 0, "pas d'onglets du site dans l'appli"
+        page.screenshot(path=str(OUT / "telephone-46b-compte-dans-l-appli.png"))
+        page.click(".lw-retour-app")
+        page.wait_for_selector("#gate[open], #v-parent:not([hidden])")
+        if page.locator("#gate[open]").count():
+            code(page, PIN)
         parent(page)
         page.click("#pa-rendre")
         page.wait_for_selector("#v-enfant:not([hidden]) .tuile")

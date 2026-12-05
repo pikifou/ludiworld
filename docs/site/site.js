@@ -144,7 +144,8 @@
     f.appendChild(el('p', null, [
       el('span', { text: C().foot }), ' ',
       el('a', { href: 'mailto:' + CONTACT, text: C().footContact }), ' ',
-      el('a', { href: BASE + (lang === 'en' ? 'en/advice/' : 'conseils/'), text: C().footConseils }), ' ',
+      // Les conseils sont une page du site : pas dans l'appli du store (Julien, 2026-12-05).
+      window.LudiSortie && LudiSortie.natif() ? null : el('a', { href: BASE + (lang === 'en' ? 'en/advice/' : 'conseils/'), text: C().footConseils }), ' ',
       el('a', { href: BASE + 'confidentialite/', text: C().footPrivacy })
     ]));
   }
