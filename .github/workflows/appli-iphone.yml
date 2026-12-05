@@ -78,7 +78,9 @@ jobs:
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl install "$UDID" "$APP"
             SIMCTL_CHILD_LUDI_DIAG=1 xcrun simctl launch --stdout="$PWD/captures/$MODELE.log" --stderr="$PWD/captures/$MODELE.log" "$UDID" app.ludiworld
-            sleep 30
+            sleep 18
+            xcrun simctl io "$UDID" screenshot "captures/$MODELE-depart.png"
+            sleep 12
             xcrun simctl io "$UDID" screenshot "captures/$MODELE-compte.png"
             sleep 15
             xcrun simctl io "$UDID" screenshot "captures/$MODELE.png"

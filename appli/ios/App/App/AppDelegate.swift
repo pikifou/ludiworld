@@ -69,6 +69,10 @@ class LudiworldViewController: CAPBridgeViewController {
     #if DEBUG
     /// Essai sur le simulateur seulement : ouvre la page de connexion et écrit ce que la page voit de l'appli.
     func diagnostic() {
+        setvbuf(stdout, nil, _IONBF, 0)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 16) { [weak self] in
+            self?.webView?.evaluateJavaScript("location.href + ' ' + document.title") { r, e in NSLog("LUDIDIAG depart %@ %@", String(describing: r), String(describing: e)) }
+        }
         let js = "JSON.stringify({u: location.href, c: !!window.Capacitor, p: window.Capacitor && Capacitor.getPlatform && Capacitor.getPlatform(), n: window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform(), g: window.Capacitor && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('LudiGoogle'), a: window.Capacitor && Capacitor.isPluginAvailable && Capacitor.isPluginAvailable('LudiApple'), k: window.Capacitor && Object.keys(Capacitor.Plugins||{}), h: window.Capacitor && (Capacitor.PluginHeaders||[]).map(function(x){return x.name}), bg: document.querySelectorAll('.btn-google').length, ba: Array.prototype.map.call(document.querySelectorAll('.btn-apple'), function(b){return b.hidden})})"
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
             self?.webView?.evaluateJavaScript("location.href = 'https://ludiworld.app/compte/#connexion'", completionHandler: nil)
