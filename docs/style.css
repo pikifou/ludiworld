@@ -160,8 +160,8 @@ select { width: auto; min-height: 40px; padding: 4px 10px; font-size: 1rem; }
 .a-choisir.on .ico { color: var(--soleil); }
 .a-voir { display: inline-flex; align-items: center; min-height: 46px; padding: 0 6px; }
 .a-catalogue .cat-mini { cursor: pointer; }
-.a-deja { margin: 0 0 6px; }
-.a-deja .lien { display: inline-flex; align-items: center; min-height: 44px; }
+.a-deja, .a-rejoindre { margin: 0 0 6px; }
+.a-deja .lien, .a-rejoindre .lien { display: inline-flex; align-items: center; min-height: 44px; }
 .a-pied {
   position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
   margin: 18px -12px -12px; padding: 10px 12px max(10px, env(safe-area-inset-bottom)); background: var(--papier); border-top: 2px dashed var(--papier-3);

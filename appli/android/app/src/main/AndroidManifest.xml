@@ -22,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Le lien d'invitation d'un autre parent ouvre l'appli (Julien, 2026-12-06 ; prouvé par .well-known/assetlinks.json). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="ludiworld.app" android:pathPrefix="/rejoindre" />
+            </intent-filter>
+
         </activity>
 
         <provider

@@ -370,6 +370,9 @@
           // Dans l'appli du store, la question d'adulte d'abord (Julien, 2026-12-03) : pas encore de code sur l'appareil.
           Nuage && Nuage.actif() && !Nuage.connecte() ? el('p', { class: 'a-deja' }, [el('a', { href: 'compte/#connexion', class: 'lien', text: t('hello.haveAccount'),
             onclick: natif() ? function (e) { e.preventDefault(); var vers = this.href; openGate(function () { location.href = vers; }, 'adulte'); } : null })]) : null,
+          // Un autre parent a déjà préparé Ludiworld pour l'enfant : on le rejoint avec son code, sans rien préparer (Julien, 2026-12-06).
+          Nuage && Nuage.actif() ? el('p', { class: 'a-rejoindre' }, [el('a', { href: 'compte/#rejoindre', class: 'lien', text: t('hello.joinParent'),
+            onclick: natif() ? function (e) { e.preventDefault(); var vers = this.href; openGate(function () { location.href = vers; }, 'adulte'); } : null })]) : null,
           // La racine du site (adresses relatives à <base>). Pas dans l'appli du store (Julien, 2026-12-03), ni « Envoyer le lien ».
           natif() ? null : el('p', null, [el('a', { href: './', class: 'lien', text: t('hello.discover') })])
         ])
@@ -1434,6 +1437,7 @@
   // Ce qu'on dit au parent : la copie est active seulement si le compte l'a choisie et que cet appareil y est relié.
   function copieActive() { return !!(Nuage && Nuage.actif() && Nuage.connecte() && Nuage.synchroLocale()); }
   var synchroEnCours = null;
+  var reunionVue = false;
   var synchroARelancer = false;
   function saisieEnCours() {
     var a = document.activeElement;
@@ -1442,7 +1446,13 @@
   function synchroniser() {
     if (!synchroVoulue() || (playing && playing.phase !== 'arrete') || !foyer()) return;
     if (synchroEnCours) { synchroARelancer = true; return synchroEnCours; }
-    synchroEnCours = Nuage.lierAppareil(foyer()).then(function (m) {
+    // Une réunion de deux maisons coupée en route (appli fermée pendant « Rejoindre ») se finit d'abord, une fois par ouverture.
+    var avant = reunionVue || !Nuage.connecte() ? Promise.resolve(null) : Nuage.reprendreReunion(foyer()).catch(function () { return null; });
+    reunionVue = true;
+    synchroEnCours = avant.then(function (r) {
+      if (r) { store.famille = LudiSynchro.fusionner(r, null); saveStore(); }
+      return Nuage.lierAppareil(foyer());
+    }).then(function (m) {
       if (!m || (playing && playing.phase !== 'arrete')) return;
       store.famille = LudiSynchro.fusionner(store.famille, m);
       saveStore();
@@ -2405,9 +2415,30 @@
         el('p', { class: 'pa-etat-compte', text: !co ? t(copieGardee ? 'parent.accNoneCopy' : 'parent.accNone') : t(enLigne ? 'parent.accOn' : 'parent.accOff', { e: Nuage.email() || '' }) }),
         co ? lienCompte('compte/#espace', t('parent.accOpen')) : lienCompte('compte/#connexion', t('parent.accSignIn')),
         // Un autre adulte, avec son propre compte, dans la même maison (Julien, 2026-12-04).
-        co && enLigne ? lienCompte('compte/#adultes', t('parent.accAdults')) : null,
         el('details', { class: 'pa-plie pa-plie-petit' }, [el('summary', { text: t('parent.onlineList') }), el('p', { text: t('parent.onlineListText') })])
       ]));
+    }
+    // Les parents de la maison (Julien, 2026-12-06) : inviter un autre parent avec un code, ou rejoindre le sien.
+    if (Nuage && Nuage.actif()) {
+      var coP = Nuage.connecte();
+      var avec = el('p', { class: 'pa-note pa-parents', hidden: true });
+      if (coP && enLigne) {
+        Nuage.adultesMaison().then(function (l) {
+          var autres = l.filter(function (a) { return !a.moi; }).map(function (a) {
+            var m = { apple: t('parent.parentsApple'), google: t('parent.parentsGoogle') }[a.methode];
+            return (a.nom || a.email) + (m ? ' (' + m + ')' : '');
+          });
+          if (!autres.length) return;
+          avec.textContent = t('parent.parentsWith', { l: autres.join(', ') });
+          avec.hidden = false;
+        }).catch(function () { /* hors ligne : la liste attend Mon compte */ });
+      }
+      maison.push(rang(t('parent.parents'), [
+        avec,
+        el('p', { text: t(coP ? 'parent.parentsText' : 'parent.parentsNoAccount') }),
+        lienCompte(coP ? 'compte/#adultes' : 'compte/#creer', t('parent.parentsInvite')),
+        lienCompte('compte/#rejoindre', t('parent.parentsJoin'))
+      ], 'pa-parents-rang'));
     }
     maison.push(rang(t('parent.data'), [
       el('p', { text: enLigne ? t('parent.dataTextSync') : t('parent.dataText') }),

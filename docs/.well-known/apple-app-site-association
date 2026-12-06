@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["DMH63XW2KM.app.ludiworld"],
+        "components": [
+          { "/": "/rejoindre/*", "comment": "Inviter un autre parent : le lien ouvre l'appli sur le code" }
+        ]
+      }
+    ]
+  }
+}

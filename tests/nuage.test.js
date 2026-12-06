@@ -566,3 +566,71 @@ test('« Un avis ? » sans compte : « Me répondre » ne peut pas rattacher le 
   assert.strictEqual(c.fetch.appels[0].entetes.Authorization, undefined);
   assert.strictEqual(c.fetch.appels[0].corps.p_repondre, false);
 });
+
+// ---------- Inviter un autre parent (Julien, 2026-12-06) ----------
+test('le code d\'invitation : court tapé à la main, ou long', () => {
+  const c = client([]);
+  assert.strictEqual(c.n.codeInvitation(' k7p 2qm '), 'K7P2QM');
+  assert.strictEqual(c.n.codeInvitation('K7P-2QM'), 'K7P2QM');
+  assert.strictEqual(c.n.codeInvitation('K0P2QM'), null, 'pas de zéro');
+  assert.strictEqual(c.n.codeInvitation('0123456789abcdef0123456789abcdef'), '0123456789abcdef0123456789abcdef');
+  assert.strictEqual(c.n.codeInvitation(''), null);
+});
+
+test('un code court ne se lit pas sans compte, et n\'appelle pas le réseau', async () => {
+  const c = client([]);
+  assert.deepStrictEqual(await c.n.voirInvitation('K7P2QM'), { valable: null, connexion: true });
+  assert.strictEqual(c.fetch.appels.length, 0);
+});
+
+test('rejoindre : sa maison lue avant, réunie à celle qui invite, écrite, puis sa copie effacée', async () => {
+  const maison = { pin: 'j', maj: 100, actif: 'j1', enfants: [{ id: 'j1', maj: 100, enfant: { nom: 'Joshua' }, regles: { ecole: 30 }, games: {} }] };
+  const sienne = { pin: 'a', maj: 200, actif: 'a1', enfants: [{ id: 'a1', maj: 200, enfant: { nom: 'Josh' }, regles: { ecole: 45 }, games: { tour: { ms: 9, sessions: 1 } } },
+    { id: 'a2', maj: 200, enfant: { nom: 'Lina' }, regles: {}, games: {} }] };
+  const c = client([
+    { status: 200, body: SESSION },
+    { status: 200, body: [{ etat: sienne, version: 3 }] },  // sa maison, avant
+    { status: 200, body: 'ok' },                             // rejoindre_maison
+    { status: 200, body: [{ etat: maison, version: 7 }] },  // la maison, après
+    { status: 200, body: [{ etat: maison, version: 7 }] },  // synchroniser la relit
+    { status: 200, body: 8 },                                // pousser_foyer
+    { status: 200, body: null }                              // finir_rejoindre
+  ]);
+  await c.n.connecter('a@exemple.test', 'motdepasse');
+  const m = await c.n.rejoindreEtReunir('k7p2qm', { a1: 'j1' }, 'Ava', null);
+  const a = c.fetch.appels;
+  assert.ok(a[2].url.endsWith('/rpc/rejoindre_maison'));
+  assert.deepStrictEqual(a[2].corps, { p_code: 'K7P2QM', p_nom: 'Ava', p_garder: true });
+  assert.ok(a[5].url.endsWith('/rpc/pousser_foyer'));
+  assert.strictEqual(a[5].corps.p_version, 7);
+  assert.ok(a[6].url.endsWith('/rpc/finir_rejoindre'));
+  assert.strictEqual(m.pin, 'j');
+  assert.deepStrictEqual(m.enfants.map(e => e.enfant.nom), ['Joshua', 'Lina']);
+  assert.strictEqual(m.enfants[0].regles.ecole, 30);
+  assert.strictEqual(m.enfants[0].games.tour.ms, 9);
+  assert.strictEqual(c.stockage.getItem('ludiworld.reunion'), null, 'plus rien en attente');
+  assert.strictEqual(c.n.synchroLocale(), true);
+});
+
+test('rejoindre avec un code faux : « perime », rien n\'attend', async () => {
+  const c = client([{ status: 200, body: SESSION }, { status: 200, body: [] }, { status: 200, body: 'perime' }]);
+  await c.n.connecter('a@exemple.test', 'motdepasse');
+  await assert.rejects(c.n.rejoindreEtReunir('ZZZZZZ', {}, null, null), (e) => e.code === 'perime');
+  assert.strictEqual(c.stockage.getItem('ludiworld.reunion'), null);
+});
+
+test('une réunion coupée en route se finit au retour, avec les choix gardés', async () => {
+  const maison = { pin: 'j', maj: 100, enfants: [{ id: 'j1', maj: 100, enfant: { nom: 'Joshua' }, regles: { ecole: 30 }, games: {} }] };
+  const sienne = { pin: 'a', maj: 200, actif: 'a1', enfants: [{ id: 'a1', maj: 200, enfant: { nom: 'Josh' }, regles: {}, games: {} }] };
+  const c = client([
+    { status: 200, body: SESSION },
+    { status: 200, body: sienne },                           // ancienne_maison
+    { status: 200, body: [{ etat: maison, version: 2 }] }, { status: 200, body: [{ etat: maison, version: 2 }] },
+    { status: 200, body: 3 }, { status: 200, body: null }
+  ]);
+  await c.n.connecter('a@exemple.test', 'motdepasse');
+  c.stockage.setItem('ludiworld.reunion', JSON.stringify({ compte: 'u1', memes: { a1: 'j1' }, mien: sienne }));
+  const m = await c.n.reprendreReunion(null);
+  assert.deepStrictEqual(m.enfants.map(e => e.id), ['j1']);
+  assert.ok(c.fetch.appels[5].url.endsWith('/rpc/finir_rejoindre'));
+});

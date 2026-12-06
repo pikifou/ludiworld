@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-t="docTitle">Rejoindre un autre parent · Ludiworld</title>
+  <meta name="description" content="Une invitation à rejoindre la maison d'un autre parent dans Ludiworld.">
+  <meta name="theme-color" content="#a94f24">
+  <link rel="icon" href="../icons/ludiworld-192.png">
+  <link rel="apple-touch-icon" href="../icons/ludiworld-180.png">
+  <link rel="preload" href="../fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../site/barre.css">
+  <link rel="stylesheet" href="../site/site.css">
+  <link rel="stylesheet" href="../compte/compte.css">
+  <!-- Le lien d'invitation d'un autre parent (Julien, 2026-12-06) : https://ludiworld.app/rejoindre/#K7P2QM.
+       Avec l'appli installée, le téléphone l'ouvre dans l'appli (liens universels) ; sinon cette page donne le code. -->
+</head>
+<body data-page="rejoindre">
+  <div id="lw-barre"></div>
+
+  <main id="scene" class="scene" data-ciel="aube" style="--avance:1">
+    <div class="ciel" aria-hidden="true">
+      <span class="ciel-jour"></span>
+      <img class="astre soleil" src="../img/soleil.webp" alt="">
+      <img class="nuage" src="../img/nuage-2.webp" alt="">
+      <img class="ile ile-jour" src="../img/ile-jour.webp" alt="">
+    </div>
+
+    <section class="feuille">
+      <h1 tabindex="-1" data-t="invT">Un autre parent vous invite dans Ludiworld</h1>
+      <p data-t="invP">Vous verrez le même enfant, ses jeux et ses règles, avec votre propre compte.</p>
+      <p class="e-lien-titre" data-t="invCode">Le code</p>
+      <p class="e-code-court" id="inv-code" translate="no"></p>
+      <ol class="r-regles">
+        <li data-t="invEtape1">Ouvrez l'appli Ludiworld (ou installez-la).</li>
+        <li data-t="invEtape2">Touchez « Rejoindre un autre parent » : au premier écran, ou côté parent, dans Réglages.</li>
+        <li data-t="invEtape3">Tapez ce code. Il marche 7 jours, une seule fois.</li>
+      </ol>
+      <div class="actions">
+        <a class="btn btn-sun" id="inv-ici" href="../compte/#rejoindre" data-t="invIci">Continuer ici, dans le navigateur</a>
+      </div>
+      <p class="alerte" id="inv-sans" role="alert" data-t="invSans" hidden>Ce lien ne contient pas de code. Demandez à l'autre parent de vous le renvoyer.</p>
+    </section>
+  </main>
+
+  <footer class="foot" id="lw-pied"></footer>
+
+  <script src="../site/barre.js" defer></script>
+  <script src="../site/site.js" defer></script>
+  <script src="en.js" defer></script>
+  <script src="rejoindre.js" defer></script>
+</body>
+</html>

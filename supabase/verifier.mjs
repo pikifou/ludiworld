@@ -22,7 +22,7 @@ await db.exec(`
   create schema auth;
   grant usage on schema auth to anon, authenticated;
   create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, email_confirmed_at timestamptz,
-    last_sign_in_at timestamptz, raw_user_meta_data jsonb);
+    last_sign_in_at timestamptz, raw_user_meta_data jsonb, raw_app_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
   grant execute on function auth.uid() to anon, authenticated;
   -- Comme Supabase : par défaut, les rôles publics ont tous les droits sur ce qui est créé dans public.
@@ -595,6 +595,63 @@ console.log('Plusieurs adultes, une maison');
   check('les adultes : Sam (créateur) puis Quentin', ad2.length === 2 && ad2[0].email === 'sam@exemple.test' && ad2[0].createur, ad2);
   for (let i = 0; i < 5; i++) await en('authenticated', S, 'select public.inviter_adulte()');
   await refuse('cinq liens en cours au plus', 'authenticated', S, 'select public.inviter_adulte()');
+}
+
+console.log('Inviter un autre parent : code court, réunir, essais comptés');
+{
+  const J = '50000000-0000-4000-8000-000000000001', A = '50000000-0000-4000-8000-000000000002',
+    X = '50000000-0000-4000-8000-000000000003', V = '50000000-0000-4000-8000-000000000004';
+  await db.exec(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data) values
+    ('${J}', 'julien@exemple.test', now(), '{"synchro": true}', '{"provider": "google"}'),
+    ('${A}', 'xyz@privaterelay.appleid.com', now(), '{}', '{"provider": "apple"}'),
+    ('${X}', 'pirate@exemple.test', now(), '{}', '{}'), ('${V}', 'vide@exemple.test', now(), '{}', '{}')`);
+  await en('authenticated', J, `select public.pousser_foyer('{"pin":"j","enfants":[{"id":"j1","enfant":{"nom":"Joshua","age":8}}]}', 0)`);
+  // Ava avait déjà sa maison en ligne, avec son Joshua.
+  await en('authenticated', A, 'select public.poser_synchro(true)');
+  await en('authenticated', A, `select public.pousser_foyer('{"pin":"a","enfants":[{"id":"a1","enfant":{"nom":"Josh","age":8}}]}', 0)`);
+  const inv = (await en('authenticated', J, 'select public.inviter_parent() i'))[0].i;
+  check('une invitation : un code court de 6 signes lisibles et le long', /^[A-HJ-NP-Z2-9]{6}$/.test(inv.court) && /^[0-9a-f]{32}$/.test(inv.code), inv);
+  await refuse('anon ne lit pas un code court', 'anon', null, 'select public.voir_invitation($1)', [inv.court]);
+  const tape = inv.court.slice(0, 3).toLowerCase() + ' ' + inv.court.slice(3);
+  const vu = (await en('authenticated', A, 'select public.voir_invitation($1) v', [tape]))[0].v;
+  check('le code tapé en minuscules avec une espace marche', vu.valable === true, vu);
+  check('connecté : les enfants de la maison qui invite', vu.enfants.length === 1 && vu.enfants[0].nom === 'Joshua' && vu.enfants[0].id === 'j1', vu);
+  check('sa maison n\'est pas partagée', vu.partagee === false, vu);
+  const vuAnon = (await en('anon', null, 'select public.voir_invitation($1) v', [inv.code]))[0].v;
+  check('le lien long, sans compte : pas les enfants', vuAnon.valable === true && !('enfants' in vuAnon), vuAnon);
+  check('rejoindre en gardant sa copie', (await en('authenticated', A, 'select public.rejoindre_maison($1, $2, true) r', [inv.court, 'Ava']))[0].r === 'ok');
+  check('Ava lit la maison de Julien', (await en('authenticated', A, 'select etat from public.foyers'))[0].etat.pin === 'j');
+  const ancienne = (await en('authenticated', A, 'select public.ancienne_maison() m'))[0].m;
+  check('son ancienne maison attend d\'être réunie', ancienne && ancienne.pin === 'a', ancienne);
+  check('Julien ne la voit pas', (await en('authenticated', J, 'select etat from public.foyers')).length === 1);
+  await en('authenticated', A, 'select public.finir_rejoindre()');
+  check('réunie : elle s\'efface', (await en('authenticated', A, 'select public.ancienne_maison() m'))[0].m === null);
+  check('la maison de Julien reste', (await db.query('select count(*)::int n from public.foyers where compte_id = $1', [J])).rows[0].n === 1);
+  const ad = await en('authenticated', J, 'select * from public.adultes_maison()');
+  check('les adultes : le nom d\'Ava et sa façon de se connecter', ad.length === 2 && ad[1].nom === 'Ava' && ad[1].methode === 'apple' && ad[0].methode === 'google' && ad[1].depuis, ad);
+  await en('authenticated', A, `select public.nommer_adulte('Ava M.')`);
+  check('Ava change son nom', (await en('authenticated', J, 'select nom from public.adultes_maison()'))[1].nom === 'Ava M.');
+  await en('authenticated', J, `select public.nommer_adulte('Julien')`);
+  check('le créateur n\'a pas de ligne à nommer : rien ne change', (await en('authenticated', J, 'select nom from public.adultes_maison()'))[0].nom === null);
+  // Un code faux : compté, 10 par heure.
+  await en('authenticated', V, 'select public.poser_synchro(true)');
+  check('un code court faux : « perime », sans erreur', (await en('authenticated', V, `select public.rejoindre_maison('ZZZZZZ', null, true) r`))[0].r === 'perime');
+  for (let i = 0; i < 9; i++) await en('authenticated', X, `select public.voir_invitation('ZZZZZ${'ABCDEFGHJ'[i]}')`);
+  check('neuf essais faux : encore permis', (await en('authenticated', X, `select public.voir_invitation('ZZZZZZ') v`))[0].v.valable === false);
+  const inv2 = (await en('authenticated', J, 'select public.inviter_parent() i'))[0].i;
+  await refuse('au-delà de dix : refusé, même le bon code', 'authenticated', X, 'select public.voir_invitation($1)', [inv2.court]);
+  await refuse('rejoindre aussi', 'authenticated', X, 'select public.rejoindre_maison($1, null, true)', [inv2.court]);
+  check('les autres comptes ne sont pas gênés', (await en('authenticated', V, 'select public.voir_invitation($1) v', [inv2.court]))[0].v.valable === true);
+  await refuse('lire les essais : refusé', 'authenticated', X, 'select * from public.essais_invitation');
+  await en('authenticated', X, 'select public.annuler_invitations()');
+  check('un autre compte n\'annule pas les invitations de Julien', (await en('authenticated', V, 'select public.voir_invitation($1) v', [inv2.court]))[0].v.valable === true);
+  await en('authenticated', A, 'select public.annuler_invitations()');
+  check('Ava, adulte de la maison, les annule', (await en('authenticated', V, 'select public.voir_invitation($1) v', [inv2.code]))[0].v.valable === false);
+  // Les pages d'avant : sans p_garder, la copie de celui qui rejoint s'efface comme avant.
+  await en('authenticated', V, `select public.pousser_foyer('{"pin":"v"}', 0)`);
+  const inv3 = (await en('authenticated', J, 'select public.inviter_parent() i'))[0].i;
+  await en('authenticated', V, 'select public.rejoindre_maison($1)', [inv3.code]);
+  check('sans p_garder : effacée tout de suite', (await db.query('select count(*)::int n from public.foyers where compte_id = $1', [V])).rows[0].n === 0);
 }
 
 console.log(`\n${ok} vérifications passées, ${ko} en échec.`);

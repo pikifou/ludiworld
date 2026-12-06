@@ -1,6 +1,10 @@
 package app.ludiworld;
 
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -22,6 +26,35 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(SortiePlugin.class); // aucune sortie hors de ludiworld.app sans la porte parentale
         super.onCreate(savedInstanceState);
         pleinEcran();
+        ouvrirLien(getIntent(), 1500); // ouverte par un lien : après la première page
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        ouvrirLien(intent, 0);
+    }
+
+    /**
+     * Un lien de ludiworld.app (App Links, fichier .well-known/assetlinks.json du site) : seulement l'invitation d'un
+     * autre parent (Julien, 2026-12-06). https://ludiworld.app/rejoindre/#K7P2QM ouvre la page du compte avec ce code.
+     */
+    static String pagePour(Uri lien) {
+        if (lien == null || !"https".equals(lien.getScheme()) || !"ludiworld.app".equals(lien.getHost())) return null;
+        String chemin = lien.getPath();
+        if (chemin == null || !chemin.startsWith("/rejoindre")) return null;
+        String code = lien.getFragment() == null ? "" : lien.getFragment().replaceAll("[^A-Za-z0-9]", "");
+        if (code.isEmpty() || code.length() > 32) return "https://ludiworld.app/compte/#rejoindre";
+        return "https://ludiworld.app/compte/#rejoindre=" + code;
+    }
+
+    private void ouvrirLien(Intent intent, long attente) {
+        if (intent == null || !Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        final String page = pagePour(intent.getData());
+        if (page == null) return;
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().loadUrl(page);
+        }, attente);
     }
 
     @Override

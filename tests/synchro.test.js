@@ -212,3 +212,58 @@ test('la question à 7 jours répondue sur un appareil ne revient pas d\'un autr
   });
   assert.strictEqual('j7' in fusionner(foyer({ enfants: [enfant('e1')] }), foyer({ enfants: [enfant('e1')] })).enfants[0], false);
 });
+
+// ---------- Rejoindre la maison d'un autre parent (Julien, 2026-12-06) ----------
+const { reunir } = require('../docs/synchro.js');
+
+test('réunir : le même enfant devient un seul, avec les règles et le code de la maison qui invite', () => {
+  const maison = foyer({ pin: 'julien', maj: 100, actif: 'j1', enfants: [enfant('j1', { enfant: { nom: 'Joshua', age: 8 }, regles: { ecole: 30 }, jeux: { simon: {} },
+    games: { simon: { ms: 1000, sessions: 2, etat: { fini: true } } } })] });
+  const mien = foyer({ pin: 'ava', maj: 500, actif: 'a1', enfants: [enfant('a1', { maj: 900, enfant: { nom: 'Josh', age: 8 }, regles: { ecole: 45 }, jeux: { tour: { max: 5 } },
+    games: { tour: { ms: 50, sessions: 1 }, simon: { ms: 3000, sessions: 1 } }, demandes: { dragons: 7 } })] });
+  const m = reunir(maison, mien, { a1: 'j1' }, 1000);
+  assert.strictEqual(m.pin, 'julien');
+  assert.strictEqual(m.enfants.length, 1);
+  const e = m.enfants[0];
+  assert.strictEqual(e.id, 'j1');
+  assert.strictEqual(e.enfant.nom, 'Joshua');
+  assert.strictEqual(e.regles.ecole, 30);
+  assert.deepStrictEqual(Object.keys(e.jeux).sort(), ['simon', 'tour'], 'les jeux installés des deux côtés');
+  assert.strictEqual(e.jeux.tour.max, 5);
+  assert.strictEqual(e.games.simon.ms, 3000);
+  assert.strictEqual(e.games.simon.etat.fini, true);
+  assert.strictEqual(e.games.tour.sessions, 1);
+  assert.strictEqual(e.demandes.dragons, 7);
+  assert.strictEqual(m.actif, 'j1');
+  assert.deepStrictEqual(m.reunis, { a1: 'j1' });
+  assert.ok(m.maj > 500 && e.maj > 900, 'la réunion gagne sur les deux anciennes maisons');
+});
+
+test('réunir : ses autres enfants arrivent (famille recomposée), un numéro en double change', () => {
+  const maison = foyer({ enfants: [enfant('e1', { enfant: { nom: 'Joshua', age: 8 } })] });
+  const mien = foyer({ enfants: [enfant('e1', { enfant: { nom: 'Lina', age: 6 } }), enfant('x2', { enfant: { nom: 'Tom', age: 9 } })] });
+  const m = reunir(maison, mien, {}, 1000);
+  assert.deepStrictEqual(m.enfants.map(e => e.enfant.nom), ['Joshua', 'Lina', 'Tom']);
+  assert.strictEqual(new Set(m.enfants.map(e => e.id)).size, 3);
+  assert.strictEqual(m.enfants[0].id, 'e1');
+});
+
+test('réunir : rien à apporter, la maison telle quelle', () => {
+  const maison = foyer({ enfants: [enfant('e1')] });
+  assert.deepStrictEqual(reunir(maison, null, {}, 5), maison);
+  assert.deepStrictEqual(reunir(maison, foyer({ enfants: [] }), {}, 5), maison);
+});
+
+test('après la réunion, un autre appareil resté sur l\'ancienne maison ne ramène pas un deuxième enfant', () => {
+  const maison = foyer({ maj: 100, enfants: [enfant('j1', { regles: { ecole: 30 } })] });
+  const ancien = foyer({ maj: 500, actif: 'a1', enfants: [enfant('a1', { maj: 400, regles: { ecole: 45 }, games: { tour: { ms: 80, sessions: 3 } } })] });
+  const m = reunir(maison, ancien, { a1: 'j1' }, 1000);
+  // Le téléphone d'Ava avait joué un peu plus, sans encore rien envoyer.
+  const telephone = foyer({ maj: 600, actif: 'a1', enfants: [enfant('a1', { maj: 450, regles: { ecole: 45 }, games: { tour: { ms: 200, sessions: 4 } } })] });
+  const f = fusionner(telephone, m);
+  assert.deepStrictEqual(f.enfants.map(e => e.id), ['j1']);
+  assert.strictEqual(f.enfants[0].regles.ecole, 30);
+  assert.strictEqual(f.enfants[0].games.tour.ms, 200);
+  assert.strictEqual(f.actif, 'j1');
+  assert.deepStrictEqual(fusionner(m, telephone).enfants.map(e => e.id), ['j1'], 'dans les deux sens');
+});

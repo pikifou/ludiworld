@@ -8,8 +8,8 @@
   var N = window.LudiNuage;
   var scene = document.getElementById('scene');
   var espace = document.getElementById('espace');
-  var VUES = ['ferme', 'essayer', 'creer', 'verifier', 'connexion', 'oublie', 'nouveau', 'rejoindre'];
-  var CIEL = { essayer: 'aube', ferme: 'jour', creer: 'jour', verifier: 'jour', connexion: 'nuit', oublie: 'nuit', nouveau: 'nuit', rejoindre: 'aube' };
+  var VUES = ['ferme', 'essayer', 'creer', 'verifier', 'connexion', 'oublie', 'nouveau', 'rejoindre', 'autre-parent'];
+  var CIEL = { essayer: 'aube', ferme: 'jour', creer: 'jour', verifier: 'jour', connexion: 'nuit', oublie: 'nuit', nouveau: 'nuit', rejoindre: 'aube', 'autre-parent': 'aube' };
   // Un lien pour rejoindre la maison d'un autre adulte, gardé le temps de créer son compte ou de se connecter (7 jours).
   var CLE_REJOINDRE = 'ludiworld.rejoindre';
   var retourUrl = location.href.split('#')[0];
@@ -20,6 +20,8 @@
     Object.keys(vars || {}).forEach(function (c) { s = s.split('{' + c + '}').join(vars[c]); });
     return s;
   }
+  // Le même texte, pour textContent : les espaces insécables de la page, sans « &nbsp; » écrit en toutes lettres.
+  function txt(k, vars) { return tx(k, vars).replace(/&nbsp;/g, ' '); }
   // Les textes viennent de cette page (jamais du réseau) : ils peuvent contenir &nbsp; et des liens.
   function dire(n, k, vars) { n.innerHTML = tx(k, vars); n.hidden = false; }
   function alerte(form, k) { var a = form.querySelector('.alerte'); if (a) dire(a, k); }
@@ -27,7 +29,8 @@
   var ERREURS = {
     identifiants: 'erreurIdentifiants', non_confirme: 'erreurNonConfirme', mot_de_passe_faible: 'erreurFaible',
     meme_mot_de_passe: 'erreurMeme', adresse: 'erreurAdresse', trop_de_demandes: 'erreurTrop', reseau: 'erreurReseau',
-    ferme: 'erreurFerme', session: 'erreurSession', adultes: 'erreurAdultes', trop: 'erreurTropLiens', sans_maison: 'eAdSans'
+    ferme: 'erreurFerme', session: 'erreurSession', adultes: 'erreurAdultes', trop: 'erreurTropLiens', sans_maison: 'eAdSans',
+    perime: 'rPerime', essais: 'rEssais'
   };
   function cleErreur(e) { return ERREURS[e && e.code] || 'erreurAutre'; }
   function adresseValide(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
@@ -60,6 +63,7 @@
     window.scrollTo(0, 0);
     if (v === 'essayer') ouvrirQuestions();
     if (estEspace) chargerEspace();
+    if (v === 'autre-parent') LudiSite.rafraichir(); // la barre dit « Connecté »
     if (v === 'rejoindre') afficherRejoindre();
     else focaliser(document.querySelector('[data-vue="' + v + '"] h1'));
   }
@@ -67,10 +71,11 @@
   function route() {
     if (!N.actif()) return voir('ferme');
     var v = location.hash.replace('#', '');
-    var lien = /^rejoindre=([0-9a-f]{32})$/.exec(v);
+    var lien = /^rejoindre=(.+)$/.exec(v);
     if (lien) {
       // Le code ne reste pas dans l'adresse (historique, capture d'écran) : il attend ici.
-      try { localStorage.setItem(CLE_REJOINDRE, JSON.stringify({ code: lien[1], le: Date.now() })); } catch (e) { /* rien */ }
+      var c = N.codeInvitation(decodeURIComponent(lien[1]));
+      if (c) garderRejoindre(c);
       history.replaceState(null, '', '#rejoindre');
       v = 'rejoindre';
     }
@@ -205,7 +210,14 @@
       return N.lierAppareil(foyerLocal()).then(function (m) {
         if (m) { ecrireFoyer(m); msg = 'synchroPrete'; }
       });
-    }).catch(function () { /* hors ligne : on entre quand même, l'appli dira ce qui manque */ }).then(function () { entrer(msg, true); });
+    }).catch(function () { /* hors ligne : on entre quand même, l'appli dira ce qui manque */ }).then(function () {
+      // Un compte sans maison, sur un appareil vide : avant de préparer, un autre parent a peut-être déjà tout (Julien, 2026-12-06).
+      if (!foyerLocal() && !LudiBarre.configure() && !retourReglagesPrevu()) { aller('autre-parent'); return; }
+      entrer(msg, true);
+    });
+  }
+  function retourReglagesPrevu() {
+    try { return !!sessionStorage.getItem('ludiworld.retourCompte'); } catch (e) { return false; }
   }
   // Venu des Réglages du côté parent : on y retourne une fois connecté (l'état du compte s'y lit).
   function retourReglages() {
@@ -379,47 +391,144 @@
     if (!tactile) return 'aOrdi';
     return Math.min(screen.width, screen.height) < 600 ? 'aTelephone' : 'aTablette';
   }
-  // ---------- Rejoindre une maison, les adultes de la maison (Julien, 2026-12-04) ----------
+  // ---------- Rejoindre un autre parent, les parents de la maison (Julien, 2026-12-04, puis 2026-12-06) ----------
+  function garderRejoindre(code) { try { localStorage.setItem(CLE_REJOINDRE, JSON.stringify({ code: code, le: Date.now() })); } catch (e) { /* rien */ } }
   function codeRejoindre() {
     var r = null;
     try { r = JSON.parse(localStorage.getItem(CLE_REJOINDRE)); } catch (e) { /* rien */ }
-    if (r && r.code && Date.now() - r.le < 7 * 864e5) return r.code;
+    if (r && r.code && Date.now() - r.le < 7 * 864e5) return N.codeInvitation(r.code);
     oublierRejoindre();
     return null;
   }
   function oublierRejoindre() { try { localStorage.removeItem(CLE_REJOINDRE); } catch (e) { /* rien */ } }
-  function afficherRejoindre() {
+  function etapeRejoindre(id) {
+    document.querySelectorAll('[data-vue="rejoindre"] .r-etape').forEach(function (n) { n.hidden = n.id !== id; });
+  }
+  function ans(a) { return typeof a === 'number' || /^\d+$/.test(a || '') ? ' (' + txt('rAns', { n: a }) + ')' : ''; }
+  function sansAccent(x) { return String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase(); }
+  function nomsEnLigne(l) { return l.length > 1 ? l.slice(0, -1).join(', ') + ' ' + tx('et') + ' ' + l[l.length - 1] : l[0] || ''; }
+  var avantRejoindre = null; // { code, invitation, mien }
+  function afficherRejoindre(alerteCode) {
     var code = codeRejoindre();
-    ['r-qui', 'r-valable', 'r-perime', 'r-sans-compte', 'r-avec-compte', 'r-alerte', 'r-appareil'].forEach(function (id) { $(id).hidden = true; });
-    if (!code) { aller(N.connecte() ? 'espace' : 'essayer'); return; }
+    $('r-alerte').hidden = true;
+    $('r-code-alerte').hidden = true;
+    if (!code) {
+      etapeRejoindre('r-code');
+      $('r-code-champ').value = '';
+      if (alerteCode) dire($('r-code-alerte'), alerteCode);
+      focaliser($('r-code-champ'));
+      return;
+    }
+    // Une tablette préparée pour un enfant : le côté parent d'abord ; le code attend.
+    if (verrouille()) { etapeRejoindre('r-verrou'); return; }
+    var co = N.connecte();
+    if (co) LudiSite.rafraichir(); // la barre dit « Connecté » dès l'arrivée ici
     N.voirInvitation(code).then(function (v) {
-      if (!v || !v.valable) { oublierRejoindre(); $('r-perime').hidden = false; return; }
+      if (v && v.connexion) { $('r-qui').hidden = true; etapeRejoindre('r-compte'); return; }
+      if (!v || !v.valable) { oublierRejoindre(); afficherRejoindre('rPerime'); return; }
       if (v.deja) { oublierRejoindre(); aller('espace'); return; }
-      dire($('r-qui'), 'rQui', { m: v.maison });
-      $('r-valable').hidden = false;
-      var co = N.connecte();
-      if (co) LudiSite.rafraichir(); // la barre dit « Connecté » dès l'arrivée ici
-      $('r-sans-compte').hidden = co;
-      $('r-avec-compte').hidden = !co;
-      $('r-appareil').hidden = !(co && foyerLocal());
-    }).catch(function (e) { $('r-valable').hidden = false; dire($('r-alerte'), cleErreur(e)); });
+      if (!co) { dire($('r-qui'), 'rQui', { m: v.maison }); etapeRejoindre('r-compte'); return; }
+      if (v.partagee) { etapeRejoindre('r-partagee'); return; }
+      // Ce qu'il a déjà : cet appareil et sa propre copie en ligne.
+      return N.lireFoyer().catch(function () { return { etat: null }; }).then(function (d) {
+        var mien = LudiSynchro.fusionner(foyerLocal(), d && d.etat || null);
+        montrerAvant(code, v, mien);
+      });
+    }).catch(function (e) {
+      if (e && e.code === 'essais') { oublierRejoindre(); afficherRejoindre('rEssais'); return; }
+      etapeRejoindre('r-avant'); dire($('r-alerte'), cleErreur(e));
+    });
+  }
+  function montrerAvant(code, v, mien) {
+    avantRejoindre = { code: code, v: v, mien: mien, memes: {} };
+    var enfantsMaison = v.enfants || [];
+    dire($('r-maison'), enfantsMaison.length ? 'rMaison' : 'rMaisonVide', { m: v.maison });
+    var ul = $('r-enfants-maison');
+    ul.textContent = '';
+    enfantsMaison.forEach(function (e) { ul.appendChild(document.createElement('li')).textContent = (e.nom || '?') + ans(e.age); });
+    ul.hidden = !enfantsMaison.length;
+    // Ses enfants : le même enfant (choisi), ou un autre qui arrive. Le même prénom est proposé d'office.
+    var miens = (mien && mien.enfants || []).filter(function (e) { return !(mien.retires && mien.retires[e.id] >= (e.maj || 0)); });
+    $('r-miens').hidden = !miens.length;
+    var liste = $('r-miens-liste');
+    liste.textContent = '';
+    if (miens.length) dire($('r-miens-p'), miens.length > 1 ? 'rMiensPlus' : 'rMiensUn');
+    miens.forEach(function (c, i) {
+      var nom = (c.enfant && c.enfant.nom) || '?';
+      var fs = liste.appendChild(document.createElement('fieldset'));
+      fs.className = 'r-mien';
+      fs.appendChild(document.createElement('legend')).textContent = nom + ans(c.enfant && c.enfant.age);
+      var pareil = enfantsMaison.filter(function (e) { return sansAccent(e.nom) === sansAccent(nom); })[0];
+      function choix(val, texte) {
+        var l = fs.appendChild(document.createElement('label'));
+        l.className = 'case';
+        var r = l.appendChild(document.createElement('input'));
+        r.type = 'radio'; r.name = 'r-mien-' + i; r.value = val;
+        if (pareil && val === pareil.id) { r.checked = true; avantRejoindre.memes[c.id] = val; }
+        r.addEventListener('change', function () { avantRejoindre.memes[c.id] = val; $('r-alerte').hidden = true; });
+        l.appendChild(document.createTextNode(' ' + texte));
+      }
+      enfantsMaison.forEach(function (e) { choix(e.id, txt('rMeme', { n: e.nom || '?' })); });
+      choix('', txt('rAutre'));
+    });
+    avantRejoindre.miens = miens;
+    $('r-code-pin').hidden = !(foyerLocal() && foyerLocal().pin);
+    etapeRejoindre('r-avant');
+    focaliser(document.querySelector('[data-vue="rejoindre"] h1'));
   }
   function brancherRejoindre() {
+    $('r-code').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var c = N.codeInvitation($('r-code-champ').value);
+      if (!c) { dire($('r-code-alerte'), 'rCodeVide'); return; }
+      garderRejoindre(c);
+      afficherRejoindre();
+    });
     $('r-go').addEventListener('click', function () {
-      var b = this, code = codeRejoindre();
-      if (!code) return afficherRejoindre();
+      var b = this, a = avantRejoindre;
+      if (!a || a.code !== codeRejoindre()) return afficherRejoindre();
+      var memes = {}, pris = {}, manque = false, double = false;
+      (a.miens || []).forEach(function (c) {
+        var m = a.memes[c.id];
+        if (m === undefined) { manque = true; return; }
+        if (m) { if (pris[m]) double = true; pris[m] = true; memes[c.id] = m; }
+      });
+      if (manque) { dire($('r-alerte'), 'rChoisir'); return; }
+      if (double) { dire($('r-alerte'), 'rMemeDeux'); return; }
       b.disabled = true; $('r-alerte').hidden = true;
-      N.rejoindreMaison(code).then(function () {
+      N.rejoindreEtReunir(a.code, memes, $('r-nom').value.trim(), foyerLocal()).then(function (m) {
         oublierRejoindre();
-        // Comme après le mot de passe : l'appareil se relie, la maison partagée arrive, on entre dans l'appli.
-        return apresMotDePasse();
+        if (m) ecrireFoyer(m);
+        // Il vient de prouver son compte : le côté parent s'ouvre sans le code de la maison, le temps de s'y retrouver.
+        if (m && LudiBarre.configure()) LudiBarre.ouvrirParent();
+        var noms = (m && m.enfants || []).map(function (e) { return e.enfant && e.enfant.nom; }).filter(Boolean);
+        $('r-fait-enfants').hidden = !noms.length;
+        if (noms.length) dire($('r-fait-enfants'), 'rFaitUn', { l: nomsEnLigne(noms) });
+        $('r-entrer').href = !LudiBarre.configure() ? '../app/#demarrer' : LudiBarre.parentOuvert() ? '../app/#reglages' : '../app/#carnet';
+        etapeRejoindre('r-fait');
+        window.scrollTo(0, 0);
+        b.disabled = false;
+        // La façon dont il s'est connecté, à refaire sur ses autres appareils (sinon : un deuxième compte, une autre maison).
+        N.adultesMaison().then(function (l) {
+          var moi = l.filter(function (x) { return x.moi; })[0];
+          var cle = moi && ({ apple: 'mApple', google: 'mGoogle', email: 'mEmail' })[moi.methode];
+          if (cle) dire($('r-fait-methode'), 'rMethode', { m: tx(cle) });
+        }).catch(function () { /* rien */ });
       }).catch(function (e) {
         b.disabled = false;
-        if (e && e.code === 'perime') { oublierRejoindre(); $('r-valable').hidden = true; $('r-perime').hidden = false; return; }
+        if (e && (e.code === 'perime' || e.code === 'essais')) { oublierRejoindre(); afficherRejoindre(e.code === 'perime' ? 'rPerime' : 'rEssais'); return; }
+        if (e && e.code === 'adultes') { etapeRejoindre('r-partagee'); return; }
         dire($('r-alerte'), cleErreur(e));
       });
     });
-    $('r-non').addEventListener('click', function () { oublierRejoindre(); aller('espace'); });
+    $('r-non').addEventListener('click', function () { oublierRejoindre(); aller(N.connecte() ? 'espace' : 'essayer'); });
+    $('r-code-non').addEventListener('click', function () { oublierRejoindre(); });
+    // Après une connexion, un compte sans maison.
+    $('ap-oui').addEventListener('click', function () { oublierRejoindre(); });
+    $('ap-non').addEventListener('click', function () { entrer('', true); });
+  }
+  function dateCourte(d) {
+    try { return new Date(d).toLocaleDateString(document.documentElement.lang === 'en' ? 'en-GB' : 'fr-FR', { day: 'numeric', month: 'long' }); } catch (e) { return ''; }
   }
   function chargerAdultes(synchro) {
     var bloc = $('e-adultes'), liste = $('e-adultes-liste');
@@ -437,16 +546,21 @@
         var li = document.createElement('li');
         var nom = li.appendChild(document.createElement('span'));
         nom.className = 'e-adulte-email';
-        nom.textContent = a.email;
+        // Le nom qu'il s'est donné ; sinon l'adresse (celle d'Apple peut être cachée : la façon de se connecter aide).
+        nom.textContent = a.nom || a.email;
         var mots = [];
-        if (a.moi) mots.push(tx('adVous'));
-        if (a.createur) mots.push(tx('adCreateur'));
+        if (a.nom) mots.push(a.email);
+        var m = ({ apple: 'mApple', google: 'mGoogle' })[a.methode];
+        if (m) mots.push(txt(m));
+        if (a.depuis) mots.push(txt('adDepuis', { d: dateCourte(a.depuis) }));
+        if (a.moi) mots.push(txt('adVous'));
+        if (a.createur) mots.push(txt('adCreateur'));
         if (mots.length) li.appendChild(document.createElement('span')).textContent = ' (' + mots.join(', ') + ')';
         if (moiCreateur && !a.moi) {
           var r = li.appendChild(document.createElement('button'));
           r.type = 'button'; r.className = 'lien-doux e-retirer'; r.textContent = tx('adRetirer');
           r.addEventListener('click', function () {
-            if (!window.confirm(tx('adRetirerQ', { e: a.email }))) return;
+            if (!window.confirm(txt('adRetirerQ', { e: a.nom || a.email }))) return;
             r.disabled = true;
             N.retirerAdulte(a.compte_id).then(function () { chargerAdultes(true); }, function (e) { r.disabled = false; dire($('e-adultes-alerte'), cleErreur(e)); });
           });
@@ -457,26 +571,37 @@
       $('e-quitter').hidden = !l.length || moiCreateur;
     }).catch(function (e) { dire($('e-adultes-alerte'), cleErreur(e)); });
   }
+  function lienInvitation(court) { return 'https://ludiworld.app/rejoindre/#' + court; }
   function brancherAdultes() {
+    var partage = null;
     $('e-inviter').addEventListener('click', function () {
       var b = this;
       b.disabled = true; $('e-adultes-alerte').hidden = true; $('e-lien-copie').hidden = true;
-      N.inviterAdulte().then(function (code) {
-        var lien = location.origin + location.pathname + '#rejoindre=' + code;
+      N.inviterParent().then(function (inv) {
+        var lien = lienInvitation(inv.court);
+        $('e-code-court').textContent = inv.court.slice(0, 3) + ' ' + inv.court.slice(3);
+        dire($('e-code-quand'), 'eAdQuand', { d: dateCourte(inv.expire_le) });
         $('e-lien-adresse').value = lien;
-        $('e-lien-mail').href = 'mailto:?subject=' + encodeURIComponent(tx('adMailSujet')) + '&body=' + encodeURIComponent(tx('adMailCorps', { l: lien }));
+        $('e-lien-mail').href = 'mailto:?subject=' + encodeURIComponent(tx('adMailSujet')) + '&body=' + encodeURIComponent(tx('adMailCorps', { l: lien, c: inv.court }));
+        partage = { title: 'Ludiworld', text: txt('adPartage', { c: inv.court }), url: lien };
+        $('e-lien-partager').hidden = !navigator.share;
         $('e-lien').hidden = false;
-        $('e-lien-adresse').select();
       }).catch(function (e) { dire($('e-adultes-alerte'), cleErreur(e)); }).then(function () { b.disabled = false; });
     });
+    $('e-lien-partager').addEventListener('click', function () { if (partage && navigator.share) navigator.share(partage).catch(function () { /* fermé */ }); });
     $('e-lien-copier').addEventListener('click', function () {
       var champ = $('e-lien-adresse');
       var fait = function () { $('e-lien-copie').hidden = false; };
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(champ.value).then(fait, function () { champ.select(); });
       else { champ.select(); try { if (document.execCommand('copy')) fait(); } catch (e) { /* rien */ } }
     });
+    $('e-annuler-codes').addEventListener('click', function () {
+      if (!window.confirm(txt('adAnnulerQ'))) return;
+      N.annulerInvitations().then(function () { $('e-lien').hidden = true; dire($('e-adultes-alerte'), 'adAnnules'); }, function (e) { dire($('e-adultes-alerte'), cleErreur(e)); });
+    });
+    $('e-rejoindre').addEventListener('click', function () { oublierRejoindre(); });
     $('e-quitter').addEventListener('click', function () {
-      if (!window.confirm(tx('adQuitterQ'))) return;
+      if (!window.confirm(txt('adQuitterQ'))) return;
       var b = this; b.disabled = true;
       N.quitterMaison().then(function () { chargerAdultes(true); }, function (e) { dire($('e-adultes-alerte'), cleErreur(e)); }).then(function () { b.disabled = false; });
     });

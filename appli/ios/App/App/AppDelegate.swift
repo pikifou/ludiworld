@@ -52,6 +52,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 /// pouvoir appeler les fonctions de l'appli. WebKit donne le canal « bridge » de Capacitor à tous les cadres
 /// de la page ; on ne laisse passer que les messages de la page principale de Ludiworld.
 class LudiworldViewController: CAPBridgeViewController {
+    /// Une page de ludiworld.app demandée par un lien universel avant que l'appli soit chargée.
+    var lienEnAttente: URL?
+    private var pret = false
+
+    /// Ouvre une page de ludiworld.app dans l'appli (lien universel), tout de suite ou dès qu'elle est chargée.
+    func ouvrir(_ page: URL) {
+        guard pret, let vue = webView else { lienEnAttente = page; return }
+        lienEnAttente = nil
+        vue.load(URLRequest(url: page))
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        pret = true
+        if let page = lienEnAttente {
+            // La première page de l'appli a commencé à charger : on la remplace sans l'interrompre en pleine navigation.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.ouvrir(page) }
+        }
+    }
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(SortiePlugin())

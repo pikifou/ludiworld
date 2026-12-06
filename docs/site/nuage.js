@@ -45,6 +45,7 @@
     var stockage = o.stockage;
     var maintenant = o.maintenant || Date.now;
     var fusionner = o.fusionner;
+    var reunir = o.reunir || function (maison) { return maison; };
     var googleId = o.google || '';
     var cryptoWeb = o.crypto || (typeof crypto !== 'undefined' ? crypto : null);
 
@@ -133,10 +134,63 @@
 
     function retourParam(retour) { return retour ? '?redirect_to=' + encodeURIComponent(retour) : ''; }
 
+    // ---------- Rejoindre un autre parent et réunir les deux maisons (Julien, 2026-12-06) ----------
+    function codeInvitation(code) {
+      var c = String(code || '').trim();
+      if (/^[0-9a-f]{32}$/.test(c)) return c;
+      c = c.toUpperCase().replace(/[\s-]/g, '');
+      return /^[A-HJ-NP-Z2-9]{6}$/.test(c) ? c : null;
+    }
+    var CLE_REUNION = 'ludiworld.reunion';
+    // mien : ce qu'il y a sur cet appareil (ou null). memes : { numéro ici : numéro dans la maison }.
+    // Ce qu'avait celui qui rejoint (l'appareil et sa propre copie en ligne) est lu avant, réuni à la maison, écrit,
+    // puis sa copie s'efface. Coupé en route, reprendreReunion finit le travail. Renvoie la maison réunie.
+    function rejoindreEtReunir(code, memes, nom, mien) {
+      var c = codeInvitation(code);
+      if (!c) return Promise.reject(erreur('perime'));
+      var compte = session() && session().id;
+      if (!compte) return Promise.reject(erreur('session'));
+      return lireFoyer().then(function (d) {
+        var avant = fusionner(mien || null, d && d.etat || null);
+        ecrire(CLE_REUNION, { compte: compte, memes: memes || {}, mien: avant });
+        return rpc('rejoindre_maison', { p_code: c, p_nom: nom || null, p_garder: true }).catch(raisonMaison).then(function (r) {
+          if (r === 'perime') { ecrire(CLE_REUNION, null); throw erreur('perime'); }
+          return finirReunion(compte, memes || {}, avant);
+        });
+      });
+    }
+    function finirReunion(compte, memes, mien) {
+      return lireFoyer().then(function (d) {
+        if (!session() || session().id !== compte) throw erreur('session');
+        var r = reunir(d.etat, mien, memes, Date.now());
+        return (r ? synchroniser(r) : Promise.resolve(null)).then(function (m) {
+          return rpc('finir_rejoindre').then(function () {
+            ecrire(CLE_REUNION, null);
+            poserSynchroLocale(true);
+            return m;
+          });
+        });
+      });
+    }
+    // Une réunion coupée en route (appli fermée, réseau perdu) : sa copie en ligne attend encore. On la réunit, avec les
+    // choix gardés sur cet appareil ; sur un autre appareil, sans choix, ses enfants arrivent à côté.
+    function reprendreReunion(local) {
+      var compte = session() && session().id;
+      if (!compte) return Promise.resolve(null);
+      return rpc('ancienne_maison').then(function (vieille) {
+        var garde = lire(CLE_REUNION);
+        if (!vieille) { if (garde && garde.compte === compte) ecrire(CLE_REUNION, null); return null; }
+        var g = garde && garde.compte === compte ? garde : null;
+        var mien = fusionner(g ? g.mien : local || null, vieille);
+        return finirReunion(compte, g ? g.memes : {}, mien);
+      });
+    }
+
     function raisonMaison(e) {
       var m = (e && e.message) || '';
       if (/adultes/.test(m)) e.code = 'adultes';
       else if (/perime/.test(m)) e.code = 'perime';
+      else if (/trop d'essais/.test(m)) e.code = 'essais';
       else if (/pas de maison/.test(m)) e.code = 'sans_maison';
       else if (/trop de liens/.test(m)) e.code = 'trop';
       throw e;
@@ -381,15 +435,28 @@
       // fois) fait rejoindre la maison en ligne ; erreurs : 'adultes' (des adultes partagent déjà la sienne), 'perime',
       // 'sans_maison' (pas de copie en ligne), 'trop' (cinq liens en cours).
       inviterAdulte: function () { return rpc('inviter_adulte').catch(raisonMaison); },
+      // Le code court (6 signes) ou long, tel qu'on l'a tapé ou reçu ; null s'il ne peut pas en être un.
+      codeInvitation: codeInvitation,
+      // Inviter un autre parent (Julien, 2026-12-06) : { code, court, expire_le }.
+      inviterParent: function () { return rpc('inviter_parent').catch(raisonMaison); },
+      annulerInvitations: function () { return rpc('annuler_invitations').then(function () { return true; }); },
+      // { valable, maison, deja, expire_le } ; connecté, aussi { enfants: [{ id, nom, age }], partagee }.
+      // Un code court ne se lit que connecté : sans session, { valable: null, connexion: true }.
       voirInvitation: function (code) {
-        if (!/^[0-9a-f]{32}$/.test(code || '')) return Promise.resolve({ valable: false });
-        var corps = { p_code: code };
-        return (session() ? rpc('voir_invitation', corps) : requete('/rest/v1/rpc/voir_invitation', { method: 'POST', corps: corps }));
+        var c = codeInvitation(code);
+        if (!c) return Promise.resolve({ valable: false });
+        var corps = { p_code: c };
+        if (session()) return rpc('voir_invitation', corps).catch(raisonMaison);
+        if (c.length !== 32) return Promise.resolve({ valable: null, connexion: true });
+        return requete('/rest/v1/rpc/voir_invitation', { method: 'POST', corps: corps });
       },
+      rejoindreEtReunir: rejoindreEtReunir,
+      reprendreReunion: reprendreReunion,
+      nommerAdulte: function (nom) { return rpc('nommer_adulte', { p_nom: nom || '' }).then(function () { return true; }); },
       rejoindreMaison: function (code) { return rpc('rejoindre_maison', { p_code: code }).catch(raisonMaison).then(function () { return true; }); },
       quitterMaison: function () { return rpc('quitter_maison').then(function () { return true; }); },
       retirerAdulte: function (id) { return rpc('retirer_adulte', { p_compte: id }).then(function () { return true; }); },
-      // [{ compte_id, email, createur, moi }], celui qui a créé la maison d'abord ; [] sans autre adulte.
+      // [{ compte_id, email, createur, moi, nom, methode, depuis }], celui qui a créé la maison d'abord ; [] sans autre adulte.
       adultesMaison: function () { return rpc('adultes_maison').then(function (l) { return l || []; }); },
       emailMasque: function () { var s = session(); return s && s.email ? masquer(s.email) : null; },
       renvoyer: function (email, retour) {
@@ -455,7 +522,7 @@
 
   if (typeof module !== 'undefined' && module.exports) {
     var S = require('../synchro.js');
-    module.exports = { creer: function (o) { return creer(Object.assign({ fusionner: S.fusionner }, o)); } };
+    module.exports = { creer: function (o) { return creer(Object.assign({ fusionner: S.fusionner, reunir: S.reunir }, o)); } };
   } else {
     var c = root.LudiBarre ? root.LudiBarre.nuage() : { url: '', cle: '' };
     root.LudiNuage = creer({
@@ -463,7 +530,8 @@
       fetch: function (u, f) { return root.fetch(u, f); },
       stockage: root.localStorage,
       // Les pages du site ne chargent pas la fusion (synchro.js) : elles ne lisent que les avis publics.
-      fusionner: root.LudiSynchro ? root.LudiSynchro.fusionner : function () { return null; }
+      fusionner: root.LudiSynchro ? root.LudiSynchro.fusionner : function () { return null; },
+      reunir: root.LudiSynchro ? root.LudiSynchro.reunir : function (maison) { return maison; }
     });
   }
 })(this);

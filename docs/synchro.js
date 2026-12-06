@@ -85,8 +85,14 @@
     var retires = parCle(local.retires, distant.retires, maxNombres);
     if (Object.keys(retires).length) out.retires = retires; else delete out.retires;
 
+    // Deux maisons réunies (reunir) : un enfant de l'autre maison est devenu un enfant de celle-ci. Un appareil resté
+    // sur l'ancien numéro le rapporte sous le nouveau, au lieu de faire revenir un deuxième enfant.
+    var reunis = parCle(local.reunis, distant.reunis, function (a) { return a; });
+    if (Object.keys(reunis).length) out.reunis = reunis; else delete out.reunis;
+    function renumeroter(e) { return reunis[e.id] ? Object.assign({}, e, { id: reunis[e.id] }) : e; }
+
     var parId = {}, ordre = [];
-    [local.enfants || [], distant.enfants || []].forEach(function (liste) {
+    [(local.enfants || []).map(renumeroter), (distant.enfants || []).map(renumeroter)].forEach(function (liste) {
       liste.forEach(function (e) {
         if (parId[e.id]) parId[e.id] = fusionnerEnfant(parId[e.id], e);
         else { parId[e.id] = e; ordre.push(e.id); }
@@ -104,12 +110,63 @@
     }
 
     // Qui joue sur cet appareil ne regarde que cet appareil.
-    var actif = out.enfants.filter(function (e) { return e.id === local.actif; })[0];
+    var ici = reunis[local.actif] || local.actif;
+    var actif = out.enfants.filter(function (e) { return e.id === ici; })[0];
     out.actif = actif ? actif.id : (out.enfants[0] ? out.enfants[0].id : null);
     return out;
   }
 
-  var api = { fusionner: fusionner };
+  // Un parent rejoint la maison d'un autre (Julien, 2026-12-06). « maison » : celle qui invite ; « mien » : ce que celui qui
+  // rejoint avait déjà (son appareil et sa copie en ligne), ou null. « memes » : { numéro chez lui : numéro dans la maison }
+  // pour les enfants qu'il a dits être les mêmes. La maison garde ses réglages, son code et les règles de ses enfants ;
+  // un même enfant réunit ses parties, ses jeux finis, ce qu'il a dit et demandé, et les jeux installés des deux côtés ;
+  // ses autres enfants arrivent tels quels. « maintenant » date la réunion pour qu'elle gagne sur les deux anciennes maisons.
+  function reunir(maison, mien, memes, maintenant) {
+    if (!maison) return mien ? copie(mien) : null;
+    var out = copie(maison);
+    if (!mien || !(mien.enfants || []).length) return out;
+    memes = memes || {};
+    var t = Math.max(Number(maintenant) || 0, (maison.maj || 0) + 1, (mien.maj || 0) + 1);
+    var parId = {};
+    out.enfants = out.enfants || [];
+    out.enfants.forEach(function (e) { parId[e.id] = e; });
+    var reunis = Object.assign({}, out.reunis || {});
+    var retiresMien = mien.retires || {};
+    (mien.enfants || []).forEach(function (c) {
+      if (retiresMien[c.id] >= (c.maj || 0)) return;
+      var cible = memes[c.id] && parId[memes[c.id]] ? parId[memes[c.id]] : null;
+      if (cible) {
+        // Les règles de la maison qui invite : son enfant passe pour le plus récent, le reste se réunit.
+        var m = fusionnerEnfant(Object.assign({}, cible, { maj: Infinity }), Object.assign({}, c, { maj: 0 }));
+        m.jeux = Object.assign({}, c.jeux || {}, cible.jeux || {});
+        Object.keys(m.jeux).forEach(function (id) { if (m.jeuxRetires && m.jeuxRetires[id] && !(cible.jeux || {})[id]) delete m.jeux[id]; });
+        m.maj = t;
+        out.enfants[out.enfants.indexOf(cible)] = m;
+        parId[cible.id] = m;
+        if (c.id !== cible.id) reunis[c.id] = cible.id;
+        return;
+      }
+      // Un autre enfant : il arrive. Deux maisons de l'ancien format ont chacune un « e1 » : le sien change de numéro.
+      var n = c;
+      if (parId[c.id]) {
+        var id = c.id + 'r' + t.toString(36);
+        n = Object.assign({}, c, { id: id });
+      }
+      n = copie(n); n.maj = t;
+      out.enfants.push(n);
+      parId[n.id] = n;
+    });
+    if (Object.keys(reunis).length) out.reunis = reunis;
+    var retires = Object.assign({}, maison.retires || {});
+    Object.keys(retiresMien).forEach(function (id) { if (!parId[id]) retires[id] = Math.max(retires[id] || 0, retiresMien[id]); });
+    if (Object.keys(retires).length) out.retires = retires;
+    out.maj = t;
+    var ici = reunis[mien.actif] || mien.actif;
+    out.actif = parId[ici] ? ici : (out.enfants[0] ? out.enfants[0].id : null);
+    return out;
+  }
+
+  var api = { fusionner: fusionner, reunir: reunir };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.LudiSynchro = api;
 })(this);

@@ -186,24 +186,78 @@
       </form>
     </section>
 
-    <!-- Rejoindre la maison d'un autre adulte (un lien d'invitation) -->
+    <!-- Rejoindre un autre parent (Julien, 2026-12-06) : le code, le compte, « Ce qui va se passer », c'est fait -->
     <section class="feuille" data-vue="rejoindre" hidden>
-      <h1 tabindex="-1" data-t="rT">Rejoindre une maison Ludiworld</h1>
-      <p id="r-qui" hidden></p>
-      <div id="r-valable" hidden>
-        <p data-t="rP">Vous verrez les mêmes enfants, les mêmes jeux et les mêmes règles, avec le même code parent. Vous gardez votre compte et votre mot de passe, et vous pourrez quitter cette maison quand vous voulez.</p>
-        <p class="q-aide" id="r-appareil" data-t="rH" hidden>Ce qui est déjà sur cet appareil s'ajoute à cette maison.</p>
-        <p class="alerte" id="r-alerte" role="alert" hidden></p>
-        <div class="actions" id="r-sans-compte" hidden>
+      <h1 tabindex="-1" data-t="rT">Rejoindre un autre parent</h1>
+      <!-- 1. Le code -->
+      <form id="r-code" class="r-etape" novalidate hidden>
+        <p data-t="rCodeP">L'autre parent trouve ce code dans Ludiworld, côté parent, Réglages, « Les parents de la maison », « Inviter un parent ».</p>
+        <label for="r-code-champ" data-t="rCodeL">Le code reçu</label>
+        <input id="r-code-champ" class="r-code-champ" type="text" inputmode="text" autocapitalize="characters" autocomplete="one-time-code" spellcheck="false" maxlength="9" placeholder="K7P 2QM">
+        <p class="alerte" id="r-code-alerte" role="alert" hidden></p>
+        <div class="actions">
+          <button type="submit" class="btn btn-sun" data-t="rCodeGo">Continuer</button>
+          <a class="lien-doux" id="r-code-non" href="../app/" data-t="rNon">Pas maintenant</a>
+        </div>
+      </form>
+      <!-- 2. Un compte d'abord -->
+      <div id="r-compte" class="r-etape" hidden>
+        <p id="r-qui" hidden></p>
+        <p data-t="rCompteP">Pour rejoindre, il vous faut votre propre compte : vous gardez votre mot de passe, et vous pourrez quitter la maison quand vous voulez.</p>
+        <div class="actions">
           <a class="btn btn-sun" href="#creer" data-t="rCreer">Créer mon compte</a>
           <a href="#connexion" data-t="rConnexion">J'ai déjà un compte</a>
         </div>
-        <div class="actions" id="r-avec-compte" hidden>
+      </div>
+      <!-- 3. Ce qui va se passer -->
+      <div id="r-avant" class="r-etape" hidden>
+        <h2 class="r-sous" data-t="rAvantT">Ce qui va se passer</h2>
+        <p id="r-maison"></p>
+        <ul class="r-liste" id="r-enfants-maison"></ul>
+        <div id="r-miens" hidden>
+          <p id="r-miens-p"></p>
+          <div id="r-miens-liste"></div>
+        </div>
+        <ul class="r-regles">
+          <li data-t="rRegles">Les règles, les jeux réglés et le code parent restent ceux de cette maison.</li>
+          <li id="r-code-pin" data-t="rPin" hidden>Sur cet appareil, le code parent devient celui de cette maison. Demandez-le à l'autre parent, ou touchez « Code oublié ? » : votre compte suffit.</li>
+          <li data-t="rGarde">Vous gardez votre compte. Vous pourrez quitter la maison quand vous voulez (Mon compte).</li>
+        </ul>
+        <label for="r-nom" data-t="rNomL">Votre prénom, pour les autres adultes (facultatif)</label>
+        <input id="r-nom" type="text" maxlength="40" autocomplete="given-name">
+        <p class="alerte" id="r-alerte" role="alert" hidden></p>
+        <div class="actions">
           <button type="button" class="btn btn-sun" id="r-go" data-t="rGo">Rejoindre cette maison</button>
           <button type="button" class="lien-doux" id="r-non" data-t="rNon">Pas maintenant</button>
         </div>
       </div>
-      <p class="alerte" id="r-perime" role="alert" data-t="rPerime" hidden>Ce lien a expiré ou a déjà servi. Demandez-en un nouveau à l'adulte qui vous l'a envoyé.</p>
+      <!-- Ne peut pas : sa maison est déjà partagée, ou l'appareil est fermé par un code -->
+      <div id="r-partagee" class="r-etape" hidden>
+        <p class="alerte" data-t="rPartagee">Votre maison est déjà partagée avec un autre adulte : on ne peut pas la réunir à une autre.</p>
+        <p data-t="rPartageeQuoi">Deux façons de faire : l'autre adulte de votre maison la quitte d'abord (Mon compte, « Quitter cette maison »), ou c'est votre maison qui invite celle-ci : donnez votre code à l'autre parent.</p>
+        <a class="btn btn-sun" href="#espace" data-t="eT">Mon compte</a>
+      </div>
+      <div id="r-verrou" class="r-etape" hidden>
+        <p data-t="rVerrou">Ludiworld est préparé ici pour un enfant. Ouvrez le côté parent avec son code : l'invitation vous y attend, dans Réglages.</p>
+        <a class="btn btn-sun" href="../app/#reglages" data-t="eCodeGo">Ouvrir le côté parent</a>
+      </div>
+      <!-- 4. C'est fait -->
+      <div id="r-fait" class="r-etape" hidden>
+        <p class="bien" role="status" data-t="rejointe">C'est fait, vous partagez cette maison.</p>
+        <p id="r-fait-enfants"></p>
+        <p id="r-fait-methode" hidden></p>
+        <a class="btn btn-sun" id="r-entrer" href="../app/" data-t="appOuvrir">Ouvrir Ludiworld</a>
+      </div>
+    </section>
+
+    <!-- Après une connexion, un compte sans maison : un autre parent d'abord ? -->
+    <section class="feuille" data-vue="autre-parent" hidden>
+      <h1 tabindex="-1" data-t="apT">Un autre parent utilise déjà Ludiworld pour votre enfant&nbsp;?</h1>
+      <p data-t="apP">Avec son code, vous retrouvez son enfant, ses jeux et ses règles, sans rien préparer.</p>
+      <div class="actions">
+        <a class="btn btn-sun" href="#rejoindre" id="ap-oui" data-t="apOui">Oui, j'ai un code</a>
+        <button type="button" class="btn-ligne" id="ap-non" data-t="apNon">Non, je prépare Ludiworld</button>
+      </div>
     </section>
   </main>
 
@@ -243,23 +297,31 @@
         </section>
 
         <section class="e-bloc e-large" id="e-adultes" hidden>
-          <h2 data-t="eAdT">Les adultes de la maison</h2>
+          <h2 data-t="eAdT">Les parents de la maison</h2>
           <ul class="e-adultes-liste" id="e-adultes-liste" hidden></ul>
-          <p id="e-adultes-sans" data-t="eAdSans" hidden>Pour ajouter un adulte, gardez une copie en ligne.</p>
+          <p id="e-adultes-sans" data-t="eAdSans" hidden>Pour inviter un parent, gardez une copie en ligne (ci-dessus) : c'est elle qu'il retrouvera.</p>
           <div id="e-adultes-ajout" hidden>
-            <p data-t="eAdP">L'autre adulte aura son propre compte et verra les mêmes enfants, les mêmes jeux et les mêmes règles.</p>
-            <button type="button" class="btn-ligne" id="e-inviter" data-t="eAdGo">Ajouter un adulte</button>
+            <p data-t="eAdP">L'autre parent aura son propre compte et verra les mêmes enfants, les mêmes jeux et les mêmes règles.</p>
+            <button type="button" class="btn-ligne" id="e-inviter" data-t="eAdGo">Inviter un parent</button>
             <div class="e-lien" id="e-lien" hidden>
-              <label for="e-lien-adresse" data-t="eAdLien">Le lien à lui envoyer (7 jours, une seule fois)</label>
-              <input id="e-lien-adresse" type="text" readonly>
+              <p class="e-lien-titre" data-t="eAdCodeT">Le code à lui donner</p>
+              <p class="e-code-court" id="e-code-court" translate="no"></p>
+              <p class="q-aide" id="e-code-quand"></p>
+              <p data-t="eAdCodeP">Dans son appli : « Rejoindre un autre parent », puis ce code. Ou envoyez-lui le lien, qui l'ouvre directement.</p>
+              <input id="e-lien-adresse" type="text" readonly aria-label="Lien">
               <div class="actions">
-                <button type="button" class="btn btn-sun" id="e-lien-copier" data-t="eAdCopier">Copier le lien</button>
+                <button type="button" class="btn btn-sun" id="e-lien-partager" data-t="eAdPartager" hidden>Envoyer le lien</button>
+                <button type="button" class="btn-ligne" id="e-lien-copier" data-t="eAdCopier">Copier le lien</button>
                 <a class="btn-ligne" id="e-lien-mail" href="#" data-t="eAdMail">L'envoyer par e-mail</a>
               </div>
               <p class="bien" id="e-lien-copie" role="status" data-t="eAdCopie" hidden>Lien copié.</p>
+              <button type="button" class="lien-doux" id="e-annuler-codes" data-t="eAdAnnuler">Annuler les codes envoyés</button>
             </div>
           </div>
-          <button type="button" class="btn-ligne" id="e-quitter" data-t="eAdQuitter" hidden>Quitter cette maison</button>
+          <div class="actions e-adultes-bas">
+            <a class="btn-ligne" id="e-rejoindre" href="#rejoindre" data-t="eAdRejoindre">Rejoindre un autre parent</a>
+            <button type="button" class="btn-ligne" id="e-quitter" data-t="eAdQuitter" hidden>Quitter cette maison</button>
+          </div>
           <p class="alerte" id="e-adultes-alerte" role="alert" hidden></p>
         </section>
 
@@ -312,6 +374,27 @@
     <span data-t="erreurSession">Votre session a expiré. Reconnectez-vous.</span>
     <span data-t="erreurGoogle">La connexion avec Google n'a pas abouti. Réessayez, ou utilisez votre adresse e-mail.</span>
     <span data-t="rQui">Invitation de {m}.</span>
+    <span data-t="rMaison">Vous rejoignez la maison de {m}. Ses enfants&nbsp;:</span>
+    <span data-t="rMaisonVide">Vous rejoignez la maison de {m}. Elle n'a pas encore d'enfant.</span>
+    <span data-t="rAns">{n} ans</span>
+    <span data-t="rMiensUn">Sur cet appareil ou dans votre compte, il y a déjà un enfant. Dites qui c'est&nbsp;:</span>
+    <span data-t="rMiensPlus">Sur cet appareil ou dans votre compte, il y a déjà des enfants. Dites qui ils sont&nbsp;:</span>
+    <span data-t="rMeme">C'est {n}, le même enfant</span>
+    <span data-t="rAutre">Un autre enfant&nbsp;: il arrive dans la maison</span>
+    <span data-t="rChoisir">Dites, pour chaque enfant, si c'est le même ou un autre.</span>
+    <span data-t="rMemeDeux">Deux enfants ne peuvent pas être le même enfant de la maison.</span>
+    <span data-t="rFaitUn">Dans la maison maintenant&nbsp;: {l}.</span>
+    <span data-t="rMethode">Sur vos autres appareils, connectez-vous de la même façon&nbsp;: {m}.</span>
+    <span data-t="mApple">avec Apple</span>
+    <span data-t="mGoogle">avec Google</span>
+    <span data-t="mEmail">avec votre adresse e-mail et votre mot de passe</span>
+    <span data-t="rPerime">Ce code ne marche pas&nbsp;: il est faux, a expiré (7 jours) ou a déjà servi. Vérifiez-le, ou demandez-en un nouveau à l'autre parent.</span>
+    <span data-t="rEssais">Trop de codes essayés. Réessayez dans une heure, ou demandez à l'autre parent de vous envoyer le lien.</span>
+    <span data-t="rCodeVide">Tapez les 6 signes du code (lettres et chiffres).</span>
+    <span data-t="eAdQuand">Valable jusqu'au {d}, une seule fois.</span>
+    <span data-t="adDepuis">depuis le {d}</span>
+    <span data-t="adAnnulerQ">Annuler les codes envoyés&nbsp;? Ils ne marcheront plus.</span>
+    <span data-t="adAnnules">Codes annulés.</span>
     <span data-t="erreurAdultes">D'autres adultes partagent déjà votre maison. Retirez-les d'abord, dans « Mon compte ».</span>
     <span data-t="erreurAdultesSynchro">D'autres adultes partagent cette maison&nbsp;: retirez-les d'abord, plus bas.</span>
     <span data-t="erreurTropLiens">Cinq liens attendent déjà. Réessayez quand l'un d'eux aura servi ou expiré.</span>
@@ -319,9 +402,10 @@
     <span data-t="adCreateur">a créé la maison</span>
     <span data-t="adRetirer">Retirer</span>
     <span data-t="adRetirerQ">Retirer {e} de la maison&nbsp;? Ses appareils garderont ce qu'ils ont, sans les changements suivants.</span>
-    <span data-t="adQuitterQ">Quitter cette maison&nbsp;? Vos appareils gardent ce qu'ils ont, mais ne verront plus les changements des autres adultes.</span>
+    <span data-t="adQuitterQ">Quitter cette maison&nbsp;? Vos appareils gardent les enfants et les réglages tels qu'ils sont aujourd'hui, mais ne verront plus les changements des autres adultes. Pour revenir, il faudra un nouveau code.</span>
     <span data-t="adMailSujet">Ludiworld : rejoins notre maison</span>
-    <span data-t="adMailCorps">Avec ce lien, tu crées ton compte Ludiworld (ou tu te connectes) et tu vois nos enfants, leurs jeux et leurs règles : {l}</span>
+    <span data-t="adMailCorps">Pour voir nos enfants, leurs jeux et leurs règles dans Ludiworld : ouvre ce lien, ou, dans l'appli, « Rejoindre un autre parent » et le code {c} (7 jours, une seule fois). {l}</span>
+    <span data-t="adPartage">Rejoins notre maison dans Ludiworld : le code {c} (7 jours, une seule fois).</span>
     <span data-t="rejointe">C'est fait, vous partagez cette maison.</span>
     <span data-t="erreurApple">La connexion avec Apple n'a pas abouti. Réessayez, ou utilisez votre adresse e-mail.</span>
     <span data-t="erreurLien">Ce lien a expiré ou a déjà servi. Demandez-en un nouveau.</span>
