@@ -1,8 +1,9 @@
 /* Ludiworld, la page sur les données : les textes en anglais (le français est dans index.html). */
 LudiSite.en({
-  docTitle: 'What Ludiworld does with data',
+  docTitle: 'Ludiworld Privacy Policy',
   metaDesc: 'What Ludiworld keeps, where, why, and how to erase it all.',
-  t: 'What Ludiworld does with data',
+  t: 'Privacy Policy',
+  t2: 'What Ludiworld does with data',
   i: 'Ludiworld is made for children, so we keep as little as we can, as close to the family as we can. No ads, no resale, nothing that follows your child from one site to another.',
   a: 'Without an account',
   a1: 'Everything stays on the device: the child\'s first name (or a nickname) and age, their games, play time, records and what each game noted, and the parent code in scrambled form. Without an account, none of this goes over the internet, apart from the anonymous statistics (below). Games receive neither the first name, nor the nickname, nor the age.',
