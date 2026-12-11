@@ -568,7 +568,7 @@ function remplacer(texte, debut, fin, contenu, fichier) {
 function injecter(docs, dossier, cle, titreFR, items, enTitre) {
   const out = {};
   const fHtml = path.join(docs, dossier, 'index.html'), fEn = path.join(docs, dossier, 'en.js');
-  const html = fs.readFileSync(fHtml, 'utf8'), en = fs.readFileSync(fEn, 'utf8');
+  const html = fs.readFileSync(fHtml, 'utf8').replace(/\r\n/g, '\n'), en = fs.readFileSync(fEn, 'utf8').replace(/\r\n/g, '\n');
   const nav = `\n    <nav class="pg-liens" aria-label="${esc(titreFR.replace(/\s*:$/, ''))}"><p data-t="${cle}">${esc(titreFR)} ${liensPage('fr', items, '../')}</p></nav>\n    `;
   out[`${dossier}/index.html`] = remplacer(html, '<!-- pages:debut -->', '<!-- pages:fin -->', nav, fHtml);
   const ligne = `\n  ${cle}: ${JSON.stringify(esc(enTitre) + ' ' + liensPage('en', items, '../'))},\n  `;
