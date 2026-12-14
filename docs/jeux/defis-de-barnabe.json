@@ -11,14 +11,14 @@
     "fr": "La suite du Chemin du Roi. C'est l'été : au bord de la mer, Barnabé a caché des défis d'échecs dans des bouteilles, tout le long de la côte. Léo les ouvre un par un : prendre ce qui traîne, mettre ses pièces à l'abri, faire échec, trouver le mat, la fourchette, empêcher le mat. Au phare, Barnabé l'attend pour un vrai match.",
     "en": "The sequel to The King's Path. It is summer: by the sea, Barnabé has hidden chess challenges in bottles all along the coast. Leo opens them one by one: take what is left undefended, move pieces to safety, give check, find the mate, the fork, stop a mate. At the lighthouse, Barnabé waits for a real match."
   },
-  "url": "https://pikifou.github.io/ludigames/defis-de-barnabe/",
+  "url": "https://jeux.ludiworld.app/defis-de-barnabe/",
   "screenshots": [
     { "src": "img/defis-de-barnabe-1.webp", "alt": { "fr": "Au port, Barnabé demande de mettre le cavalier à l'abri, loin des croix", "en": "At the harbour, Barnabé asks Léo to move his knight to safety, away from the crosses" } },
     { "src": "img/defis-de-barnabe-2.webp", "alt": { "fr": "Le chemin le long de la mer : quatre médailles, Léo arrive aux cabanes", "en": "The path along the sea: four medals, Léo reaches the huts" } },
     { "src": "img/defis-de-barnabe-3.webp", "alt": { "fr": "Le match au phare : Barnabé prévient Léo d'un coup risqué", "en": "The match at the lighthouse: Barnabé warns Léo about a risky move" } }
   ],
   "screens": "portrait",
-  "icon": "https://pikifou.github.io/ludigames/defis-de-barnabe/icons/icon-512.png",
+  "icon": "https://jeux.ludiworld.app/defis-de-barnabe/icons/icon-512.png",
   "color": "#2f8f9a",
   "author": {
     "name": "Julien",

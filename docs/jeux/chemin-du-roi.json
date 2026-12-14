@@ -11,8 +11,8 @@
     "fr": "Léo a trouvé un vieux jeu d'échecs au grenier. Barnabé, le vieux voisin, lui apprend comment bouge chaque pièce, en ramassant des étoiles sur le plateau. Puis ses amis prennent le relais, chacun avec un secret : la course des pions, prendre les pièces, éviter les pièges, l'échec, l'échec et mat, le roque. Au bout du chemin, une vraie partie contre Barnabé, qui aide l'enfant pendant le match.",
     "en": "Leo found an old chess set in the attic. Barnabé, the old neighbour, teaches him how each piece moves, by collecting stars on the board. Then his friends take over, each with a secret: the pawn race, capturing, avoiding traps, check, checkmate, castling. At the end of the path, a real game against Barnabé, who helps the child during the match."
   },
-  "url": "https://pikifou.github.io/ludigames/chemin-du-roi/",
-  "icon": "https://pikifou.github.io/ludigames/chemin-du-roi/icons/icon-512.png",
+  "url": "https://jeux.ludiworld.app/chemin-du-roi/",
+  "icon": "https://jeux.ludiworld.app/chemin-du-roi/icons/icon-512.png",
   "screenshots": [
     { "src": "img/chemin-du-roi-1.webp", "alt": { "fr": "Barnabé apprend à Léo comment bouge la tour", "en": "Barnabé teaches Léo how the rook moves" } },
     { "src": "img/chemin-du-roi-2.webp", "alt": { "fr": "Le chemin des leçons : quatre médailles, et le fort de Sacha s'ouvre", "en": "The path of lessons: four medals, and Sacha's fort opens" } },

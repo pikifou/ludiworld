@@ -59,6 +59,14 @@
   ],
   "rewrites": [
     {
+      "source": "/transfert-jeux.html",
+      "destination": "https://pikifou.github.io/ludiworld/transfert-jeux.html"
+    },
+    {
+      "source": "/transfert-jeux.js",
+      "destination": "https://pikifou.github.io/ludiworld/transfert-jeux.js"
+    },
+    {
       "source": "/pluie-de-cochons/",
       "destination": "https://pikifou.github.io/pluie-de-cochons/"
     },

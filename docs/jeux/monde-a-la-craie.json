@@ -8,8 +8,8 @@
     "fr": "Un nom de pays s'écrit à la craie au tableau : trouve-le sur la carte et touche-le. Continent par continent, entraîne-toi en manches de douze pays, puis passe l'épreuve : tous les pays, chacun une fois, pour une médaille d'or, d'argent ou de bronze et le tampon du carnet de voyage de Nina. Après chaque réponse, un petit « Le savais-tu ? » fait connaître le pays. Et pour regarder sans être interrogé, on touche les pays pour lire leur nom, leur capitale et trois petits secrets.",
     "en": "A country's name is written in chalk on the board: find it on the map and tap it. Continent by continent, practise in rounds of twelve countries, then take the challenge: every country, each one once, for a gold, silver or bronze medal and a stamp in Nina's travel book. After each answer, a short “Did you know?” helps them remember the country. And to look around without being quizzed, tap the countries to read their name, their capital and three little secrets."
   },
-  "url": "https://pikifou.github.io/ludigames/monde-a-la-craie/",
-  "icon": "https://pikifou.github.io/ludigames/monde-a-la-craie/icons/icon-512.png",
+  "url": "https://jeux.ludiworld.app/monde-a-la-craie/",
+  "icon": "https://jeux.ludiworld.app/monde-a-la-craie/icons/icon-512.png",
   "screenshots": [
     { "src": "img/monde-a-la-craie-1.webp", "alt": { "fr": "L'Europe : l'Allemagne est trouvée, et un « Le savais-tu ? » s'ouvre", "en": "Europe: Germany is found, and a \"Did you know?\" opens" } },
     { "src": "img/monde-a-la-craie-2.webp", "alt": { "fr": "L'épreuve de l'Asie : chaque pays une fois, sans aide", "en": "The Asia challenge: every country once, with no help" } },

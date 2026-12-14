@@ -8,8 +8,8 @@
     "fr": "Un petit village qui traverse toute l'histoire, du premier feu jusqu'au décollage d'une fusée. On construit, on découvre l'agriculture, le fer, la vapeur, l'électricité, et le village devient une ville sous ses yeux.",
     "en": "A small village travelling through all of history, from the first fire to a rocket launch. Build, discover farming, iron, steam and electricity, and watch the village become a city."
   },
-  "url": "https://pikifou.github.io/du-feu-a-la-fusee/",
-  "icon": "https://pikifou.github.io/du-feu-a-la-fusee/icone-512.png",
+  "url": "https://jeux.ludiworld.app/du-feu-a-la-fusee/",
+  "icon": "https://jeux.ludiworld.app/du-feu-a-la-fusee/icone-512.png",
   "screenshots": [
     { "src": "img/du-feu-a-la-fusee-1.webp", "alt": { "fr": "Un village de l'âge de pierre", "en": "A Stone Age village" } },
     { "src": "img/du-feu-a-la-fusee-2.webp", "alt": { "fr": "Découverte : la chasse et la pêche", "en": "Discovery: hunting and fishing" } },

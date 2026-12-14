@@ -11,8 +11,8 @@
     "fr": "Accompagne un petit gardien dans cinq mondes pour installer lucioles, pandas, hiboux, moutons et chats. Un animal par ligne, colonne et enclos, sans se toucher : 100 énigmes, d’abord très simples, puis de plus en plus dures.",
     "en": "Join a little keeper across five worlds to settle fireflies, pandas, owls, sheep and cats. One animal per row, column and enclosure, without touching: 100 puzzles, very simple at first, then harder and harder."
   },
-  "url": "https://pikifou.github.io/les-petits-enclos/",
-  "icon": "https://pikifou.github.io/les-petits-enclos/icon-512.png",
+  "url": "https://jeux.ludiworld.app/les-petits-enclos/",
+  "icon": "https://jeux.ludiworld.app/les-petits-enclos/icon-512.png",
   "screenshots": [
     { "src": "img/les-petits-enclos-1.webp", "alt": { "fr": "Le Bois des Lucioles : on pose une luciole, et des croix barrent les cases interdites", "en": "The Firefly Wood: place a firefly, and crosses mark the squares now ruled out" } },
     { "src": "img/les-petits-enclos-2.webp", "alt": { "fr": "Le Jardin des Chats : chaque grille finie ramène ses chats dans leur parc", "en": "The Cat Garden: each finished grid brings its cats back to their pen" } },
@@ -84,7 +84,7 @@
   "kit": true,
   "embed": true,
   "source": {
-    "card": "https://pikifou.github.io/les-petits-enclos/ludi.json",
+    "card": "https://jeux.ludiworld.app/les-petits-enclos/ludi.json",
     "imported": "2026-11-11"
   }
 }

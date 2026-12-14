@@ -3325,6 +3325,49 @@
     versParent(o);
   });
 
+  // ---------- Les sauvegardes des jeux changent d'adresse ----------
+  // Les jeux passent de pikifou.github.io à jeux.ludiworld.app (Julien, 2026-12-14). Le navigateur range la mémoire d'un jeu
+  // par adresse : une fois par appareil, l'appli recopie en arrière-plan ce que les jeux ont gardé à l'ancienne adresse
+  // vers la nouvelle (docs/transfert-jeux.js), sans rien écraser. Seulement sur ludiworld.app (sur l'ancienne adresse,
+  // dans un aperçu ou sur le serveur de dev, rien), jamais pendant une partie ; un échec se retente à l'ouverture suivante.
+  var TRANSFERT = window.LUDI_TRANSFERT || { de: 'https://pikifou.github.io/ludiworld/transfert-jeux.html', vers: 'https://jeux.ludiworld.app/transfert-jeux.html' };
+  var TRANSFERT_FAIT = 'ludiworld.transfertJeux';
+  function transfererSauvegardes() {
+    try { if (localStorage.getItem(TRANSFERT_FAIT)) return; } catch (e) { return; }
+    if (!window.LUDI_TRANSFERT && location.origin !== 'https://ludiworld.app') return;
+    if (playing || !navigator.onLine) return;
+    var de = new URL(TRANSFERT.de).origin, vers = new URL(TRANSFERT.vers).origin, cadres = [], fini = false;
+    function cadre(src) {
+      var f = el('iframe', { src: src, title: '', 'aria-hidden': 'true', tabindex: '-1', sandbox: 'allow-scripts allow-same-origin',
+        style: 'position:absolute;width:1px;height:1px;border:0;left:-9999px;top:0;visibility:hidden' });
+      document.body.appendChild(f); cadres.push(f); return f;
+    }
+    function finir(ok) {
+      if (fini) return; fini = true;
+      window.removeEventListener('message', ecoute);
+      cadres.forEach(function (f) { if (f.parentNode) f.parentNode.removeChild(f); });
+      if (ok) try { localStorage.setItem(TRANSFERT_FAIT, new Date().toISOString()); } catch (e) { /* rien */ }
+    }
+    var lu = null, ecrire = null;
+    function ecoute(e) {
+      var d = e.data;
+      if (!d || typeof d.type !== 'string') return;
+      if (e.origin === de && d.type === 'ludi:transfert-lu' && !lu) {
+        lu = d.cles || {};
+        if (!Object.keys(lu).length) return finir(true);   // rien n'a été joué à l'ancienne adresse
+        ecrire = cadre(TRANSFERT.vers + '#ecrire');
+      } else if (e.origin === vers && d.type === 'ludi:transfert-pret' && lu && ecrire && e.source === ecrire.contentWindow) {
+        ecrire.contentWindow.postMessage({ type: 'ludi:transfert-ecrire', cles: lu }, vers);
+      } else if (e.origin === vers && d.type === 'ludi:transfert-ecrit' && ecrire && e.source === ecrire.contentWindow) {
+        finir(true);
+      }
+    }
+    window.addEventListener('message', ecoute);
+    cadre(TRANSFERT.de + '#lire');
+    setTimeout(function () { finir(false); }, 20000);
+  }
+  setTimeout(transfererSauvegardes, window.LUDI_TRANSFERT ? 300 : 4000);
+
   // Pour les tests et la démo : avancer le temps de jeu d'aujourd'hui sans attendre (console).
   window.ludiDemo = {
     ajouter: function (id, minutes) { addTime(id, minutes * MIN); flushStore(); render(); },

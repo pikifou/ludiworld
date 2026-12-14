@@ -8,8 +8,8 @@
     "fr": "Cinq monstres chantent une petite chanson qui grandit d'une note à chaque tour : retiens-la et rejoue-la en les touchant. Seul pour battre son record, ou à deux chacun son tour, et le premier qui se trompe a perdu.",
     "en": "Five monsters sing a little song that grows by one note every turn: remember it and play it back by tapping them. Alone to beat your best, or two players taking turns, and the first one to make a mistake loses."
   },
-  "url": "https://pikifou.github.io/simon-des-monstres/",
-  "icon": "https://pikifou.github.io/simon-des-monstres/icons/icon-512.png",
+  "url": "https://jeux.ludiworld.app/simon-des-monstres/",
+  "icon": "https://jeux.ludiworld.app/simon-des-monstres/icons/icon-512.png",
   "screenshots": [
     { "src": "img/simon-des-monstres-1.webp", "alt": { "fr": "L'étoile chante sa note : on écoute la chanson", "en": "The star sings its note: listen to the song" } },
     { "src": "img/simon-des-monstres-2.webp", "alt": { "fr": "À toi de rejouer la chanson : 7 notes, bientôt le concert", "en": "Your turn to play the song back: 7 notes, the concert is close" } },

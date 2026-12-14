@@ -25,6 +25,7 @@ OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "captures")
 GAMES = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
 OUT.mkdir(parents=True, exist_ok=True)
 BASE = "https://pikifou.github.io"
+JEUX = "https://jeux.ludiworld.app"   # l'adresse des jeux (Julien, 2026-12-14) : /<jeu>/ sert le jeu, qu'il soit seul dans son dépôt ou dans ludigames
 APP = BASE + "/ludiworld/app/"   # l'appli ; le site est à la racine (Julien, 2026-11-18)
 PIN = "2580"
 # Les jeux du catalogue d'essai : ceux de docs/jeux/index.json, plus le faux jeu « jeu-kit » (le test suit le catalogue).
@@ -44,7 +45,7 @@ Ludi.onPause(function(r){document.getElementById('msg').textContent='pause '+r})
 FAKE_CARD = {
     "ludi": 1, "id": "jeu-kit", "status": "draft",
     "title": {"fr": "Jeu kit", "en": "Kit game"}, "pitch": {"fr": "Test.", "en": "Test."},
-    "url": BASE + "/jeu-kit/", "icon": BASE + "/ludiworld/icons/ludiworld-512.png", "color": "#334455",
+    "url": JEUX + "/jeu-kit/", "icon": BASE + "/ludiworld/icons/ludiworld-512.png", "color": "#334455",
     "author": {"name": "Test"}, "languages": ["fr"], "age": {"min": 6, "max": 9}, "reading": "none",
     "learning": {"level": "core", "domains": ["maths.multiplication"]},
     "session": {"minutes": [1, 2], "natural_end": True},
@@ -62,8 +63,10 @@ APRES_FR = "Et si tu dessinais un cochon dans une grange\u00a0?"
 
 
 def serve(route):
-    url = route.request.url
-    path = url[len(BASE):].split("?")[0]
+    return serve_chemin(route, route.request.url[len(BASE):].split("?")[0])
+
+
+def serve_chemin(route, path):
     if path.startswith("/jeu-kit/"):
         return route.fulfill(body=FAKE_GAME, content_type="text/html")
     if path == "/ludiworld/jeux/index.json":
@@ -88,6 +91,17 @@ def serve(route):
     if not f.exists():
         return route.fulfill(status=404, body="")
     return route.fulfill(body=f.read_bytes(), content_type=mimetypes.guess_type(str(f))[0] or "application/octet-stream")
+
+
+def serve_jeux(route):
+    """jeux.ludiworld.app/<jeu>/... : le même disque que pikifou.github.io/<jeu>/, ou /ludigames/<jeu>/ pour les jeux regroupés."""
+    path = route.request.url[len(JEUX):].split("?")[0]
+    jeu = path.strip("/").split("/", 1)[0]
+    if jeu == "jeu-kit":
+        return route.fulfill(body=FAKE_GAME.replace('src="/ludiworld/kit/ludi.js"', 'src="' + BASE + '/ludiworld/kit/ludi.js"'), content_type="text/html")
+    if GAMES and not (GAMES / jeu).is_dir() and (GAMES / "ludigames" / jeu).is_dir():
+        path = "/ludigames" + path
+    return serve_chemin(route, path)
 
 
 def famille(fin="douce", max_kit=None, fini_pluie=False):
@@ -399,6 +413,7 @@ def retour_android(page):
 def contexte(browser, store=None, nuage=None, sw="block", **opts):
     ctx = browser.new_context(service_workers=sw, locale="fr-FR", **opts)
     ctx.route(BASE + "/**", serve)
+    ctx.route(JEUX + "/**", serve_jeux)
     ctx.add_init_script(MUET)
     # Ce parcours sert le site sous l'ancienne adresse (pikifou.github.io) : pas de déménagement vers ludiworld.app ici.
     ctx.add_init_script("window.LUDI_DEMENAGER = false; window.LUDI_PREMIERS_PAS = false;")  # le bloc des premiers pas a son propre test (tests/premiers_pas.py)
@@ -699,7 +714,7 @@ def porte_sorties(browser, formats, errors):
         page.wait_for_selector("#player:not([hidden]) iframe")
         jeu_cadre = None
         for _ in range(40):
-            jeu_cadre = next((f for f in page.frames if f.url.startswith(BASE + "/jeu-kit/")), None)
+            jeu_cadre = next((f for f in page.frames if f.url.startswith(JEUX + "/jeu-kit/")), None)
             if jeu_cadre and jeu_cadre.evaluate("!!window.__welcome"):
                 break
             page.wait_for_timeout(100)
@@ -2287,8 +2302,17 @@ def run():
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(APP)
             page.locator(".tuile", has_text="Le Monde à la craie").click()
-            page.wait_for_function("document.querySelector('#player iframe')?.contentWindow?.jeu?.pret", timeout=15000)
-            cadre = next(fr for fr in page.frames if "/ludigames/monde-a-la-craie/" in fr.url)
+            # Le jeu est sur jeux.ludiworld.app, une autre adresse que l'appli : on le lit par son cadre.
+            for _ in range(150):
+                cadre = next((fr for fr in page.frames if fr.url.startswith(JEUX + "/monde-a-la-craie/")), None)
+                try:
+                    if cadre and cadre.evaluate("!!(window.jeu && jeu.pret)"):
+                        break
+                except Exception:
+                    pass
+                page.wait_for_timeout(100)
+            else:
+                raise AssertionError("le Monde à la craie ne démarre pas")
             assert cadre.evaluate("Ludi.inLauncher()"), "le kit sait qu'il est dans Ludiworld"
             # Le prénom n'est plus donné aux jeux (Julien, 2026-12-03) : le jeu marche sans, et ne l'affiche nulle part.
             cadre.wait_for_function("jeu.app.joueur === null && Ludi.player() === null", timeout=3000)
@@ -3109,7 +3133,7 @@ def run():
         jeu = page.frame_locator("#player iframe")
         jeu.locator("#b").click()
         page.wait_for_timeout(300)
-        jeu_cadre = next(f for f in page.frames if f.url.startswith(BASE + "/jeu-kit/"))
+        jeu_cadre = next(f for f in page.frames if f.url.startswith(JEUX + "/jeu-kit/"))
         sorties = jeu_cadre.evaluate("""() => {
           const o = {};
           try { o.fenetre = window.open('https://exemple.test/') === null ? 'bloquee' : 'ouverte'; } catch (e) { o.fenetre = e.name; }

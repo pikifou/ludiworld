@@ -8,8 +8,8 @@
     "fr": "Une grange de 7 sur 8 : combien de cochons ? Tape ta réponse et autant de cochons tombent du ciel. Il en manque, c'est juste, ou ça déborde.",
     "en": "A 7 by 8 barn: how many pigs? Type your answer and that many pigs fall from the sky. Too few, just right, or overflowing."
   },
-  "url": "https://pikifou.github.io/pluie-de-cochons/",
-  "icon": "https://pikifou.github.io/pluie-de-cochons/icon-512.png",
+  "url": "https://jeux.ludiworld.app/pluie-de-cochons/",
+  "icon": "https://jeux.ludiworld.app/pluie-de-cochons/icon-512.png",
   "screenshots": [
     { "src": "img/pluie-de-cochons-1.webp", "alt": { "fr": "Les cochons remplissent la grange", "en": "Pigs fill up the barn" } },
     { "src": "img/pluie-de-cochons-2.webp", "alt": { "fr": "La grange montre le bon résultat", "en": "The barn shows the right answer" } },

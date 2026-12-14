@@ -8,8 +8,8 @@
     "fr": "Une sorcière a enfermé le chat en haut de sa tour. Avec un aimant, attire les chevaliers dans les trous, ouvre les verrous et lâche les épées pour monter les 100 salles.",
     "en": "A witch has locked the cat at the top of her tower. With a magnet, pull knights into pits, open locks and drop swords to climb 100 rooms."
   },
-  "url": "https://pikifou.github.io/tour-aimants/",
-  "icon": "https://pikifou.github.io/tour-aimants/icon-512.png",
+  "url": "https://jeux.ludiworld.app/tour-aimants/",
+  "icon": "https://jeux.ludiworld.app/tour-aimants/icon-512.png",
   "screenshots": [
     { "src": "img/tour-aimants-1.webp", "alt": { "fr": "L'aimant attire le chevalier, la limaille montre sa force", "en": "The magnet pulls the knight, iron filings show its force" } },
     { "src": "img/tour-aimants-2.webp", "alt": { "fr": "La tour : une fenêtre s'allume à chaque étage réussi", "en": "The tower: a window lights up for each floor done" } },

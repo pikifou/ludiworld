@@ -32,6 +32,18 @@ def verifier(cond, message):
         echecs.append(message)
 
 
+def attendre_son(page, game, cond, delai=8000):
+    # Le jeu est sur jeux.ludiworld.app, une autre adresse que l'appli : on le lit par son cadre, pas par contentDocument.
+    for _ in range(delai // 100):
+        try:
+            if cond(game.locator("#son").inner_text(timeout=200)):
+                return
+        except Exception:
+            pass
+        page.wait_for_timeout(100)
+    raise AssertionError("le jeu n'a pas reçu le son attendu")
+
+
 def son_jeu(game):
     return json.loads(game.locator("#son").inner_text())
 
@@ -52,7 +64,7 @@ with sync_playwright() as pw:
         page.locator(".tuile", has_text="Jeu kit").click()
         game = page.frame_locator("#player iframe")
         game.locator("#son").wait_for()
-        page.wait_for_function("() => document.querySelector('#player iframe').contentDocument.getElementById('son').textContent.length > 2")
+        attendre_son(page, game, lambda t: len(t) > 2)
         verifier(son_jeu(game) == {"musique": True, "bruitages": True, "voix": True}, "au départ, le jeu reçoit le son tout allumé")
 
         # 2. Le bouton du jeu change le réglage de la maison.
@@ -78,7 +90,7 @@ with sync_playwright() as pw:
         # 4. Le jeu rouvert reçoit le nouveau réglage.
         page.locator(".tuile", has_text="Jeu kit").click()
         game = page.frame_locator("#player iframe")
-        page.wait_for_function("() => { const d = document.querySelector('#player iframe').contentDocument; return d && d.getElementById('son') && d.getElementById('son').textContent.includes('\"voix\":false'); }", timeout=8000)
+        attendre_son(page, game, lambda t: '"voix":false' in t)
         verifier(son_jeu(game) == {"musique": True, "bruitages": True, "voix": False}, "le jeu rouvert reçoit le réglage de la maison")
         page.go_back()
         page.wait_for_selector("#e-son")
