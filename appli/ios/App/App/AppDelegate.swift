@@ -121,6 +121,8 @@ final class EssaiCadre: NSObject, WKScriptMessageHandler {
           if (window.top === window) {
             window.addEventListener('message', function (e) {
               if (e.data && e.data.ludiEssai) dire('la page a reçu un message de ' + e.origin + ' (cible ' + e.data.cible + ')');
+              if (e.data && typeof e.data.type === 'string' && e.data.type.indexOf('ludi:') === 0)
+                dire('le kit du jeu parle à l\\'appli : ' + e.data.type + ' (jeu ' + e.data.game + ', kit ' + (e.data.kit || '?') + ') depuis ' + e.origin);
             });
             window.addEventListener('load', function () {
               dire('page ' + location.href + ' ; origine ' + location.origin);
