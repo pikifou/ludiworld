@@ -76,6 +76,17 @@
     return out;
   }
 
+  function premiersPas(a, b) {
+    if (!a && !b) return null;
+    if (!a || !b) return copie(a || b);
+    var out = {};
+    var depuis = [a.depuis, b.depuis].filter(function (x) { return Number(x) > 0; });
+    if (depuis.length) out.depuis = Math.min.apply(null, depuis);
+    ['masque', 'parent'].forEach(function (k) { var v = maxNombres(a[k], b[k]); if (v) out[k] = v; });
+    ['non', 'notes'].forEach(function (k) { var v = parCle(a[k], b[k], maxNombres); if (Object.keys(v).length) out[k] = v; });
+    return out;
+  }
+
   function fusionner(local, distant) {
     if (!local) return distant ? copie(distant) : null;
     if (!distant) return copie(local);
@@ -90,6 +101,13 @@
     var reunis = parCle(local.reunis, distant.reunis, function (a) { return a; });
     if (Object.keys(reunis).length) out.reunis = reunis; else delete out.reunis;
     function renumeroter(e) { return reunis[e.id] ? Object.assign({}, e, { id: reunis[e.id] }) : e; }
+
+    // Les appareils reliés au compte ({ numéro tiré au hasard : première synchro }) : on les réunit, jamais de perte.
+    var appareils = parCle(local.appareils, distant.appareils, function (a, b) { return Math.min(Number(a) || 0, Number(b) || 0) || maxNombres(a, b); });
+    if (Object.keys(appareils).length) out.appareils = appareils; else delete out.appareils;
+    // Les premiers pas : le départ le plus ancien, « Masquer » et « Pas pour moi » gardés d'où qu'ils viennent.
+    var pp = premiersPas(local.premiersPas, distant.premiersPas);
+    if (pp) out.premiersPas = pp; else delete out.premiersPas;
 
     var parId = {}, ordre = [];
     [(local.enfants || []).map(renumeroter), (distant.enfants || []).map(renumeroter)].forEach(function (liste) {

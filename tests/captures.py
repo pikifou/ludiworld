@@ -396,7 +396,7 @@ def contexte(browser, store=None, nuage=None, sw="block", **opts):
     ctx.route(BASE + "/**", serve)
     ctx.add_init_script(MUET)
     # Ce parcours sert le site sous l'ancienne adresse (pikifou.github.io) : pas de déménagement vers ludiworld.app ici.
-    ctx.add_init_script("window.LUDI_DEMENAGER = false;")
+    ctx.add_init_script("window.LUDI_DEMENAGER = false; window.LUDI_PREMIERS_PAS = false;")  # le bloc des premiers pas a son propre test (tests/premiers_pas.py)
     # Sans faux Supabase, pas de compte : ce sont les parcours de toujours, quelle que soit la configuration du site.
     ctx.add_init_script("window.LUDI_NUAGE = %s;" % json.dumps({"url": nuage.URL, "cle": "cle-publique"} if nuage else {"url": "", "cle": ""}))
     if nuage:

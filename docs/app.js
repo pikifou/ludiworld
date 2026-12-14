@@ -78,6 +78,10 @@
     etoile: '<path d="M12 2.8l2.85 5.95 6.55.85-4.8 4.55 1.2 6.5L12 17.5l-5.8 3.15 1.2-6.5-4.8-4.55 6.55-.85z" stroke-linejoin="round"/>',
     // Le pouce (« Ce jeu vous plaît ? ») : levé ; baissé, c'est le même tourné (le CSS le fait). Même couleur pour les deux.
     pouce: '<rect x="2.5" y="10" width="4.2" height="11" rx="1.2" fill="currentColor"/><path d="M8.4 20.6V10.4l4.3-7a1.6 1.6 0 0 1 2.2-.5c1.2.8 1.6 2.2 1.2 3.5l-1.1 3.4h5a2.1 2.1 0 0 1 2.1 2.5l-1.4 7.1a2.1 2.1 0 0 1-2.1 1.7z" fill="currentColor"/>',
+    // Une tablette : jouer sur un autre appareil (premiers pas).
+    tablette: '<rect x="4" y="2.8" width="16" height="18.4" rx="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="17.6" r="1.3" fill="currentColor"/>',
+    // Deux personnes : inviter un parent (premiers pas).
+    parents: '<circle cx="8.5" cy="7.5" r="3.2" fill="currentColor"/><circle cx="16.5" cy="8.5" r="2.7" fill="currentColor"/><path d="M2.5 20.5c0-3.6 2.7-6.3 6-6.3s6 2.7 6 6.3z" fill="currentColor"/><path d="M15.4 20.5c0-2.3-.6-4.2-1.7-5.6a5 5 0 0 1 2.8-.8c2.8 0 5 2.3 5 5.3v1.1z" fill="currentColor"/>',
     // Une bulle : « Un avis ? ».
     bulle: '<path d="M4.2 3.8h15.6a1.9 1.9 0 0 1 1.9 1.9v9.8a1.9 1.9 0 0 1-1.9 1.9h-8.6l-5 3.8v-3.8h-2a1.9 1.9 0 0 1-1.9-1.9V5.7a1.9 1.9 0 0 1 1.9-1.9z" fill="currentColor"/><circle cx="8" cy="10.6" r="1.35" fill="#1d2b4f"/><circle cx="12" cy="10.6" r="1.35" fill="#1d2b4f"/><circle cx="16" cy="10.6" r="1.35" fill="#1d2b4f"/>'
   };
@@ -331,17 +335,21 @@
     var root = vues.accueil;
     root.textContent = '';
     window.scrollTo(0, 0);
-    var N = 4;
-    function nav(canNext, onNext) {
+    // acc.ajout : un enfant de plus, depuis « C'est prêt » (premiers pas) : prénom, jeux, temps, puis retour à « C'est prêt ».
+    var N = acc.ajout ? 3 : 4;
+    function nav(canNext, onNext, texte) {
       return el('div', { class: 'a-nav' }, [
-        el('button', { type: 'button', class: 'btn-ghost', text: t('hello.prev'), onclick: function () { acc.step--; renderAccueil(); } }),
-        el('button', { type: 'button', class: 'btn-sun', disabled: !canNext, onclick: onNext || function () { acc.step++; renderAccueil(); } }, [t('hello.next')])
+        el('button', { type: 'button', class: 'btn-ghost', text: t('hello.prev'), onclick: function () {
+          if (acc.ajout && acc.step === 1) { acc = accVide(); acc.step = 5; } else acc.step--;
+          renderAccueil();
+        } }),
+        el('button', { type: 'button', class: 'btn-sun', disabled: !canNext, onclick: onNext || function () { acc.step++; renderAccueil(); } }, [texte || t('hello.next')])
       ]);
     }
     function frame(img, kids, cls) {
       return el('div', { class: 'a-cadre ' + (cls || '') }, [
         el('div', { class: 'a-illu', 'aria-hidden': 'true' }, [el('img', { src: img, alt: '' })]),
-        el('div', { class: 'a-contenu' }, [el('p', { class: 'a-etape', text: t('hello.step', { i: acc.step, n: N }) })].concat(kids))
+        el('div', { class: 'a-contenu' }, [el('p', { class: 'a-etape', text: t(acc.ajout ? 'pas.ajoutEtape' : 'hello.step', { i: acc.step, n: N }) })].concat(kids))
       ]);
     }
 
@@ -461,7 +469,7 @@
         el('p', { class: 'a-jours-mots', text: joursEnMots(acc.libres) }),
         el('p', { class: 'champ-label', text: t('parent.endTitle') }),
         finCards(acc.fin, Temps.REGLES_DEFAUT.grace, function (v) { acc.fin = v; renderAccueil(); }),
-        nav(true)
+        acc.ajout ? nav(true, finirAjout, t('pas.ajoutFini', { n: acc.nom.trim() })) : nav(true)
       ]));
       return;
     }
@@ -486,6 +494,7 @@
           planifierSynchro();
           noterUsage('preparation_finie', null, { jeux: Object.keys(jeux).length });
           noterUsage('profil_cree', null, { premier: true }); // le premier enfant de l'appareil (roadmap, jalon 1 : l'activation)
+          pasDemarrer();
           acc.step = 5; renderAccueil();
         }),
         el('div', { class: 'a-nav' }, [el('button', { type: 'button', class: 'btn-ghost', text: t('hello.prev'), onclick: function () { acc.pin1 = null; acc.step--; renderAccueil(); } })])
@@ -494,21 +503,219 @@
     }
 
     var nom = fam() ? fam().enfant.nom : acc.nom;
-    var compteEnLigne = Nuage && Nuage.actif() && !Nuage.connecte();
     root.appendChild(el('div', { class: 'a-cadre a-fin' }, [
       el('div', { class: 'a-illu', 'aria-hidden': 'true' }, [el('img', { src: 'img/marmotte-salut.webp', alt: '' })]),
       el('div', { class: 'a-contenu' }, [
         el('h2', { text: t('hello.doneTitle') }),
         el('p', { class: 'a-lead', text: t('hello.doneText', { n: nom }) }),
-        el('p', { class: 'note' }, [icon('lock'), t('hello.doneLock', { n: nom })]),
         el('button', { type: 'button', class: 'btn-sun big', onclick: function () { show('enfant'); } }, [t('hello.doneGo')]),
-        compteEnLigne ? el('p', { class: 'a-compte-ligne' }, [t('hello.doneAccount') + ' ', el('a', { class: 'lien', href: 'compte/#creer', text: t('hello.doneAccountGo') })]) : null,
+        // Les premiers pas (Julien, 11 décembre 2026) : un autre enfant, un autre appareil, un autre parent. Le compte se crée en route.
+        pasCartes(),
+        Nuage && Nuage.actif() ? null : el('p', { class: 'a-compte-ligne' }, [t('hello.doneAccount') + ' ', el('a', { class: 'lien', href: 'compte/#creer', text: t('hello.doneAccountGo') })]),
+        el('p', { class: 'note a-verrou' }, [icon('lock'), t('hello.doneLock', { n: nom })]),
         // Les statistiques anonymes, dites dès la préparation (Julien, 2026-11-23 : « ça va avec la transparence des données »).
         // Le code vient d'être choisi sur cet écran : « Réglages » s'ouvre sans le redemander.
         el('p', { class: 'a-compte-ligne a-stats-ligne' }, [t('hello.doneStats') + ' ',
           el('button', { type: 'button', class: 'lien', 'data-action': 'stats-reglages', text: t('hello.doneStatsGo'), onclick: function () { ouvrirCarnet('reglages'); } })])
       ])
     ]));
+  }
+
+  // =====================================================================
+  // Les premiers pas (Julien, 11 décembre 2026 ; factory/pret-testeurs/premiers-pas/cahier-des-charges.md)
+  // Trois actions : ajouter un enfant, jouer sur un autre appareil, inviter un parent. Trois cartes sur « C'est prêt »,
+  // et « Pour bien commencer » en haut de Mes jeux pendant 14 jours (ou jusqu'à « Masquer », ou tout fait).
+  // Dans le foyer (copie en ligne) : premiersPas { depuis, masque, parent, non: { pas: date }, notes: { pas: date } },
+  // et appareils { numéro tiré au hasard : date } (sans nom ni modèle), réunis par synchro.js.
+  // =====================================================================
+  var PAS = ['enfant', 'appareil', 'parent'];
+  var PAS_ICO = { enfant: 'plus', appareil: 'tablette', parent: 'parents' };
+  var PAS_DUREE = 14 * 24 * 3600 * 1000;
+  var CLE_APPAREIL = 'ludiworld.appareilCopie'; // pas 'ludiworld.appareil' : c'est le numéro des statistiques, qu'on ne relie jamais au compte
+  var CLE_INTENTION = 'ludiworld.intention';
+  var suisInvite = false, adultesLus = 0, pasVus = {};
+  function numeroAppareil() {
+    var n = null;
+    try { n = localStorage.getItem(CLE_APPAREIL); } catch (e) { /* rien */ }
+    if (!n) {
+      var b = new Uint8Array(6); window.crypto.getRandomValues(b);
+      n = 'a' + Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      try { localStorage.setItem(CLE_APPAREIL, n); } catch (e) { /* rien */ }
+    }
+    return n;
+  }
+  // Un appareil se compte à sa première synchro : deux numéros, et « Jouer sur un autre appareil » est fait.
+  function compterAppareil() {
+    var h = foyer(); if (!h) return;
+    var n = numeroAppareil();
+    if (h.appareils && h.appareils[n]) return;
+    (h.appareils || (h.appareils = {}))[n] = Date.now();
+    saveStore();
+  }
+  function pasEtat() { var h = foyer(); return h ? (h.premiersPas || (h.premiersPas = {})) : null; }
+  // Les 14 jours partent de la préparation ; pour une maison déjà préparée, de sa prochaine ouverture (Julien, 11 décembre).
+  function pasDemarrer() { var p = pasEtat(); if (p && !p.depuis) { p.depuis = Date.now(); saveStore(); } }
+  function pasFait(k) {
+    var h = foyer(), p = pasEtat();
+    if (k === 'enfant') return h.enfants.length > 1;
+    if (k === 'appareil') return Object.keys(h.appareils || {}).length > 1;
+    return !!p.parent; // l'autre parent a rejoint la maison (pas seulement invité)
+  }
+  function pasPossible(k) { return k === 'enfant' || !!(Nuage && Nuage.actif()); }
+  // Le parent invité retrouve des enfants déjà là : seulement « Jouer sur un autre appareil ».
+  function pasLignes() {
+    var p = pasEtat();
+    return (suisInvite ? ['appareil'] : PAS).filter(function (k) { return pasPossible(k) && !(p.non && p.non[k]); });
+  }
+  function pasVisible() {
+    if (window.LUDI_PREMIERS_PAS === false) return false; // les anciens parcours de tests/captures.py (le bloc a son test à lui)
+    var p = pasEtat();
+    if (!p || !p.depuis || p.masque || Date.now() - p.depuis > PAS_DUREE) return false;
+    var l = pasLignes();
+    return l.length > 0 && l.some(function (k) { return !pasFait(k); });
+  }
+  // Une ligne devient faite : noté une fois pour la maison (statistiques sans nom).
+  function pasNoterFaits() {
+    var p = pasEtat(), neuf = false;
+    PAS.forEach(function (k) {
+      if (!pasFait(k) || (p.notes && p.notes[k])) return;
+      (p.notes || (p.notes = {}))[k] = Date.now(); neuf = true;
+      noterUsage('premiers_pas_fait', null, { pas: k });
+    });
+    if (neuf) saveStore();
+  }
+  function pasVu(ou) { if (pasVus[ou]) return; pasVus[ou] = true; noterUsage('premiers_pas_vu', null, { ou: ou }); }
+  // Les autres adultes de la maison : la ligne « parent » se coche, et on sait si l'on est le parent invité.
+  function pasLireAdultes() {
+    if (!copieActive() || Date.now() - adultesLus < 60000) return;
+    adultesLus = Date.now();
+    Nuage.adultesMaison().then(function (l) {
+      var moi = l.filter(function (a) { return a.moi; })[0];
+      var invite = !!(moi && !moi.createur), p = pasEtat(), change = invite !== suisInvite;
+      suisInvite = invite;
+      if (p && !p.parent && l.some(function (a) { return !a.moi; })) { p.parent = Date.now(); enregistrer(); change = true; }
+      if (!change) return;
+      if (vue === 'parent' && !saisieEnCours()) redessiner();
+      else if (vue === 'accueil') renderAccueil();
+    }).catch(function () { /* hors ligne : on réessaiera */ });
+  }
+  function adresse(chemin) { return new URL(chemin, document.baseURI).href; }
+  function pasAction(k, ou) {
+    noterUsage('premiers_pas_action', null, { pas: k, ou: ou });
+    if (k === 'enfant') {
+      if (vue === 'accueil') {
+        // Depuis « C'est prêt » : le prénom, les jeux et le temps de ce nouvel enfant, puis retour ici. Ses règles partent de celles du premier.
+        var r0 = Temps.regles(foyer().enfants[0].regles);
+        acc = accVide(); acc.ajout = true; acc.step = 1;
+        acc.ecole = r0.ecole; acc.libre = r0.libre; acc.fin = r0.fin; acc.libres = (r0.joursLibres || acc.libres).slice();
+        renderAccueil();
+        return;
+      }
+      allerOnglet('reglages');
+      ajout = { nom: '', age: 7 }; renderParent();
+      var f = document.getElementById('s-nouveau');
+      if (f) f.scrollIntoView({ block: 'center' });
+      return;
+    }
+    // Inviter un parent ou jouer ailleurs demande un compte : on le crée, puis on revient ici continuer (ouvrirCarnet).
+    if (!Nuage.connecte()) {
+      try { sessionStorage.setItem(CLE_INTENTION, k); sessionStorage.setItem('ludiworld.retourCompte', '../app/#reglages'); } catch (e) { /* rien */ }
+      LudiBarre.ouvrirParent();
+      location.href = adresse('compte/#creer');
+      return;
+    }
+    if (k === 'appareil') { ouvrirAppareil(); return; }
+    try { sessionStorage.setItem('ludiworld.retourCompte', '../app/#reglages'); } catch (e) { /* rien */ }
+    LudiBarre.ouvrirParent();
+    location.href = adresse('compte/#adultes');
+  }
+  // Les trois cartes de « C'est prêt » : un dessin, une question, un bouton ; une carte faite se coche.
+  function pasCartes() {
+    if (!foyer()) return null;
+    var l = PAS.filter(pasPossible);
+    pasVu('pret'); pasNoterFaits(); pasLireAdultes();
+    var co = Nuage && Nuage.connecte();
+    return el('div', { class: 'a-pas', 'data-bloc': 'premiers-pas' }, l.map(function (k) {
+      var fait = pasFait(k);
+      return el('div', { class: 'a-pas-carte a-pas-' + k + (fait ? ' fait' : ''), 'data-pas': k }, [
+        el('span', { class: 'a-pas-ico', 'aria-hidden': 'true' }, [icon(fait ? 'check' : PAS_ICO[k])]),
+        el('b', { class: 'a-pas-q', text: t('pas.' + k + 'Carte') }),
+        fait ? el('span', { class: 'a-pas-fait' }, [icon('check'), el('s', { text: t('pas.' + k) }), ' ' + t('pas.fait')])
+          : bouton('btn-ink a-pas-btn', t('pas.' + k), null, function () { pasAction(k, 'pret'); }, { 'data-pas-action': k }),
+        !fait && k !== 'enfant' && !co ? el('span', { class: 'a-pas-note', text: t('pas.compteDabord') }) : null
+      ]);
+    }));
+  }
+  // « Pour bien commencer », en haut de Mes jeux.
+  function blocPremiersPas() {
+    if (!pasVisible()) return null;
+    pasVu('carnet'); pasNoterFaits(); pasLireAdultes();
+    var p = pasEtat();
+    return el('section', { class: 'pa-pas', 'data-bloc': 'premiers-pas' }, [
+      el('h2', { class: 'pa-pas-titre', text: t('pas.titre') }),
+      el('ul', { class: 'pa-pas-lignes' }, pasLignes().map(function (k) {
+        var fait = pasFait(k);
+        return el('li', { class: 'pa-pas-ligne' + (fait ? ' fait' : ''), 'data-pas': k }, [
+          el('span', { class: 'pa-pas-ico', 'aria-hidden': 'true' }, [icon(fait ? 'check' : PAS_ICO[k])]),
+          fait ? el('span', { class: 'pa-pas-nom' }, [el('s', { text: t('pas.' + k) }), el('span', { class: 'pa-pas-fait', text: t('pas.fait') })])
+            : bouton('pa-pas-nom pa-pas-action', t('pas.' + k), 'retour', function () { pasAction(k, 'carnet'); }, { 'data-pas-action': k }),
+          fait ? null : el('button', { type: 'button', class: 'lien pa-pas-non', 'data-pas-non': k, text: t('pas.pasPourMoi'), onclick: function () {
+            (p.non || (p.non = {}))[k] = Date.now();
+            noterUsage('premiers_pas_pas_pour_moi', null, { pas: k });
+            enregistrer(); redessiner();
+          } })
+        ]);
+      })),
+      el('button', { type: 'button', class: 'lien pa-pas-masquer', 'data-pas-masquer': '', text: t('pas.masquer'), onclick: function () {
+        p.masque = Date.now();
+        noterUsage('premiers_pas_masque', null);
+        enregistrer(); redessiner();
+      } })
+    ]);
+  }
+  // L'écran « Jouer sur un autre appareil » : trois étapes, et la façon de se connecter d'ici (sinon : un autre compte).
+  var appDlg = null;
+  function fermerAppareil() { if (appDlg && appDlg.open) { if (appDlg.close) appDlg.close(); else appDlg.removeAttribute('open'); } }
+  function ouvrirAppareil() {
+    if (!appDlg) {
+      appDlg = el('dialog', { id: 'autre-appareil', class: 'gate avis pas-appareil', 'aria-labelledby': 'autre-appareil-t' });
+      document.body.appendChild(appDlg);
+      appDlg.addEventListener('click', function (e) { if (e.target === appDlg) fermerAppareil(); });
+    }
+    appDlg.textContent = '';
+    var m = Nuage.methode(), masque = Nuage.emailMasque ? Nuage.emailMasque() : null;
+    var facon = m === 'apple' ? t('pas.mApple') : m === 'google' ? t('pas.mGoogle') : masque ? t('pas.mEmail', { e: masque }) : t('pas.appEtape2Pareil');
+    var texte = t('pas.appPartage', { m: facon });
+    var msg = el('p', { class: 'pas-copie', role: 'status' });
+    var partager = navigator.share && !natif()
+      ? bouton('btn-sun pas-envoyer', t('pas.appEnvoyer'), null, function () { navigator.share({ title: 'Ludiworld', text: texte }).catch(function () {}); })
+      : navigator.clipboard ? bouton('btn-sun pas-envoyer', t('pas.appCopier'), null, function () {
+        navigator.clipboard.writeText(texte).then(function () { msg.textContent = t('pas.appCopie'); }, function () {});
+      }) : null;
+    var fermer = el('button', { type: 'button', class: 'pa-retour-fermer', 'aria-label': t('pas.fermer'), onclick: fermerAppareil }, [icon('cross')]);
+    appDlg.appendChild(el('div', { class: 'gate-inner avis-inner' }, [
+      fermer,
+      el('h2', { id: 'autre-appareil-t', text: t('pas.appTitre') }),
+      el('ol', { class: 'pas-etapes' }, [
+        el('li', { text: t('pas.appEtape1') }),
+        (function () { var bouts = t('pas.appEtape2').split('{m}'); return el('li', null, [el('span', null, [bouts[0], el('b', { 'data-methode': m || '', text: facon }), bouts[1] || ''])]); })(),
+        el('li', { text: t('pas.appEtape3') })
+      ]),
+      el('p', { class: 'note pas-attention' }, [icon('warn'), t('pas.appAttention')]),
+      partager, msg
+    ]));
+    if (!appDlg.open) { if (appDlg.showModal) appDlg.showModal(); else appDlg.setAttribute('open', ''); }
+    fermer.focus();
+  }
+  function finirAjout() {
+    var jeux = {};
+    Object.keys(acc.jeux).forEach(function (id) { if (acc.jeux[id]) jeux[id] = { max: null }; });
+    var e = nouvelEnfant(acc.nom.trim().slice(0, 24), acc.age, jeux,
+      Temps.regles({ ecole: acc.ecole, libre: acc.libre, fin: acc.fin, joursLibres: acc.libres }));
+    e.maj = Date.now();
+    enregistrer();
+    noterUsage('profil_cree', null, { premier: false });
+    acc = accVide(); acc.step = 5; renderAccueil();
   }
 
   // Les deux façons de s'arrêter, illustrées (préparation et onglet Temps).
@@ -928,6 +1135,10 @@
     var msg = null;
     try { msg = sessionStorage.getItem('ludiworld.toast'); sessionStorage.removeItem('ludiworld.toast'); } catch (e) { /* rien */ }
     if (msg === 'signedOut') noter(t('parent.signedOut'));
+    // Parti créer son compte pour inviter un parent ou jouer ailleurs : on continue tout seul (premiers pas).
+    var intention = null;
+    try { intention = sessionStorage.getItem(CLE_INTENTION); sessionStorage.removeItem(CLE_INTENTION); } catch (e) { /* rien */ }
+    if (intention && PAS.indexOf(intention) !== -1 && Nuage && Nuage.connecte()) setTimeout(function () { pasAction(intention, 'compte'); }, 0);
   }
   function fermerCarnet() {
     LudiBarre.fermerParent();
@@ -1396,7 +1607,9 @@
   // Sans nom, envoyées hors des parties. Le parent peut refuser dans Réglages (foyer().mesures === false, pour toute la maison).
   function mesuresPermises() { var h = foyer(); return !(h && h.mesures === false); }
   // Le serveur de dev de Julien n'envoie rien à la vraie base (le banc d'essai, lui, pose LUDI_NUAGE).
-  var usageEnvoi = !!(Nuage && Nuage.noterUsage) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
+  // Les aperçus de Vercel (*.vercel.app, des essais avant publication) non plus : les essais ne se mêlent pas aux vraies familles.
+  var apercu = /\.vercel\.app$/.test(location.hostname);
+  var usageEnvoi = !!(Nuage && Nuage.noterUsage) && !apercu && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
   var versionAppli = '';
   // Le numéro de version, tout petit en bas à droite (Julien, 2026-12-01) : celui de l'appli du store
   // (« Android 1.1.0 », par le pont de Capacitor) s'il y en a une, puis celui du site (le cache du service worker, sinon sw.js).
@@ -1451,6 +1664,7 @@
     reunionVue = true;
     synchroEnCours = avant.then(function (r) {
       if (r) { store.famille = LudiSynchro.fusionner(r, null); saveStore(); }
+      compterAppareil();
       return Nuage.lierAppareil(foyer());
     }).then(function (m) {
       if (!m || (playing && playing.phase !== 'arrete')) return;
@@ -1589,7 +1803,7 @@
   // « Un avis ? » dans le bandeau côté parent, sur tous les onglets : un message écrit à Ludiworld, lu dans le bureau.
   // « Me répondre à … » seulement avec un compte. Le serveur de dev n'envoie rien (comme les statistiques).
   var avisDlg = null, brouillonAvis = '';
-  var messageEnvoi = !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
+  var messageEnvoi = !/\.vercel\.app$/.test(location.hostname) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
   function boutonAvis() {
     if (!(Nuage && Nuage.actif() && Nuage.envoyerMessage)) return null;
     return el('button', { type: 'button', class: 'pa-un-avis', id: 'pa-un-avis', 'aria-haspopup': 'dialog', title: t('retours.feedback'), onclick: ouvrirAvis },
@@ -1748,6 +1962,9 @@
     if (h.codeChange && Date.now() - h.codeChange < 7 * 24 * 3600 * 1000) {
       out.appendChild(el('p', { class: 'alerte' }, [icon('warn'), t('parent.codeChanged', { d: new Date(h.codeChange).toLocaleString(lang, { weekday: 'long', hour: '2-digit', minute: '2-digit' }) })]));
     }
+    // Pour bien commencer (premiers pas) : 14 jours, ou jusqu'à « Masquer », ou jusqu'à ce que tout soit fait.
+    var pas = blocPremiersPas();
+    if (pas) out.appendChild(pas);
     // En haut, s'il y en a : « Malo voudrait : Pluie de Cochons », Installer ou Pas maintenant. Une ligne par demande.
     var dem = demandes(f);
     if (dem.length) {
@@ -3030,6 +3247,7 @@
     if (aSortir) { show(prepare ? 'enfant' : 'accueil'); porteSortie(aSortir, true); return; }
     // Un jeu choisi qui a disparu du catalogue n'est plus proposé (on garde son choix au cas où il revient).
     if (!prepare) { show('accueil'); finEssai(); return; }
+    pasDemarrer();
     synchroniser();
     if (ongletDe(arrivee) && LudiBarre.parentOuvert()) { ouvrirCarnet(ongletDe(arrivee)); return; }
     // Retour depuis une page du site ouverte côté parent : le pas d'historique garde l'onglet ; pas de code tant que le parent est là.

@@ -267,3 +267,20 @@ test('après la réunion, un autre appareil resté sur l\'ancienne maison ne ram
   assert.strictEqual(f.actif, 'j1');
   assert.deepStrictEqual(fusionner(m, telephone).enfants.map(e => e.id), ['j1'], 'dans les deux sens');
 });
+
+// Les premiers pas (11 décembre 2026) : les appareils et l'état du bloc se réunissent, jamais d'écrasement.
+test('premiers pas : les appareils des deux côtés sont gardés, avec la date la plus ancienne', function () {
+  var a = { maj: 5, enfants: [], appareils: { a1: 100, a2: 300 } };
+  var b = { maj: 9, enfants: [], appareils: { a2: 200, a3: 400 } };
+  var f = fusionner(a, b);
+  assert.deepStrictEqual(f.appareils, { a1: 100, a2: 200, a3: 400 });
+  assert.deepStrictEqual(fusionner(f, a).appareils, f.appareils);
+});
+test('premiers pas : le départ le plus ancien, « Masquer », « Pas pour moi » et « parent » viennent des deux côtés', function () {
+  var a = { maj: 9, enfants: [], premiersPas: { depuis: 50, non: { enfant: 70 }, notes: { enfant: 60 } } };
+  var b = { maj: 2, enfants: [], premiersPas: { depuis: 40, masque: 80, parent: 90, notes: { appareil: 85 } } };
+  var f = fusionner(a, b);
+  assert.deepStrictEqual(f.premiersPas, { depuis: 40, masque: 80, parent: 90, non: { enfant: 70 }, notes: { enfant: 60, appareil: 85 } });
+  assert.deepStrictEqual(fusionner({ maj: 1, enfants: [] }, a).premiersPas, a.premiersPas);
+  assert.strictEqual(fusionner({ maj: 1, enfants: [] }, { maj: 2, enfants: [] }).premiersPas, undefined);
+});

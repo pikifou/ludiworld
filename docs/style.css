@@ -1236,3 +1236,89 @@ select { width: auto; min-height: 40px; padding: 4px 10px; font-size: 1rem; }
 .avis-envoyer { justify-self: start; }
 .avis-merci { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-weight: 600; font-size: 1.08rem; }
 .avis-merci .ico { width: 22px; height: 22px; color: var(--feuille); }
+
+/* =====================================================================
+   Les premiers pas (Julien, 11 décembre 2026) : trois cartes sur « C'est prêt », « Pour bien commencer » en haut de Mes jeux,
+   et l'écran « Jouer sur un autre appareil ». Une action faite : une coche, le mot barré et « Fait » (jamais la couleur seule).
+   ===================================================================== */
+.a-pas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 14px; margin: 26px 0 22px; }
+.a-pas-carte {
+  position: relative; display: grid; justify-items: start; align-content: start; gap: 10px; padding: 18px 16px 16px;
+  background: var(--blanc); box-shadow: var(--ombre-papier); animation: monte .6s cubic-bezier(.2, .9, .25, 1) both;
+}
+.a-pas-carte:nth-child(1) { border-radius: var(--coupe-1); animation-delay: .15s; }
+.a-pas-carte:nth-child(2) { border-radius: var(--coupe-2); animation-delay: .3s; }
+.a-pas-carte:nth-child(3) { border-radius: var(--coupe-3); animation-delay: .45s; }
+.a-pas-ico {
+  display: grid; place-items: center; width: 52px; height: 52px; background: var(--soleil); color: var(--encre);
+  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%;
+}
+.a-pas-ico .ico { width: 26px; height: 26px; }
+.a-pas-q { font-family: var(--f-titre); font-weight: 600; font-size: 1.25rem; line-height: 1.1; }
+.a-pas-btn { min-height: 48px; padding: 10px 16px; font-size: 1rem; }
+.a-pas-note { font-size: .85rem; color: var(--encre-douce); }
+.a-pas-carte.fait { box-shadow: 0 0 0 3px var(--feuille), var(--ombre-papier); }
+.a-pas-carte.fait .a-pas-ico { background: var(--feuille); color: var(--blanc); }
+.a-pas-fait { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--feuille); }
+.a-pas-fait s { color: var(--encre-douce); font-weight: 500; }
+.a-pas-fait .ico { width: 18px; height: 18px; }
+.a-verrou { margin-top: 4px; }
+
+.pa-pas {
+  position: relative; margin: 0 0 22px; padding: 18px 22px 14px;
+  background: var(--blanc); border-radius: var(--coupe-3); box-shadow: var(--ombre-papier); border-left: 7px solid var(--soleil);
+}
+@media (min-width: 1000px) { .pa-jeux > .pa-pas { grid-column: 1 / -1; } }
+.pa-pas-titre { margin: 0 0 6px; font-family: var(--f-titre); font-weight: 600; font-size: 1.45rem; line-height: 1.15; }
+.pa-pas-lignes { list-style: none; margin: 0; padding: 0; }
+.pa-pas-ligne { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 0; }
+.pa-pas-ligne + .pa-pas-ligne { border-top: 2px solid var(--papier-2); }
+.pa-pas-ico { display: grid; place-items: center; width: 44px; height: 44px; background: var(--soleil-pale); border-radius: 50% 46% 52% 48%; }
+.pa-pas-ico .ico { width: 22px; height: 22px; }
+.pa-pas-ligne .pa-pas-nom { justify-self: start; }
+.pa-pas-action {
+  display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 6px; min-height: 44px; padding: 4px 0; border: 0; background: none;
+  color: var(--encre); font-family: var(--f-jeu); font-weight: 800; font-size: 1.08rem; text-align: left;
+}
+.pa-pas-action .ico { width: 16px; height: 16px; transform: rotate(180deg); color: var(--corail-fonce); }
+.pa-pas-action:hover, .pa-pas-action:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.pa-pas-ligne.fait .pa-pas-ico { background: var(--feuille); color: var(--blanc); }
+.pa-pas-ligne.fait .pa-pas-nom { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.pa-pas-ligne.fait s { color: var(--encre-douce); }
+.pa-pas-fait { font-weight: 700; color: var(--feuille); }
+.pa-pas-non { font-size: .88rem; color: var(--encre-douce); min-height: 44px; }
+.pa-pas-masquer { position: absolute; top: 16px; right: 20px; margin: 0; font-size: .9rem; color: var(--encre-douce); min-height: 44px; }
+.pa-pas-titre { padding-right: 90px; }
+@media (max-width: 520px) {
+  .pa-pas { padding: 16px 16px 12px; }
+  .pa-pas-ligne { grid-template-columns: 40px minmax(0, 1fr); }
+  .pa-pas-ligne { row-gap: 0; padding: 6px 0; }
+  .pa-pas-non { grid-column: 2; justify-self: start; min-height: 30px; padding: 0; margin-top: -4px; font-size: .82rem; }
+  .pa-pas-masquer { top: 12px; right: 14px; }
+}
+
+.pas-etapes { margin: 4px 0 0; padding: 0; list-style: none; counter-reset: pas; display: grid; gap: 14px; }
+.pas-etapes li { counter-increment: pas; display: grid; grid-template-columns: 38px 1fr; gap: 12px; align-items: start; line-height: 1.4; }
+.pas-etapes li::before {
+  content: counter(pas); display: grid; place-items: center; width: 38px; height: 38px; background: var(--soleil);
+  border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%; font-family: var(--f-jeu); font-weight: 800; font-size: 1.2rem;
+}
+.pas-etapes b { background: var(--soleil-pale); padding: 0 4px; border-radius: 4px; }
+.pas-attention { margin: 4px 0 0; }
+.pas-envoyer { justify-self: start; }
+.pas-copie { margin: 0; font-weight: 600; color: var(--feuille); min-height: 1.2em; }
+/* Une carte par ligne, partout : le dessin à gauche, la question et le bouton à droite. */
+.a-pas { grid-template-columns: 1fr; gap: 10px; margin: 24px 0 20px; }
+.a-pas-carte { grid-template-columns: 52px minmax(0, 1fr); column-gap: 16px; row-gap: 6px; padding: 14px 16px; }
+.a-pas-ico { grid-row: span 3; }
+@media (min-width: 700px) {
+  .a-pas-carte { grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; }
+  .a-pas-ico { grid-row: span 2; }
+  .a-pas-carte .a-pas-btn, .a-pas-carte .a-pas-fait { grid-column: 3; grid-row: 1 / span 2; }
+  .a-pas-note { grid-column: 2; grid-row: 2; }
+}
+@media (max-width: 600px) {
+  .a-pas-ico { width: 48px; height: 48px; }
+  .a-pas-q { font-size: 1.12rem; }
+  .a-pas-btn { min-height: 44px; padding: 8px 14px; font-size: .95rem; }
+}

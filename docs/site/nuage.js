@@ -328,6 +328,8 @@
       actif: function () { return !!(url && cle); },
       connecte: function () { return !!session(); },
       email: function () { var s = session(); return s ? s.email : null; },
+      // La façon dont on s'est connecté ici : 'apple', 'google' ou 'email' (lue dans le jeton de Supabase), null sans compte.
+      methode: function () { var s = session(), j = s ? lireJwt(s.jeton) : {}; var p = j.app_metadata && j.app_metadata.provider; return p || (s ? 'email' : null); },
       inscrire: function (d) {
         var data = { langue: d.langue || 'fr', synchro: true };
         if (d.nouvelles) data.nouvelles = 'true';
