@@ -483,6 +483,23 @@ def porte_sorties(browser, formats, errors):
     assert lien_sortant_bloque(page, "https://exemple.test/") is False and lien_sortant_bloque(page, "mailto:a@b.test") is False
     ctx.close()
 
+    # Le plein écran (Julien, 2026-12-14) : demandé au toucher côté enfant dans un navigateur, jamais dans l'appli du store
+    # ni sur iPhone (iOS y répond par un bandeau à chaque toucher, le code devient impossible à taper).
+    COMPTE_PE = "window.__pe = 0; Element.prototype.requestFullscreen = function () { window.__pe++; return Promise.resolve(); };"
+    IPHONE = "Object.defineProperty(navigator, 'userAgent', { get: function () { return 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'; } });"
+    for cas, scripts, attendu in [("navigateur", [], True), ("appli", [FAUX_CAPACITOR], False), ("iphone", [IPHONE], False)]:
+        ctx = contexte(browser, famille(), **formats["telephone"])
+        for sc in [COMPTE_PE] + scripts:
+            ctx.add_init_script(sc)
+        page = ctx.new_page()
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(APP)
+        page.wait_for_selector(".tuile")
+        page.locator("h1, .e-titre, body").first.tap(position={"x": 5, "y": 5})
+        page.wait_for_timeout(200)
+        assert (page.evaluate("window.__pe") > 0) is attendu, cas
+        ctx.close()
+
     for nom, opts in formats.items():
         # 1. Sur une page hors de app/ (dans l'appli du store, seuls le compte et les données restent, Julien 2026-12-05) :
         #    « Nous écrire », puis une sortie signalée par la coquille
@@ -582,6 +599,8 @@ def porte_sorties(browser, formats, errors):
             assert page.locator("#v-accueil .a-texte a[href='./']").count() == (0 if natif else 1)
             if nom == "telephone":
                 assert ("Envoyer le lien" in texte) is (not natif), texte
+                # La note « ouvrez cette adresse sur la tablette » : pas dans l'appli du store (Julien, 2026-12-14).
+                assert page.locator("#v-accueil .a-tel").count() == (0 if natif else 1)
             else:
                 assert "Envoyer le lien" not in texte   # sur tablette, la note du téléphone n'est pas là
             if natif:

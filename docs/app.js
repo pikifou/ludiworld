@@ -369,10 +369,11 @@
           el('p', { class: 'a-lead', text: t('hello.text') }),
           el('button', { type: 'button', class: 'btn-sun big', onclick: function () { acc.step = 1; renderAccueil(); } }, [t('hello.start')]),
           el('p', { class: 'a-hint', text: t('hello.startHint') }),
-          window.innerWidth < 600 ? el('div', { class: 'note a-tel' }, [icon('warn'), el('span', null, [
+          // Pas dans l'appli du store (Julien, 2026-12-14) : l'adresse du site n'y sert à rien, on installe l'appli sur la tablette.
+          window.innerWidth < 600 && !natif() ? el('div', { class: 'note a-tel' }, [icon('warn'), el('span', null, [
             t('hello.phone') + ' ',
             el('b', { text: location.href.split('#')[0] }),
-            navigator.share && !natif() ? el('button', { type: 'button', class: 'lien', text: t('hello.share'), onclick: function () { navigator.share({ title: 'Ludiworld', url: location.href.split('#')[0] }).catch(function () {}); } }) : null
+            navigator.share ? el('button', { type: 'button', class: 'lien', text: t('hello.share'), onclick: function () { navigator.share({ title: 'Ludiworld', url: location.href.split('#')[0] }).catch(function () {}); } }) : null
           ])]) : null,
           // Après « Vider cet appareil », la copie en ligne attend : on peut se reconnecter d'ici.
           // Dans l'appli du store, la question d'adulte d'abord (Julien, 2026-12-03) : pas encore de code sur l'appareil.
@@ -2578,7 +2579,7 @@
     maison.push(rang(t('parent.kids'), enfants));
     maison.push(rang(t('parent.pin'), [bouton('btn-ghost pa-btn', t('parent.pinChange'), 'lock', function () { openGate(function () { noter(t('parent.pinChanged')); }, 'set'); })]));
     maison.push(rang(t('parent.lang'), [langSwitch()]));
-    maison.push(rang(t('parent.fullscreen'), [el('label', { class: 'pa-case' }, [
+    if (pleinEcranPossible()) maison.push(rang(t('parent.fullscreen'), [el('label', { class: 'pa-case' }, [
       el('input', { type: 'checkbox', checked: pleinEcranVoulu(), onchange: function (e) {
         var v = e.target.checked;
         changer(t('parent.cFullscreen'), function () { foyer().pleinEcran = v; }, { maison: true });
@@ -3187,6 +3188,13 @@
   // on le demande donc au premier toucher côté enfant (y compris en touchant une tuile pour jouer).
   // Au doigt seulement : à la souris (ordinateur), le plein écran à chaque clic gêne plus qu'il n'aide.
   function pleinEcranVoulu() { var h = foyer(); return !!(h && h.pleinEcran !== false); }
+  // Pas dans l'appli du store (elle occupe déjà tout l'écran), ni sur iPhone et iPad : iOS y répond par un bandeau
+  // « … is in full screen. Swipe down to exit. » à chaque toucher, et taper le code devient impossible (Julien, 2026-12-14).
+  function pleinEcranPossible() {
+    if (natif()) return false;
+    var ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return !ios;
+  }
 
   // Le son de la maison (Julien, 2026-11-23) : musique, bruitages et voix, séparés, tous allumés au départ (un jeu ne démarre
   // jamais muet). Réglé côté parent et par le bouton haut-parleur de l'enfant ; les jeux le reçoivent par le kit (ludi:welcome,
@@ -3206,7 +3214,7 @@
     majBoutonSon();
   }
   document.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'mouse' || vue !== 'enfant' || !pleinEcranVoulu() || document.fullscreenElement) return;
+    if (e.pointerType === 'mouse' || vue !== 'enfant' || !pleinEcranPossible() || !pleinEcranVoulu() || document.fullscreenElement) return;
     var d = document.documentElement, f = d.requestFullscreen || d.webkitRequestFullscreen;
     if (!f) return;
     try { var p = f.call(d, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function () {}); } catch (e) { /* refusé : tant pis */ }
