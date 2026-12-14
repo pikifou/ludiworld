@@ -40,7 +40,7 @@ import java.util.Set;
 public class VoixPlugin extends Plugin {
 
     private static final Set<String> ORIGINES = new HashSet<>(Arrays.asList(
-            "https://ludiworld.app", "https://pikifou.github.io"));
+            "https://ludiworld.app", "https://jeux.ludiworld.app", "https://pikifou.github.io"));
 
     private TextToSpeech moteur;
     private boolean pret = false;

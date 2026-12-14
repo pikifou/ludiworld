@@ -1,0 +1,142 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "https://ludiworld.app/les-jeux/",
+      "permanent": false
+    },
+    {
+      "source": "/pluie-de-cochons",
+      "destination": "/pluie-de-cochons/",
+      "permanent": true
+    },
+    {
+      "source": "/tour-aimants",
+      "destination": "/tour-aimants/",
+      "permanent": true
+    },
+    {
+      "source": "/chasseur-dragons",
+      "destination": "/chasseur-dragons/",
+      "permanent": true
+    },
+    {
+      "source": "/du-feu-a-la-fusee",
+      "destination": "/du-feu-a-la-fusee/",
+      "permanent": true
+    },
+    {
+      "source": "/simon-des-monstres",
+      "destination": "/simon-des-monstres/",
+      "permanent": true
+    },
+    {
+      "source": "/les-petits-enclos",
+      "destination": "/les-petits-enclos/",
+      "permanent": true
+    },
+    {
+      "source": "/monde-a-la-craie",
+      "destination": "/monde-a-la-craie/",
+      "permanent": true
+    },
+    {
+      "source": "/chemin-du-roi",
+      "destination": "/chemin-du-roi/",
+      "permanent": true
+    },
+    {
+      "source": "/defis-de-barnabe",
+      "destination": "/defis-de-barnabe/",
+      "permanent": true
+    },
+    {
+      "source": "/au-fil-de-leau",
+      "destination": "/au-fil-de-leau/",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/pluie-de-cochons/",
+      "destination": "https://pikifou.github.io/pluie-de-cochons/"
+    },
+    {
+      "source": "/pluie-de-cochons/:chemin*",
+      "destination": "https://pikifou.github.io/pluie-de-cochons/:chemin*"
+    },
+    {
+      "source": "/tour-aimants/",
+      "destination": "https://pikifou.github.io/tour-aimants/"
+    },
+    {
+      "source": "/tour-aimants/:chemin*",
+      "destination": "https://pikifou.github.io/tour-aimants/:chemin*"
+    },
+    {
+      "source": "/chasseur-dragons/",
+      "destination": "https://pikifou.github.io/chasseur-dragons/"
+    },
+    {
+      "source": "/chasseur-dragons/:chemin*",
+      "destination": "https://pikifou.github.io/chasseur-dragons/:chemin*"
+    },
+    {
+      "source": "/du-feu-a-la-fusee/",
+      "destination": "https://pikifou.github.io/du-feu-a-la-fusee/"
+    },
+    {
+      "source": "/du-feu-a-la-fusee/:chemin*",
+      "destination": "https://pikifou.github.io/du-feu-a-la-fusee/:chemin*"
+    },
+    {
+      "source": "/simon-des-monstres/",
+      "destination": "https://pikifou.github.io/simon-des-monstres/"
+    },
+    {
+      "source": "/simon-des-monstres/:chemin*",
+      "destination": "https://pikifou.github.io/simon-des-monstres/:chemin*"
+    },
+    {
+      "source": "/les-petits-enclos/",
+      "destination": "https://pikifou.github.io/les-petits-enclos/"
+    },
+    {
+      "source": "/les-petits-enclos/:chemin*",
+      "destination": "https://pikifou.github.io/les-petits-enclos/:chemin*"
+    },
+    {
+      "source": "/monde-a-la-craie/",
+      "destination": "https://pikifou.github.io/ludigames/monde-a-la-craie/"
+    },
+    {
+      "source": "/monde-a-la-craie/:chemin*",
+      "destination": "https://pikifou.github.io/ludigames/monde-a-la-craie/:chemin*"
+    },
+    {
+      "source": "/chemin-du-roi/",
+      "destination": "https://pikifou.github.io/ludigames/chemin-du-roi/"
+    },
+    {
+      "source": "/chemin-du-roi/:chemin*",
+      "destination": "https://pikifou.github.io/ludigames/chemin-du-roi/:chemin*"
+    },
+    {
+      "source": "/defis-de-barnabe/",
+      "destination": "https://pikifou.github.io/ludigames/defis-de-barnabe/"
+    },
+    {
+      "source": "/defis-de-barnabe/:chemin*",
+      "destination": "https://pikifou.github.io/ludigames/defis-de-barnabe/:chemin*"
+    },
+    {
+      "source": "/au-fil-de-leau/",
+      "destination": "https://pikifou.github.io/ludigames/au-fil-de-leau/"
+    },
+    {
+      "source": "/au-fil-de-leau/:chemin*",
+      "destination": "https://pikifou.github.io/ludigames/au-fil-de-leau/:chemin*"
+    }
+  ]
+}
