@@ -504,6 +504,17 @@
       enBarres($('us-format'), rep.format, FORMATS);
       enBarres($('us-langue'), rep.langue, { fr: 'Français', en: 'Anglais' });
     }).catch(function (e) { erreur($('us-chiffres'), e); });
+    // Les premiers pas : une fonction à part (migration 20261214120000_usage_premiers_pas.sql)
+    N.rpc('bureau_premiers_pas', { p_jours: jours }).then(function (p) {
+      p = p || {};
+      var dp = vider($('us-pas-chiffres'));
+      [["Ont vu les cartes sur « C'est prêt »", p.vu_pret || 0], ['Ont vu « Pour bien commencer »', p.vu_carnet || 0], ["L'ont masqué", p.masque || 0]].forEach(function (x) {
+        dp.appendChild(el('div', null, [el('dt', { text: x[0] }), el('dd', { text: x[1] })]));
+      });
+      var NOMS = { enfant: 'Ajouter un enfant', appareil: 'Jouer sur un autre appareil', parent: 'Inviter un autre parent' };
+      tableau($('us-pas'), ['Premier pas', "Touché sur « C'est prêt »", 'Touché dans le bloc', 'Repris après le compte', 'Fait', '« Pas pour moi »'],
+        (p.pas || []).map(function (x) { return [NOMS[x.pas] || x.pas, x.action_pret, x.action_carnet, x.action_compte, x.faits, x.pas_pour_moi]; }), 'Rien encore.');
+    }).catch(function (e) { erreur($('us-pas-chiffres'), e); });
   }
 
   // ---------- Le catalogue : les fichiers du site et les demandes GitHub ----------

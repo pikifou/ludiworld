@@ -286,6 +286,11 @@ class FauxSupabase:
         if fn.startswith("bureau_"):
             if email != "patron@exemple.test":
                 return self.repond(route, {"message": "reserve au bureau"}, 403)
+            if fn == "bureau_premiers_pas":
+                return self.repond(route, {"vu_pret": 9, "vu_carnet": 14, "masque": 3, "pas": [
+                    {"pas": "enfant", "action_pret": 4, "action_carnet": 2, "action_compte": 1, "faits": 5, "pas_pour_moi": 1},
+                    {"pas": "appareil", "action_pret": 3, "action_carnet": 1, "action_compte": 0, "faits": 2, "pas_pour_moi": 0},
+                    {"pas": "parent", "action_pret": 2, "action_carnet": 3, "action_compte": 1, "faits": 1, "pas_pour_moi": 4}]})
             if fn == "bureau_usage":
                 return self.repond(route, {
                     "depuis": "2026-08-25", "evenements": 420, "appareils": 37, "revenus": 21, "profils": 41,
@@ -2901,6 +2906,10 @@ def run():
             refus = b.inner_text("#us-refus")
             assert "Ont refusé" in refus and "5 %" in refus and "8 à 10 ans" in b.inner_text("#us-refus-age"), refus
             assert any(c.endswith("bureau_usage") for c in nuage.appels)
+            b.wait_for_selector("#us-pas tbody tr")
+            pas_txt = b.inner_text("#us-pas")
+            assert b.locator("#us-pas tbody tr").count() == 3 and "Inviter un autre parent" in pas_txt, pas_txt
+            assert "Ont vu « Pour bien commencer »" in b.inner_text("#us-pas-chiffres") and "14" in b.inner_text("#us-pas-chiffres")
             b.wait_for_timeout(300)
             b.screenshot(path=str(OUT / f"{name}-30b-bureau-usage.png"), full_page=True)
             b.locator("#b-nav a", has_text="Aperçu").click()

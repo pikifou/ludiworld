@@ -515,6 +515,25 @@ console.log('Le retour du parent : le pouce, la question à 7 jours, « Un avis 
   check('les pouces par jeu : oui, pas trop, d\'où, combien d\'enfants ; une valeur étrange ne compte pas', pl.oui === 2 && pl.non === 1 && pl.total === 3 && pl.parent === 2 && pl.soir === 1 && pl.enfants === 3 && to.non === 1 && rt.pouces[0].jeu === 'pluie-de-cochons', rt.pouces);
   check('à 7 jours : une réponse par enfant, la dernière', rt.j7.oui === 2 && rt.j7.non === 0 && rt.j7.nsp === 1, rt.j7);
 
+  console.log('Les premiers pas dans le bureau');
+  await en('anon', null, 'select public.noter_usage($1::jsonb)', [JSON.stringify([
+    { jour, appareil: A1, evt: 'premiers_pas_vu', details: { ou: 'pret' } },
+    { jour, appareil: A1, evt: 'premiers_pas_vu', details: { ou: 'pret' } },
+    { jour, appareil: A2, evt: 'premiers_pas_vu', details: { ou: 'carnet' } },
+    { jour, appareil: A1, evt: 'premiers_pas_action', details: { pas: 'enfant', ou: 'pret' } },
+    { jour, appareil: A2, evt: 'premiers_pas_action', details: { pas: 'parent', ou: 'carnet' } },
+    { jour, appareil: A2, evt: 'premiers_pas_action', details: { pas: 'parent', ou: 'compte' } },
+    { jour, appareil: A1, evt: 'premiers_pas_fait', details: { pas: 'enfant' } },
+    { jour, appareil: A2, evt: 'premiers_pas_pas_pour_moi', details: { pas: 'appareil' } },
+    { jour, appareil: A2, evt: 'premiers_pas_masque' }])]);
+  await refuse('un parent ne lit pas les premiers pas', 'authenticated', R.m1, 'select public.bureau_premiers_pas(90)');
+  await refuse('anon non plus', 'anon', null, 'select public.bureau_premiers_pas(90)');
+  const pp = (await en('authenticated', ID.adm, 'select public.bureau_premiers_pas(90) r'))[0].r;
+  const pe = pp.pas[0], pa = pp.pas[1], pr = pp.pas[2];
+  check('les premiers pas : vus, touchés, faits, « pas pour moi », masqués, en appareils distincts',
+    pp.vu_pret === 1 && pp.vu_carnet === 1 && pp.masque === 1 && pe.pas === 'enfant' && pe.action_pret === 1 && pe.faits === 1
+    && pa.pas_pour_moi === 1 && pr.action_carnet === 1 && pr.action_compte === 1 && pr.faits === 0, pp);
+
   console.log('Effacer son compte emporte ses messages');
   await en('authenticated', R.m1, 'select public.effacer_mon_compte()');
   check('plus de message du compte effacé, les autres restent', (await db.query('select count(*)::int n from public.messages_parents')).rows[0].n === 2);
