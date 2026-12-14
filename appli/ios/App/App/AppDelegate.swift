@@ -48,6 +48,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
 /// L'écran de l'appli : celui de Capacitor, avec le canal vers l'appli fermé aux jeux, et le module des sorties.
 ///
+/// L'appli est rangée dans l'iPhone (Julien, 2026-12-14, relecture d'Apple, règle 4.2) : Capacitor sert le paquet
+/// de l'appli (appli/outils/embarquer.py) sous capacitor://localhost, au lieu d'afficher ludiworld.app comme Android
+/// (`server.url`, gardé dans capacitor.config.json pour Android). Les nouvelles versions arrivent par la mise à jour
+/// en direct (docs/site/paquet.js, module LiveUpdate). Les jeux, eux, restent chargés d'internet.
+///
 /// Règle 4.7.2 d'Apple : les mini-jeux (chargés dans un cadre, depuis pikifou.github.io) ne doivent pas
 /// pouvoir appeler les fonctions de l'appli. WebKit donne le canal « bridge » de Capacitor à tous les cadres
 /// de la page ; on ne laisse passer que les messages de la page principale de Ludiworld.
@@ -56,11 +61,24 @@ class LudiworldViewController: CAPBridgeViewController {
     var lienEnAttente: URL?
     private var pret = false
 
-    /// Ouvre une page de ludiworld.app dans l'appli (lien universel), tout de suite ou dès qu'elle est chargée.
+    /// Ouvre une page de ludiworld.app dans l'appli (lien universel), tout de suite ou dès qu'elle est chargée :
+    /// la même page, rangée dans l'appli.
     func ouvrir(_ page: URL) {
-        guard pret, let vue = webView else { lienEnAttente = page; return }
+        guard pret, let vue = webView, let racine = bridge?.config.serverURL else { lienEnAttente = page; return }
         lienEnAttente = nil
-        vue.load(URLRequest(url: page))
+        vue.load(URLRequest(url: PageRangee.pour(page, racine: racine) ?? page))
+    }
+
+    /// Pas de `server.url` sur l'iPhone : Capacitor sert le paquet rangé dans l'appli (ou celui de la mise à jour en direct).
+    override func instanceDescriptor() -> InstanceDescriptor {
+        let descripteur = super.instanceDescriptor()
+        descripteur.serverURL = nil
+        return descripteur
+    }
+
+    /// Chaque dossier du paquet a sa page (app/, compte/, confidentialite/).
+    override func router() -> Router {
+        return RouteurLudiworld()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -81,11 +99,95 @@ class LudiworldViewController: CAPBridgeViewController {
         let canal = capacitor.webViewDelegationHandler.contentController
         canal.removeScriptMessageHandler(forName: "bridge")
         canal.add(CanalFiltre(vers: capacitor.webViewDelegationHandler), name: "bridge")
+        #if DEBUG
+        EssaiCadre.installer(dans: canal)
+        #endif
+    }
+}
+
+#if DEBUG
+/// Banc d'essai du Mac de GitHub seulement (construction Debug, lancée avec LUDI_ESSAI_CADRE=1 ; jamais dans l'appli
+/// envoyée à Apple) : ce qu'un jeu voit de l'appli rangée dans l'iPhone, depuis son cadre (l'origine de la page
+/// parente, le referrer), et si ses messages arrivent à l'appli. Le kit des jeux s'en sert pour reconnaître l'appli.
+final class EssaiCadre: NSObject, WKScriptMessageHandler {
+    static let jeu = "https://jeux.ludiworld.app/simon-des-monstres/"
+
+    static func installer(dans canal: WKUserContentController) {
+        guard ProcessInfo.processInfo.environment["LUDI_ESSAI_CADRE"] == "1" else { return }
+        canal.add(EssaiCadre(), name: "ludiEssai")
+        let js = """
+        (function () {
+          var dire = function (t) { try { webkit.messageHandlers.ludiEssai.postMessage(String(t)); } catch (e) {} };
+          if (window.top === window) {
+            window.addEventListener('message', function (e) {
+              if (e.data && e.data.ludiEssai) dire('la page a reçu un message de ' + e.origin + ' (cible ' + e.data.cible + ')');
+            });
+            window.addEventListener('load', function () {
+              dire('page ' + location.href + ' ; origine ' + location.origin);
+              setTimeout(function () {
+                dire('mise à jour en direct active : ' + !!(window.LudiPaquet && window.LudiPaquet.actif));
+                var f = document.createElement('iframe');
+                f.src = '\(jeu)';
+                f.style.cssText = 'position:fixed;left:0;bottom:0;width:20px;height:20px;opacity:0.01;border:0';
+                document.body.appendChild(f);
+              }, 3000);
+            });
+          } else {
+            var ao = location.ancestorOrigins ? Array.prototype.slice.call(location.ancestorOrigins) : 'absent';
+            var ro = null;
+            try { ro = document.referrer ? new URL(document.referrer).origin : ''; } catch (e) { ro = 'erreur'; }
+            dire('le cadre ' + location.origin + ' voit ancestorOrigins=' + JSON.stringify(ao) + ' referrer=' + JSON.stringify(document.referrer) + ' origine du referrer=' + JSON.stringify(ro));
+            try { parent.postMessage({ ludiEssai: true, cible: 'capacitor://localhost' }, 'capacitor://localhost'); } catch (e) { dire('postMessage vers capacitor://localhost : ' + e); }
+            try { parent.postMessage({ ludiEssai: true, cible: '*' }, '*'); } catch (e) { dire('postMessage vers * : ' + e); }
+          }
+        })();
+        """
+        canal.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
+    }
+
+    func userContentController(_ controleur: WKUserContentController, didReceive message: WKScriptMessage) {
+        // NSLog et non print : il part tout de suite dans le journal gardé par le banc (print attend, mis en tampon).
+        NSLog("Ludiworld essai : %@ [cadre principal : %@]", "\(message.body)", message.frameInfo.isMainFrame ? "oui" : "non")
+    }
+}
+#endif
+
+/// Capacitor sert la page de la racine pour toute adresse sans extension (une appli d'une seule page).
+/// Ludiworld en a plusieurs : `compte/` sert `compte/index.html` ; un dossier qui n'est pas dans le paquet
+/// sert la page de la racine, qui mène à l'appli (app/).
+struct RouteurLudiworld: Router {
+    var basePath: String = ""
+
+    func route(for path: String) -> String {
+        guard URL(fileURLWithPath: path).pathExtension.isEmpty else { return basePath + path }
+        let page = basePath + (path.hasSuffix("/") ? path : path + "/") + "index.html"
+        return FileManager.default.fileExists(atPath: page) ? page : basePath + "/index.html"
+    }
+}
+
+/// Une adresse de ludiworld.app, dans l'appli : la même page rangée dans le paquet (capacitor://localhost/compte/…),
+/// ou l'appli (app/) pour une page du site qui n'y est pas. Rien ne charge le site en ligne dans l'appli.
+enum PageRangee {
+    static let dossiers: Set<String> = ["app", "compte", "confidentialite"]
+
+    static func pour(_ adresse: URL, racine: URL) -> URL? {
+        let schema = (adresse.scheme ?? "").lowercased()
+        guard schema == "https" || schema == "http", (adresse.host ?? "").lowercased() == SortiePlugin.domaine,
+              var c = URLComponents(url: racine, resolvingAgainstBaseURL: false) else { return nil }
+        let dossier = adresse.pathComponents.dropFirst().first ?? ""
+        if dossiers.contains(dossier) {
+            c.path = "/" + dossier + "/"
+            c.percentEncodedQuery = URLComponents(url: adresse, resolvingAgainstBaseURL: false)?.percentEncodedQuery
+            c.percentEncodedFragment = URLComponents(url: adresse, resolvingAgainstBaseURL: false)?.percentEncodedFragment
+        } else {
+            c.path = "/app/"
+        }
+        return c.url
     }
 }
 
 /// Ne transmet à Capacitor que les messages de la page principale, venue de ludiworld.app
-/// (ou de la page « pas d'internet » embarquée dans l'appli).
+/// (ou de l'appli rangée dans l'iPhone, servie sous capacitor://localhost).
 final class CanalFiltre: NSObject, WKScriptMessageHandler {
     private weak var suite: WKScriptMessageHandler?
     static let origines: Set<String> = ["ludiworld.app", "localhost"]
@@ -141,7 +243,13 @@ public class SortiePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc override public func shouldOverrideLoad(_ navigationAction: WKNavigationAction) -> NSNumber? {
         // Seulement la page principale (ou une nouvelle fenêtre) : un cadre de jeu reste un cadre de jeu.
         let principale = navigationAction.targetFrame == nil || navigationAction.targetFrame?.isMainFrame == true
-        guard principale, let adresse = navigationAction.request.url, SortiePlugin.bloquer(adresse) else { return nil }
+        guard principale, let adresse = navigationAction.request.url else { return nil }
+        // Une page de ludiworld.app : la même, rangée dans l'appli (jamais le site en ligne).
+        if let racine = bridge?.config.serverURL, let rangee = PageRangee.pour(adresse, racine: racine) {
+            DispatchQueue.main.async { [weak self] in _ = self?.bridge?.webView?.load(URLRequest(url: rangee)) }
+            return true
+        }
+        guard SortiePlugin.bloquer(adresse) else { return nil }
         notifyListeners("sortie", data: ["url": adresse.absoluteString])
         return true // bloquée : ni Safari, ni l'appli d'e-mails, rien
     }

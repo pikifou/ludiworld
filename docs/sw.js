@@ -6,7 +6,7 @@
 const VERSION = 'ludiworld-0.12.41';
 const SHELL = [
   'app/', 'app/index.html', './', 'site/demenager.js', 'site/aiguillage.js', 'style.css', 'app.js', 'textes.js', 'temps.js', 'synchro.js', 'usage.js', 'retours.js', 'site/nuage.js', 'manifest.webmanifest', 'kit/ludi.js',
-  'site/barre.js', 'site/barre.css', 'site/catalogue.js', 'site/catalogue.css',
+  'site/barre.js', 'site/barre.css', 'site/catalogue.js', 'site/catalogue.css', 'site/paquet.js',
   'fonts/baloo2-500.woff2', 'fonts/baloo2-700.woff2', 'fonts/baloo2-800.woff2',
   'fonts/lexend.woff2', 'fonts/fraunces.woff2', 'fonts/fraunces-italic.woff2',
   'img/ile-jour.webp', 'img/ile-nuit.webp', 'img/soleil.webp', 'img/lune.webp',

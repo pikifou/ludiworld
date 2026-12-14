@@ -72,6 +72,7 @@
 	<false/>
 	<key>WKAppBoundDomains</key>
 	<array>
+		<string>localhost</string>
 		<string>ludiworld.app</string>
 		<string>jeux.ludiworld.app</string>
 		<string>pikifou.github.io</string>

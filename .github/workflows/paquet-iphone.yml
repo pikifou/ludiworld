@@ -1,0 +1,78 @@
+# Le paquet de la mise à jour en direct de l'appli iPhone (Julien, 2026-12-14).
+#
+# L'appli iPhone porte l'appli rangée dedans (appli/outils/embarquer.py) : elle n'affiche plus ludiworld.app.
+# Ses nouvelles versions arrivent quand même sans repasser par l'App Store : à chaque publication sur main d'un
+# changement de l'appli (docs/, avec un nouveau numéro VERSION dans docs/sw.js), ce workflow range le même contenu
+# dans un zip, le signe et le publie comme « release » paquet-<version> (pré-version, pour ne pas être la « dernière
+# version » du dépôt). L'appli la trouve (docs/site/paquet.js), télécharge le zip, vérifie sa signature avec la clé
+# publique (appli/capacitor.config.json) et le pose au prochain démarrage.
+#
+# La clé privée : le secret PAQUET_CLE_PRIVEE du dépôt. Julien en garde une copie hors des dépôts
+# (D:\Nostromo\Ludiworld\cle-paquet\) ; elle ne va jamais dans un fichier du dépôt ni dans un message.
+# Une version déjà publiée ne l'est pas deux fois : changer docs/ sans changer VERSION ne publie rien.
+# min_natif (appli/paquet.json) : le plus petit numéro de construction de l'appli iPhone (CFBundleVersion, le numéro
+# de la construction sur GitHub) qui sait faire tourner ce paquet. À relever quand l'appli a besoin d'un nouveau code
+# natif (un nouveau module) : les iPhone plus anciens gardent leur version jusqu'à la mise à jour de l'App Store.
+name: Paquet iPhone
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'appli/outils/embarquer.py', 'appli/paquet.json', '.github/workflows/paquet-iphone.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paquet-iphone
+  cancel-in-progress: false
+
+jobs:
+  paquet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ranger l'appli et la zipper
+        run: |
+          python3 appli/outils/embarquer.py --sortie build/paquet --zip build/paquet.zip
+          VERSION=$(python3 -c "import json; print(json.load(open('build/paquet/paquet.json'))['version'])")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Déjà publiée ?
+        id: deja
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "paquet-$VERSION" > /dev/null 2>&1; then
+            echo "La version $VERSION est déjà publiée : rien à faire."
+            echo "oui=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Signer et publier
+        if: steps.deja.outputs.oui != '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLE: ${{ secrets.PAQUET_CLE_PRIVEE }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CLE" ]; then echo "Il manque le secret PAQUET_CLE_PRIVEE."; exit 1; fi
+          umask 077
+          CLE_FICHIER="$RUNNER_TEMP/paquet.pem"
+          printf '%s\n' "$CLE" > "$CLE_FICHIER"
+          ZIP="build/paquet-$VERSION.zip"
+          mv build/paquet.zip "$ZIP"
+          SHA=$(sha256sum "$ZIP" | cut -d' ' -f1)
+          SIG=$(openssl dgst -sha256 -sign "$CLE_FICHIER" "$ZIP" | base64 -w0)
+          rm -f "$CLE_FICHIER"
+          python3 - "$VERSION" "$SHA" "$SIG" > build/corps.json <<'EOF'
+          import json, sys
+          version, sha, signature = sys.argv[1:]
+          min_natif = int(json.load(open('appli/paquet.json'))['min_natif'])
+          print(json.dumps({'version': version, 'sha256': sha, 'signature': signature, 'min_natif': min_natif}))
+          EOF
+          gh release create "paquet-$VERSION" "$ZIP" --prerelease --target "$GITHUB_SHA" \
+            --title "Paquet iPhone $VERSION" --notes-file build/corps.json
+          echo "Publié : paquet-$VERSION ($(du -h "$ZIP" | cut -f1))"

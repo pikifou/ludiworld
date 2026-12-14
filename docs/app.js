@@ -1200,7 +1200,7 @@
   // note : une phrase sous le titre (« Pour passer à Sacha. »).
   // Sur le serveur de dev de Julien (localhost:7357), le code parent n'est pas demandé (Julien, 2026-11-18).
   // Le banc d'essai remet le code avec window.LUDI_CODE_TOUJOURS.
-  var DEV_SANS_CODE = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.port === '7357' && !window.LUDI_CODE_TOUJOURS;
+  var DEV_SANS_CODE = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.port === '7357' && !window.LUDI_CODE_TOUJOURS;
   function openGate(onOk, mode, note) {
     if (DEV_SANS_CODE && !mode) { onOk(); return; }
     gate.textContent = '';
@@ -1613,7 +1613,9 @@
   // Le serveur de dev de Julien n'envoie rien à la vraie base (le banc d'essai, lui, pose LUDI_NUAGE).
   // Les aperçus de Vercel (*.vercel.app, des essais avant publication) non plus : les essais ne se mêlent pas aux vraies familles.
   var apercu = /\.vercel\.app$/.test(location.hostname);
-  var usageEnvoi = !!(Nuage && Nuage.noterUsage) && !apercu && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
+  // Un serveur local se reconnaît à son nom ET à http(s) : l'appli iPhone, rangée dans l'iPhone, est servie en capacitor://localhost.
+  var serveurLocal = /^https?:$/.test(location.protocol) && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var usageEnvoi = !!(Nuage && Nuage.noterUsage) && !apercu && !(serveurLocal && !window.LUDI_NUAGE);
   var versionAppli = '';
   // Le numéro de version, tout petit en bas à droite (Julien, 2026-12-01) : celui de l'appli du store
   // (« Android 1.1.0 », par le pont de Capacitor) s'il y en a une, puis celui du site (le cache du service worker, sinon sw.js).
@@ -1807,7 +1809,7 @@
   // « Un avis ? » dans le bandeau côté parent, sur tous les onglets : un message écrit à Ludiworld, lu dans le bureau.
   // « Me répondre à … » seulement avec un compte. Le serveur de dev n'envoie rien (comme les statistiques).
   var avisDlg = null, brouillonAvis = '';
-  var messageEnvoi = !/\.vercel\.app$/.test(location.hostname) && !(/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !window.LUDI_NUAGE);
+  var messageEnvoi = !/\.vercel\.app$/.test(location.hostname) && !(serveurLocal && !window.LUDI_NUAGE);
   function boutonAvis() {
     if (!(Nuage && Nuage.actif() && Nuage.envoyerMessage)) return null;
     return el('button', { type: 'button', class: 'pa-un-avis', id: 'pa-un-avis', 'aria-haspopup': 'dialog', title: t('retours.feedback'), onclick: ouvrirAvis },
@@ -2689,6 +2691,8 @@
   var rideau = document.getElementById('p-rideau');
   var frame = null;
   var playing = null; // { game, origin, kit, essai, last, phase, avertie, fiche }
+  // L'appli iPhone ne pose jamais une nouvelle version pendant une partie (site/paquet.js).
+  if (window.LudiPaquet) window.LudiPaquet.occupe = function () { return !!(playing && playing.phase !== 'arrete'); };
   var ignorePop = 0;
   var ficheApresRetour = null; // la fiche à rouvrir une fois le retour d'historique fait
 
@@ -3273,10 +3277,13 @@
       if (g && choix(g.id) && resteJeu(g.id).jeu > 0 && document.querySelector('.tuile')) play(g);
     }
     finEssai();
+  }).then(function () {
+    // L'appli iPhone (site/paquet.js) : l'écran est là, cette version marche ; sinon le module revient à la version d'avant.
+    if (catalogueOk && window.LudiPaquet) window.LudiPaquet.pret();
   });
   // Pour essayer l'écran de fin et l'activité sans jouer jusqu'au bout : seulement sur un serveur local (jamais en ligne).
   function finEssai() {
-    if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return; // tout serveur local (une copie de travail peut servir sur un autre port)
+    if (!serveurLocal) return; // tout serveur local (une copie de travail peut servir sur un autre port)
     var q = new URLSearchParams(location.search), g = byId[q.get('fin')];
     // ?nuit=<jeu> : l'écran de nuit de l'enfant, avec l'idée de ce jeu à rouvrir (&etape=N ouvre une étape).
     var gn = byId[q.get('nuit')];

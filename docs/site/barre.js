@@ -293,6 +293,8 @@
     var u;
     try { u = new URL(adresse, document.baseURI); } catch (e) { return false; }
     if (/^(javascript|data|blob|about):$/.test(u.protocol)) return false;
+    // L'appli iPhone, rangée dans l'iPhone, est servie en capacitor://localhost : ses propres pages ne sortent pas.
+    if (u.protocol === location.protocol && u.host === location.host && !/^https?:$/.test(u.protocol)) return false;
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return true;
     if (u.hostname === 'ludiworld.app' || /\.ludiworld\.app$/.test(u.hostname)) return false;
     return u.href.indexOf(RACINE) !== 0; // la même adresse que le site (serveur de dev, ancienne adresse)

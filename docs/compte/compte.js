@@ -12,7 +12,9 @@
   var CIEL = { essayer: 'aube', ferme: 'jour', creer: 'jour', verifier: 'jour', connexion: 'nuit', oublie: 'nuit', nouveau: 'nuit', rejoindre: 'aube', 'autre-parent': 'aube' };
   // Un lien pour rejoindre la maison d'un autre adulte, gardé le temps de créer son compte ou de se connecter (7 jours).
   var CLE_REJOINDRE = 'ludiworld.rejoindre';
-  var retourUrl = location.href.split('#')[0];
+  // Où revient un lien des e-mails du compte (confirmation, mot de passe oublié) : cette page. Dans l'appli iPhone, rangée
+  // dans l'iPhone (capacitor://localhost), la même page du site : un lien d'e-mail s'ouvre dans le navigateur.
+  var retourUrl = /^https?:$/.test(location.protocol) ? location.href.split('#')[0] : 'https://ludiworld.app' + location.pathname;
 
   function $(id) { return document.getElementById(id); }
   function tx(k, vars) {

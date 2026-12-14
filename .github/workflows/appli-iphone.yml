@@ -3,6 +3,11 @@
 # À chaque changement dans appli/ : construite pour le simulateur, ouverte sur un iPhone et un iPad simulés,
 # et deux captures (avec ce que l'appli a écrit) gardées avec la construction (onglet Actions, « captures-iphone »). Rien n'est signé, rien ne part chez Apple.
 #
+# L'appli est rangée dans l'iPhone (Julien, 2026-12-14) : avant la construction, appli/outils/embarquer.py copie
+# l'appli de docs/ dans appli/www/ ; ensuite, ses nouvelles versions arrivent par la mise à jour en direct
+# (paquets signés, .github/workflows/paquet-iphone.yml). Le banc d'essai dit aussi ce qu'un jeu voit de l'appli
+# depuis son cadre (captures/essai-cadre.log), dans la construction de test seulement.
+#
 # Envoyer sur TestFlight : onglet Actions, « Appli iPhone », « Run workflow », cocher « envoyer ».
 # Il faut alors quatre secrets du dépôt (Settings, Secrets and variables, Actions), que Julien colle lui-même :
 #   APPLE_TEAM_ID                 l'identifiant de l'équipe (developer.apple.com, Membership)
@@ -21,7 +26,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main, appli-iphone]
+    branches: [main, appli-iphone, appli-embarquee]
     paths: ['appli/**', '.github/workflows/appli-iphone.yml']
 
 permissions:
@@ -49,6 +54,12 @@ jobs:
 
       - name: Les paquets de Capacitor
         run: npm ci
+
+      - name: Le module de mise à jour en direct, sans l'identifiant de l'appareil
+        run: python3 outils/sans_identifiant.py
+
+      - name: Ranger l'appli dans l'iPhone
+        run: python3 outils/embarquer.py
 
       - name: Préparer le projet Xcode
         run: npx cap sync ios
@@ -82,6 +93,20 @@ jobs:
             xcrun simctl io "$UDID" screenshot "captures/$MODELE.png"
             xcrun simctl shutdown "$UDID"
           done
+
+      - name: Ce qu'un jeu voit de l'appli, depuis son cadre (banc d'essai)
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          print(next(x['udid'] for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 xcrun simctl launch --stdout="$PWD/captures/essai-cadre.log"             --stderr="$PWD/captures/essai-cadre.log" "$UDID" app.ludiworld
+          sleep 40
+          xcrun simctl io "$UDID" screenshot captures/essai-cadre.png
+          xcrun simctl shutdown "$UDID"
+          grep "Ludiworld essai" captures/essai-cadre.log || echo "Aucune ligne du banc d'essai."
 
       - uses: actions/upload-artifact@v4
         with:
