@@ -148,6 +148,8 @@ LudiSite.en({
   rFaitUn: 'In the home now: {l}.',
   rMethode: 'On your other devices, sign in the same way: {m}.',
   mApple: 'with Apple',
+  eApple: 'Signed in with Apple',
+  compteApple: 'Apple account',
   mGoogle: 'with Google',
   mEmail: 'with your email address and password',
   rEssais: 'Too many codes tried. Try again in an hour, or ask the other parent to send you the link.',

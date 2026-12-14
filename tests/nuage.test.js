@@ -634,3 +634,14 @@ test('une réunion coupée en route se finit au retour, avec les choix gardés',
   assert.deepStrictEqual(m.enfants.map(e => e.id), ['j1']);
   assert.ok(c.fetch.appels[5].url.endsWith('/rpc/finir_rejoindre'));
 });
+
+test("l'adresse relais d'Apple (« Masquer mon adresse e-mail ») est reconnue, pour ne jamais la montrer", () => {
+  const { n, stockage } = client([]);
+  assert.strictEqual(n.relais('jfd5bbf66h@privaterelay.appleid.com'), true);
+  assert.strictEqual(n.relais('JFD5@PrivateRelay.AppleID.com'), true);
+  assert.strictEqual(n.relais('a@exemple.test'), false);
+  assert.strictEqual(n.relais(null), false);
+  assert.strictEqual(n.relais(), false); // aucun compte ici
+  stockage.setItem('ludiworld.session', JSON.stringify({ id: 'u1', email: 'jfd5bbf66h@privaterelay.appleid.com' }));
+  assert.strictEqual(n.relais(), true);
+});

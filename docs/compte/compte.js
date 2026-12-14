@@ -547,9 +547,10 @@
         var nom = li.appendChild(document.createElement('span'));
         nom.className = 'e-adulte-email';
         // Le nom qu'il s'est donné ; sinon l'adresse (celle d'Apple peut être cachée : la façon de se connecter aide).
-        nom.textContent = a.nom || a.email;
+        var cache = N.relais && N.relais(a.email);
+        nom.textContent = a.nom || (cache ? txt('compteApple') : a.email);
         var mots = [];
-        if (a.nom) mots.push(a.email);
+        if (a.nom && !cache) mots.push(a.email);
         var m = ({ apple: 'mApple', google: 'mGoogle' })[a.methode];
         if (m) mots.push(txt(m));
         if (a.depuis) mots.push(txt('adDepuis', { d: dateCourte(a.depuis) }));
@@ -626,7 +627,8 @@
     }
     if (verrou) return focaliser($('e-code').querySelector('h1'));
     focaliser($('e-corps').querySelector('h1'));
-    $('e-email').textContent = N.email() || '';
+    // L'adresse relais d'Apple ne se montre pas : « Connecté avec Apple » à la place (Julien, 2026-12-14).
+    $('e-email').textContent = N.relais && N.relais() ? txt('eApple') : N.email() || '';
     $('e-alerte').hidden = true;
     var b = $('e-bienvenue');
     if (msg) dire(b, msg); else b.hidden = true;

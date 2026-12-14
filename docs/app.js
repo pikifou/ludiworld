@@ -1191,6 +1191,9 @@
   var gate = document.getElementById('gate');
   var gateFails = 0, gateLock = 0;
   // L'appareil est connecté à un compte : « Code oublié ? » peut demander son mot de passe (plan 3).
+  // L'adresse du compte telle qu'on peut la montrer : jamais l'adresse relais d'Apple (« Masquer mon adresse e-mail »).
+  function adresseMontree() { return Nuage.relais && Nuage.relais() ? t('parent.appleAccount') : Nuage.email(); }
+  function adresseMasquee() { return Nuage.relais && Nuage.relais() ? t('parent.appleAddress') : Nuage.emailMasque(); }
   function compteRelie() { return !!(Nuage && Nuage.actif() && Nuage.connecte() && Nuage.email() && Nuage.verifierMotDePasse); }
   function closeGate() { if (gate.open) { if (gate.close) gate.close(); else gate.removeAttribute('open'); } }
   // note : une phrase sous le titre (« Pour passer à Sacha. »).
@@ -1209,7 +1212,7 @@
       // Juste : on choisit un nouveau code tout de suite. Faux : un message, rien d'autre ne change.
       // Pas de réseau, ou vérification impossible : l'attente habituelle de 30 minutes est proposée.
       inner.appendChild(el('h2', { text: t('gate.forgotTitle') }));
-      inner.appendChild(el('p', { text: t('gate.pwText', { e: Nuage.email() }) }));
+      inner.appendChild(el('p', { text: t('gate.pwText', { e: adresseMontree() }) }));
       var champ = el('input', { type: 'password', id: 'gate-mdp', class: 'gate-champ', autocomplete: 'current-password', 'aria-describedby': 'gate-mdp-msg' });
       var verifier = el('button', { type: 'submit', class: 'btn-sun', text: t('gate.pwGo') });
       var attendre = el('button', { type: 'button', class: 'lien gate-attendre', text: t('gate.pwWait'), hidden: true, onclick: function () { openGate(onOk, 'forgotWait'); } });
@@ -1272,13 +1275,13 @@
         envoi.textContent = t('gate.mailSending');
         Nuage.envoyerCodeEmail(lang).then(function () {
           dejaEnvoye = true;
-          envoi.textContent = t('gate.mailSent', { e: Nuage.emailMasque() });
+          envoi.textContent = t('gate.mailSent', { e: adresseMasquee() });
           finAttente = Date.now() + 60000;
           if (!minuteur) minuteur = setInterval(majRenvoyer, 500);
           majRenvoyer();
           champCode.focus();
         }, function (err) {
-          envoi.textContent = dejaEnvoye ? t('gate.mailSent', { e: Nuage.emailMasque() }) : '';
+          envoi.textContent = dejaEnvoye ? t('gate.mailSent', { e: adresseMasquee() }) : '';
           erreurMail(err);
           renvoyer.disabled = false;
         });
@@ -1820,7 +1823,7 @@
     var fermer = el('button', { type: 'button', class: 'pa-retour-fermer', 'aria-label': t('retours.close'), onclick: fermerAvis }, [icon('cross')]);
     var champ = el('textarea', { id: 'avis-texte', class: 'avis-champ', rows: '5', maxlength: '2000', placeholder: t('retours.feedbackPlaceholder'), 'aria-label': t('retours.feedbackLabel') });
     champ.value = brouillonAvis;
-    var email = Nuage.connecte() && Nuage.emailMasque ? Nuage.emailMasque() : null;
+    var email = Nuage.connecte() && Nuage.emailMasque ? adresseMasquee() : null;
     var caseRep = email ? el('input', { type: 'checkbox', id: 'avis-repondre' }) : null;
     var msg = el('p', { class: 'gate-msg avis-msg', role: 'status' });
     var envoyer = el('button', { type: 'button', class: 'btn-sun avis-envoyer', text: t('retours.feedbackSend'), disabled: !champ.value.trim() });
@@ -2629,7 +2632,7 @@
       var copieGardee = false;
       try { copieGardee = !co && localStorage.getItem(COPIE_VUE) === '1'; } catch (e) { /* rien */ }
       maison.push(rang(t('parent.account'), [
-        el('p', { class: 'pa-etat-compte', text: !co ? t(copieGardee ? 'parent.accNoneCopy' : 'parent.accNone') : t(enLigne ? 'parent.accOn' : 'parent.accOff', { e: Nuage.email() || '' }) }),
+        el('p', { class: 'pa-etat-compte', text: !co ? t(copieGardee ? 'parent.accNoneCopy' : 'parent.accNone') : t(enLigne ? 'parent.accOn' : 'parent.accOff', { e: adresseMontree() || '' }) }),
         co ? lienCompte('compte/#espace', t('parent.accOpen')) : lienCompte('compte/#connexion', t('parent.accSignIn')),
         // Un autre adulte, avec son propre compte, dans la même maison (Julien, 2026-12-04).
         el('details', { class: 'pa-plie pa-plie-petit' }, [el('summary', { text: t('parent.onlineList') }), el('p', { text: t('parent.onlineListText') })])
@@ -2643,7 +2646,7 @@
         Nuage.adultesMaison().then(function (l) {
           var autres = l.filter(function (a) { return !a.moi; }).map(function (a) {
             var m = { apple: t('parent.parentsApple'), google: t('parent.parentsGoogle') }[a.methode];
-            return (a.nom || a.email) + (m ? ' (' + m + ')' : '');
+            return (a.nom || (Nuage.relais(a.email) ? t('parent.appleAccount') : a.email)) + (m && !(!a.nom && Nuage.relais(a.email)) ? ' (' + m + ')' : '');
           });
           if (!autres.length) return;
           avec.textContent = t('parent.parentsWith', { l: autres.join(', ') });

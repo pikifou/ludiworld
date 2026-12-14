@@ -31,6 +31,9 @@
       return JSON.parse(decodeURIComponent(escape(texte)));
     } catch (e) { return {}; }
   }
+  // « Masquer mon adresse e-mail » d'Apple : une adresse au hasard qui relaie vers la vraie. Elle marche, mais ne se montre
+  // jamais (Julien, 2026-12-14 : « hyper creepy », on croit l'appli piratée) : on dit « compte Apple » à la place.
+  function relais(email) { return /@privaterelay\.appleid\.com$/i.test(String(email || '')); }
   function masquer(email) {
     var i = String(email).lastIndexOf('@');
     if (i < 1) return '•••';
@@ -461,6 +464,8 @@
       // [{ compte_id, email, createur, moi, nom, methode, depuis }], celui qui a créé la maison d'abord ; [] sans autre adulte.
       adultesMaison: function () { return rpc('adultes_maison').then(function (l) { return l || []; }); },
       emailMasque: function () { var s = session(); return s && s.email ? masquer(s.email) : null; },
+      // L'adresse du compte est-elle un relais d'Apple (à ne pas montrer) ? Sans argument : celle du compte ouvert ici.
+      relais: function (email) { if (arguments.length) return relais(email); var s = session(); return !!(s && relais(s.email)); },
       renvoyer: function (email, retour) {
         return requete('/auth/v1/resend' + retourParam(retour), { method: 'POST', corps: { type: 'signup', email: email } });
       },

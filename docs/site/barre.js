@@ -24,7 +24,7 @@
     fr: {
       nav: 'Ludiworld', accueil: 'Accueil', monLudi: 'Mon Ludiworld', jeux: 'Les jeux', creer: 'Créer un jeu', aime: 'Ludiworld aime bien', idees: 'Vos idées',
       code: 'demande le code parent', preparer: 'Préparer Ludiworld',
-      connexion: 'Se connecter', compte: 'Mon compte', essayer: 'Essayer',
+      connexion: 'Se connecter', compte: 'Mon compte', compteApple: 'Compte Apple', essayer: 'Essayer',
       connecte: 'Connecté', connecteAvec: 'Connecté avec', sortir: 'Se déconnecter',
       ouvrirApp: 'Ouvrir l’appli', leSite: 'Le site Ludiworld', retourApp: 'Retour à l’appli',
       promesses: ['Sans pub', 'Rien à acheter', 'Aucun inconnu'], charte: 'La charte de Ludiworld', menu: 'Les pages du site'
@@ -32,7 +32,7 @@
     en: {
       nav: 'Ludiworld', accueil: 'Home', monLudi: 'My Ludiworld', jeux: 'The games', creer: 'Make a game', aime: 'Ludiworld likes', idees: 'Your ideas',
       code: 'asks for the parent code', preparer: 'Set up Ludiworld',
-      connexion: 'Sign in', compte: 'My account', essayer: 'Try it',
+      connexion: 'Sign in', compte: 'My account', compteApple: 'Apple account', essayer: 'Try it',
       connecte: 'Signed in', connecteAvec: 'Signed in as', sortir: 'Sign out',
       ouvrirApp: 'Open the app', leSite: 'The Ludiworld website', retourApp: 'Back to the app',
       promesses: ['No ads', 'Nothing to buy', 'No strangers'], charte: 'The Ludiworld charter', menu: 'The website pages'
@@ -71,8 +71,11 @@
   function lienMonLudi(base) { return (base || '') + 'app/' + (configure() ? '#carnet' : ''); }
   function sessionCompte() { try { return JSON.parse(localStorage.getItem(CLE_SESSION)) || null; } catch (e) { return null; } }
   // Le nom montré dans la pastille : le début de l'adresse, avant @ (le compte n'a pas de prénom).
-  function nomCompte() {
+  // L'adresse relais d'Apple (« Masquer mon adresse e-mail ») ne se montre jamais : « Compte Apple » à la place.
+  function relaisApple(e) { return /@privaterelay\.appleid\.com$/i.test(String(e || '')); }
+  function nomCompte(D) {
     var s = sessionCompte(), e = s && typeof s.email === 'string' ? s.email : '';
+    if (relaisApple(e)) return (D || {}).compteApple || 'Apple';
     var i = e.indexOf('@');
     var n = i > 0 ? e.slice(0, i) : e;
     return n.length > 24 ? n.slice(0, 23) + '…' : n;
@@ -136,9 +139,9 @@
 
   var nQui = 0;
   function pastille(D, b, accueil, o) {
-    var nom = nomCompte(), s = sessionCompte();
-    var email = s && s.email ? String(s.email) : '';
-    var initiale = (nom.match(/[0-9A-Za-zÀ-ÿ]/) || [''])[0].toUpperCase();
+    var nom = nomCompte(D), s = sessionCompte();
+    var email = s && s.email && !relaisApple(s.email) ? String(s.email) : '';
+    var initiale = s && relaisApple(s.email) ? '' : (nom.match(/[0-9A-Za-zÀ-ÿ]/) || [''])[0].toUpperCase();
     var id = 'lw-qui-menu-' + (++nQui);
     var dansAppli = !!document.getElementById('player'); // côté parent de l'appli : on y est déjà
     var bouton = el('button', {
