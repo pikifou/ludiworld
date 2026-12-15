@@ -111,7 +111,7 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 xcrun simctl launch --stdout="$PWD/captures/essai-cadre.log"             --stderr="$PWD/captures/essai-cadre.log" "$UDID" app.ludiworld
-          sleep 40
+          sleep 70
           xcrun simctl io "$UDID" screenshot captures/essai-cadre.png
           xcrun simctl shutdown "$UDID"
           grep -h "Ludiworld essai" captures/iPhone.log captures/iPad.log || true

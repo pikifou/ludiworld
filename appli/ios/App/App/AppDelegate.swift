@@ -188,10 +188,13 @@ final class EssaiCadre: NSObject, WKScriptMessageHandler {
                   if (lu) lu.getCurrentBundle().then(function (r) { dit(r && r.bundleId); }, function (e) { dire('getCurrentBundle : ' + e); });
                   else dit(null);
                 }, function (e) { dire('paquet.json illisible : ' + e); });
-                var f = document.createElement('iframe');
+                var f = document.createElement('iframe'), t1 = Date.now();
+                f.onload = function () { dire('le cadre du jeu est chargé après ' + Math.round((Date.now() - t1) / 1000) + ' s'); };
+                f.onerror = function () { dire('le cadre du jeu ne se charge pas'); };
                 f.src = '\(jeu)';
                 f.style.cssText = 'position:fixed;left:0;bottom:0;width:20px;height:20px;opacity:0.01;border:0';
                 document.body.appendChild(f);
+                dire('cadre du jeu posé (en ligne : ' + navigator.onLine + ')');
               }, 3000);
             });
           } else {
