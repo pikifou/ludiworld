@@ -170,6 +170,12 @@ final class EssaiCadre: NSObject, WKScriptMessageHandler {
             });
             window.addEventListener('load', function () {
               dire('page ' + location.href + ' ; origine ' + location.origin);
+              var vu = '', t0 = Date.now();
+              var suivi = setInterval(function () {
+                var d = window.LudiPaquet && LudiPaquet.dernier ? LudiPaquet.dernier() : '';
+                if (d && d !== vu) { vu = d; dire('mise à jour en direct : ' + d); }
+                if (Date.now() - t0 > 90000) clearInterval(suivi);
+              }, 1000);
               var vp = document.querySelector('meta[name=viewport]');
               dire('sans trace de site : sélection du texte=' + getComputedStyle(document.documentElement).webkitUserSelect
                 + ' ; appui long=' + getComputedStyle(document.documentElement).webkitTouchCallout

@@ -95,8 +95,9 @@ jobs:
             xcrun simctl boot "$UDID"
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl install "$UDID" "$APP"
-            xcrun simctl launch --stdout="$PWD/captures/$MODELE.log" --stderr="$PWD/captures/$MODELE.log" "$UDID" app.ludiworld
-            sleep 45
+            # Le banc d'essai note aussi, dès ce premier lancement, ce que fait la mise à jour en direct (captures/<modèle>.log).
+            SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 xcrun simctl launch --stdout="$PWD/captures/$MODELE.log" --stderr="$PWD/captures/$MODELE.log" "$UDID" app.ludiworld
+            sleep 75
             xcrun simctl io "$UDID" screenshot "captures/$MODELE.png"
             xcrun simctl shutdown "$UDID"
           done
@@ -113,6 +114,7 @@ jobs:
           sleep 40
           xcrun simctl io "$UDID" screenshot captures/essai-cadre.png
           xcrun simctl shutdown "$UDID"
+          grep -h "Ludiworld essai" captures/iPhone.log captures/iPad.log || true
           grep "Ludiworld essai" captures/essai-cadre.log || echo "Aucune ligne du banc d'essai."
           grep -q "le kit du jeu parle" captures/essai-cadre.log || echo "::warning::Le kit du jeu n'a rien envoyé à l'appli (capacitor://localhost refusé ?)"
           grep -q "paquet : paquet-" captures/essai-cadre.log || echo "::warning::L'appli ne tourne pas sur le dernier paquet publié (passage raté, ou rien de téléchargé au premier lancement)"

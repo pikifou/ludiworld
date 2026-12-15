@@ -60,13 +60,14 @@
   }
 
   var LU = module();
-  var etat = { pret: false, verification: null, parti: 0 };
+  var etat = { pret: false, verification: null, parti: 0, dernier: '' };
   var api = {
     actif: !!LU,
     // app.js dit ici si l'enfant est en train de jouer : on ne change jamais l'appli sous ses doigts.
     occupe: function () { return false; },
     pret: pret,
     verifier: verifier,
+    dernier: function () { return etat.dernier; },   // ce qu'a donné la dernière vérification (banc d'essai)
     _comparer: comparer, _choisir: choisir
   };
   window.LudiPaquet = api;
@@ -84,7 +85,7 @@
       .then(function (d) { versionIci = String(d.version || '0'); return versionIci; });
   }
 
-  // La page marche : on le dit au module (sinon il revient à la version d'avant au bout de 10 s), puis on regarde
+  // La page marche : on le dit au module (sinon il revient à la version d'avant au bout de 30 s), puis on regarde
   // s'il y a plus récent. Une fois par page.
   function pret() {
     if (!LU || etat.pret) return Promise.resolve();
@@ -112,12 +113,12 @@
       return rep.json();
     }).then(function (liste) {
       var p = choisir(Array.isArray(liste) ? liste : [], enService, natif, refuses);
-      if (!p) return null;
+      if (!p) { etat.dernier = 'rien de plus récent que ' + enService; return null; }
       var deja = presents.indexOf(p.id) >= 0;
       return (deja ? Promise.resolve() : LU.downloadBundle({ url: p.url, bundleId: p.id, checksum: p.sha256, signature: p.signature }))
         .then(function () { return LU.setNextBundle({ bundleId: p.id }); })
-        .then(function () { return p.id; });
-    }).catch(function () { return null; }).then(function (id) {
+        .then(function () { etat.dernier = 'posé pour le prochain démarrage : ' + p.id; return p.id; });
+    }).catch(function (e) { etat.dernier = 'échec : ' + ((e && e.message) || e); return null; }).then(function (id) {
       etat.verification = null;
       return id;
     });
