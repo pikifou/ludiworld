@@ -99,8 +99,48 @@ class LudiworldViewController: CAPBridgeViewController {
         let canal = capacitor.webViewDelegationHandler.contentController
         canal.removeScriptMessageHandler(forName: "bridge")
         canal.add(CanalFiltre(vers: capacitor.webViewDelegationHandler), name: "bridge")
+        SansTraceDeSite.installer(dans: canal, vue: webView)
         #if DEBUG
         EssaiCadre.installer(dans: canal)
+        #endif
+    }
+}
+
+/// Dans l'appli iPhone, rien ne rappelle une page web (relecture d'Apple, règle 4.2) : pas de rebond qui montre le fond,
+/// pas de zoom à deux doigts ni au double toucher, pas de texte qui se sélectionne (sauf dans les champs), pas de menu
+/// ni d'aperçu à l'appui long, pas d'écran blanc avant la première page. Seulement ici : le site et Android ne changent pas.
+/// Les styles vont aussi dans les cadres des jeux (appui long sur une image) ; le zoom ne se règle que sur la page de l'appli.
+enum SansTraceDeSite {
+    static let styles = """
+    html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    input, textarea, select, [contenteditable], [contenteditable] * { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+    img, a { -webkit-user-drag: none; }
+    """
+
+    static func installer(dans canal: WKUserContentController, vue: WKWebView?) {
+        let texte = String(data: try! JSONEncoder().encode(styles), encoding: .utf8)!
+        let js = """
+        (function () {
+          var s = document.createElement('style');
+          s.setAttribute('data-ludi', 'sans-trace');
+          s.textContent = \(texte);
+          (document.head || document.documentElement).appendChild(s);
+          if (window.top !== window) return;
+          var m = document.querySelector('meta[name=viewport]');
+          if (!m) { m = document.createElement('meta'); m.name = 'viewport'; (document.head || document.documentElement).appendChild(m); }
+          m.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+        })();
+        """
+        canal.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentEnd, forMainFrameOnly: false))
+        guard let vue = vue else { return }
+        vue.allowsLinkPreview = false
+        vue.isOpaque = false  // le fond bleu de l'appli (backgroundColor) se voit avant la première page, pas du blanc
+        vue.scrollView.bounces = false
+        vue.scrollView.alwaysBounceVertical = false
+        vue.scrollView.alwaysBounceHorizontal = false
+        #if DEBUG
+        NSLog("Ludiworld essai : sans trace de site : rebond=%@ ; aperçu des liens=%@ ; opaque=%@",
+              vue.scrollView.bounces ? "oui" : "non", vue.allowsLinkPreview ? "oui" : "non", vue.isOpaque ? "oui" : "non")
         #endif
     }
 }
@@ -126,6 +166,10 @@ final class EssaiCadre: NSObject, WKScriptMessageHandler {
             });
             window.addEventListener('load', function () {
               dire('page ' + location.href + ' ; origine ' + location.origin);
+              var vp = document.querySelector('meta[name=viewport]');
+              dire('sans trace de site : sélection du texte=' + getComputedStyle(document.documentElement).webkitUserSelect
+                + ' ; appui long=' + getComputedStyle(document.documentElement).webkitTouchCallout
+                + ' ; zoom=' + (vp ? vp.content : 'pas de viewport'));
               setTimeout(function () {
                 dire('mise à jour en direct active : ' + !!(window.LudiPaquet && window.LudiPaquet.actif));
                 var f = document.createElement('iframe');
