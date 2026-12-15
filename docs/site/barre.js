@@ -85,7 +85,7 @@
 
   // Ce que « Se déconnecter » efface sur un appareil préparé (Julien, 2026-12-14 : l'appareil oublie tout et revient au
   // premier écran, comme « Vider cet appareil »). Restent : la langue, et ce qui n'est pas la maison (déménagements faits).
-  var GARDER = ['ludiworld.lang', 'ludiworld.transfertJeux', 'ludiworld.demenagement'];
+  var GARDER = ['ludiworld.lang', 'ludiworld.transfertJeux', 'ludiworld.demenagement', 'ludiworld.paquet'];
   function oublierAppareil() {
     window.LUDI_OUBLIE = true; // app.js n'écrit plus le foyer en quittant la page
     [localStorage, sessionStorage].forEach(function (st) {

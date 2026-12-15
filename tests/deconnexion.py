@@ -16,7 +16,7 @@ OUT = C.OUT
 
 def vide(page):
     return page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('ludiworld.') && "
-                         "!['ludiworld.lang','ludiworld.transfertJeux','ludiworld.demenagement','ludiworld.usage','ludiworld.appareil'].includes(k))")
+                         "!['ludiworld.lang','ludiworld.transfertJeux','ludiworld.demenagement','ludiworld.paquet','ludiworld.usage','ludiworld.appareil'].includes(k))")
 
 
 def run():

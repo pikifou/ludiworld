@@ -2576,7 +2576,7 @@ def run():
             assert page.evaluate("localStorage.getItem('ludiworld.session')") is None
             assert any(c.startswith("/auth/v1/logout") for c in nuage.appels), "la session est fermée chez Supabase"
             assert page.evaluate("localStorage.getItem('ludiworld.v1')") is None, "l'appareil a tout oublié"
-            assert page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('ludiworld.') && !['ludiworld.lang','ludiworld.transfertJeux','ludiworld.demenagement','ludiworld.usage','ludiworld.appareil'].includes(k))") == [], page.evaluate("Object.keys(localStorage)")
+            assert page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('ludiworld.') && !['ludiworld.lang','ludiworld.transfertJeux','ludiworld.demenagement','ludiworld.paquet','ludiworld.usage','ludiworld.appareil'].includes(k))") == [], page.evaluate("Object.keys(localStorage)")
             # Le premier écran repart comme un appareil neuf : un autre numéro pour les statistiques sans nom.
             assert avant is None or page.evaluate("localStorage.getItem('ludiworld.appareil')") != avant
             page.screenshot(path=str(OUT / f"{name}-20g-deconnecte.png"))
