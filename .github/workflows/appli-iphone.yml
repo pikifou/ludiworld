@@ -96,7 +96,7 @@ jobs:
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl install "$UDID" "$APP"
             # Le banc d'essai note aussi, dès ce premier lancement, ce que fait la mise à jour en direct (captures/<modèle>.log).
-            SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 xcrun simctl launch --stdout="$PWD/captures/$MODELE.log" --stderr="$PWD/captures/$MODELE.log" "$UDID" app.ludiworld
+            SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 SIMCTL_CHILD_LUDI_GARDER_SW=1 xcrun simctl launch --stdout="$PWD/captures/$MODELE.log" --stderr="$PWD/captures/$MODELE.log" "$UDID" app.ludiworld
             sleep 75
             xcrun simctl io "$UDID" screenshot "captures/$MODELE.png"
             xcrun simctl shutdown "$UDID"
@@ -110,15 +110,26 @@ jobs:
           print(next(x['udid'] for k, v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
+          # Le jeu a posé son service worker au premier lancement. Sans la correction (LUDI_GARDER_SW=1), son cadre
+          # restait vide au lancement suivant ; avec, l'appli efface ce que les jeux ont posé et les en empêche.
+          SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 SIMCTL_CHILD_LUDI_GARDER_SW=1 xcrun simctl launch --stdout="$PWD/captures/essai-sans-correction.log" --stderr="$PWD/captures/essai-sans-correction.log" "$UDID" app.ludiworld
+          sleep 60
+          xcrun simctl terminate "$UDID" app.ludiworld || true
+          sleep 3
           SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 xcrun simctl launch --stdout="$PWD/captures/essai-cadre.log"             --stderr="$PWD/captures/essai-cadre.log" "$UDID" app.ludiworld
           sleep 70
           xcrun simctl io "$UDID" screenshot captures/essai-cadre.png
           xcrun simctl shutdown "$UDID"
           grep -h "Ludiworld essai" captures/iPhone.log captures/iPad.log || true
+          echo "--- Lancement suivant, sans la correction :"
+          grep "Ludiworld essai" captures/essai-sans-correction.log || true
+          grep -q "le cadre du jeu est chargé" captures/essai-sans-correction.log && echo "Sans la correction, le cadre du jeu s'est chargé." || echo "Sans la correction, le cadre du jeu ne s'est pas chargé."
+          echo "--- Lancement suivant, avec la correction :"
           grep "Ludiworld essai" captures/essai-cadre.log || echo "Aucune ligne du banc d'essai."
           grep -q "le kit du jeu parle" captures/essai-cadre.log || echo "::warning::Le kit du jeu n'a rien envoyé à l'appli (capacitor://localhost refusé ?)"
+          grep -q "le cadre du jeu est chargé" captures/essai-cadre.log || echo "::error::Au lancement suivant, le cadre du jeu ne se charge pas"
           grep -q "paquet : paquet-" captures/essai-cadre.log || echo "::warning::L'appli ne tourne pas sur le dernier paquet publié (passage raté, ou rien de téléchargé au premier lancement)"
-          if grep -q "Rolling back" captures/essai-cadre.log; then echo "::error::Le paquet n'a pas dit « prête » à temps : retour en arrière"; exit 1; fi
+          if grep -q "Rolling back" captures/essai-sans-correction.log captures/essai-cadre.log; then echo "::error::Le paquet n'a pas dit « prête » à temps : retour en arrière"; exit 1; fi
 
       - uses: actions/upload-artifact@v4
         with:

@@ -10,7 +10,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        JeuxSansServiceWorker.effacer()
         return true
     }
 
@@ -104,9 +104,54 @@ class LudiworldViewController: CAPBridgeViewController {
         canal.removeScriptMessageHandler(forName: "bridge")
         canal.add(CanalFiltre(vers: capacitor.webViewDelegationHandler), name: "bridge")
         SansTraceDeSite.installer(dans: canal, vue: webView)
+        JeuxSansServiceWorker.installer(dans: canal)
         #if DEBUG
         EssaiCadre.installer(dans: canal)
         #endif
+    }
+}
+
+/// Sur le site, chaque jeu pose un « service worker » pour marcher hors ligne. Dans l'appli iPhone (page sous
+/// capacitor://localhost), un jeu déjà ouvert une fois ne se chargeait plus au lancement suivant : son cadre restait
+/// vide (construction de test du 15 décembre 2026). Dans l'appli, les jeux viennent toujours d'internet : on efface
+/// à chaque lancement ce que les jeux ont posé (service workers et leurs copies), et un jeu ne peut plus en poser.
+/// Le reste (les données de l'appli, ses réglages) ne bouge pas. Le site et Android ne changent pas.
+enum JeuxSansServiceWorker {
+    static let types: Set<String> = [WKWebsiteDataTypeServiceWorkerRegistrations, WKWebsiteDataTypeFetchCache]
+
+    /// Le banc d'essai garde l'ancien comportement avec LUDI_GARDER_SW=1, pour montrer le défaut à côté de sa correction.
+    static var garder: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["LUDI_GARDER_SW"] == "1"
+        #else
+        return false
+        #endif
+    }
+
+    static func effacer() {
+        let magasin = WKWebsiteDataStore.default()
+        magasin.fetchDataRecords(ofTypes: types) { traces in
+            #if DEBUG
+            NSLog("Ludiworld essai : au lancement, service workers et copies des jeux : %@ ; %@",
+                  traces.isEmpty ? "aucun" : traces.map { $0.displayName }.joined(separator: ", "),
+                  garder ? "gardés (LUDI_GARDER_SW)" : "effacés")
+            #endif
+            guard !garder, !traces.isEmpty else { return }
+            magasin.removeData(ofTypes: types, for: traces) {}
+        }
+    }
+
+    static func installer(dans canal: WKUserContentController) {
+        guard !garder else { return }
+        let js = """
+        (function () {
+          if (window.top === window || !window.ServiceWorkerContainer) return;
+          ServiceWorkerContainer.prototype.register = function () {
+            return Promise.reject(new Error('Pas de service worker pour les jeux dans l\\'appli Ludiworld'));
+          };
+        })();
+        """
+        canal.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     }
 }
 
@@ -201,7 +246,7 @@ final class EssaiCadre: NSObject, WKScriptMessageHandler {
             var ao = location.ancestorOrigins ? Array.prototype.slice.call(location.ancestorOrigins) : 'absent';
             var ro = null;
             try { ro = document.referrer ? new URL(document.referrer).origin : ''; } catch (e) { ro = 'erreur'; }
-            dire('le cadre ' + location.origin + ' voit ancestorOrigins=' + JSON.stringify(ao) + ' referrer=' + JSON.stringify(document.referrer) + ' origine du referrer=' + JSON.stringify(ro));
+            dire('le cadre ' + location.origin + location.pathname + ' (service worker : ' + (navigator.serviceWorker && navigator.serviceWorker.controller ? 'oui' : 'non') + ') voit ancestorOrigins=' + JSON.stringify(ao) + ' referrer=' + JSON.stringify(document.referrer) + ' origine du referrer=' + JSON.stringify(ro));
             try { parent.postMessage({ ludiEssai: true, cible: 'capacitor://localhost' }, 'capacitor://localhost'); } catch (e) { dire('postMessage vers capacitor://localhost : ' + e); }
             try { parent.postMessage({ ludiEssai: true, cible: '*' }, '*'); } catch (e) { dire('postMessage vers * : ' + e); }
           }
