@@ -26,6 +26,7 @@
       code: 'demande le code parent', preparer: 'Préparer Ludiworld',
       connexion: 'Se connecter', compte: 'Mon compte', compteApple: 'Compte Apple', essayer: 'Essayer',
       connecte: 'Connecté', connecteAvec: 'Connecté avec', sortir: 'Se déconnecter',
+      sortirPerdu: 'Se déconnecter vide cet appareil. La copie en ligne n’est pas active : les enfants, leurs jeux, le temps de jeu et le code parent seront perdus. Se déconnecter quand même ?',
       ouvrirApp: 'Ouvrir l’appli', leSite: 'Le site Ludiworld', retourApp: 'Retour à l’appli',
       promesses: ['Sans pub', 'Rien à acheter', 'Aucun inconnu'], charte: 'La charte de Ludiworld', menu: 'Les pages du site'
     },
@@ -34,6 +35,7 @@
       code: 'asks for the parent code', preparer: 'Set up Ludiworld',
       connexion: 'Sign in', compte: 'My account', compteApple: 'Apple account', essayer: 'Try it',
       connecte: 'Signed in', connecteAvec: 'Signed in as', sortir: 'Sign out',
+      sortirPerdu: 'Signing out empties this device. The online copy is not on: the children, their games, play time and the parent code will be lost. Sign out anyway?',
       ouvrirApp: 'Open the app', leSite: 'The Ludiworld website', retourApp: 'Back to the app',
       promesses: ['No ads', 'Nothing to buy', 'No strangers'], charte: 'The Ludiworld charter', menu: 'The website pages'
     }
@@ -81,20 +83,52 @@
     return n.length > 24 ? n.slice(0, 23) + '…' : n;
   }
 
-  // « Se déconnecter » depuis la barre : le même effet que sur la page du compte, puis retour à l'accueil du site.
-  function seDeconnecter(accueil) {
-    var s = sessionCompte();
+  // Ce que « Se déconnecter » efface sur un appareil préparé (Julien, 2026-12-14 : l'appareil oublie tout et revient au
+  // premier écran, comme « Vider cet appareil »). Restent : la langue, et ce qui n'est pas la maison (déménagements faits).
+  var GARDER = ['ludiworld.lang', 'ludiworld.transfertJeux', 'ludiworld.demenagement'];
+  function oublierAppareil() {
+    window.LUDI_OUBLIE = true; // app.js n'écrit plus le foyer en quittant la page
+    [localStorage, sessionStorage].forEach(function (st) {
+      try {
+        var cles = [];
+        for (var i = 0; i < st.length; i++) cles.push(st.key(i));
+        cles.forEach(function (k) { if (/^ludiworld\./.test(k) && GARDER.indexOf(k) < 0) st.removeItem(k); });
+      } catch (e) { /* rien */ }
+    });
+  }
+  // La copie en ligne est-elle active pour ce compte sur cet appareil ? (sinon, se déconnecter perd la maison)
+  function copieActive() {
     try {
-      // Pour que le côté parent dise vrai ensuite : la copie en ligne reste gardée si elle était active sur cet appareil.
-      var l = JSON.parse(localStorage.getItem('ludiworld.synchro'));
-      localStorage.setItem('ludiworld.copieVue', s && l && l.compte === s.id && l.active !== false ? '1' : '0');
-      localStorage.removeItem('ludiworld.envie');
-    } catch (e) { /* rien */ }
+      var s = sessionCompte(), l = JSON.parse(localStorage.getItem('ludiworld.synchro'));
+      return !!(s && l && l.compte === s.id && l.active !== false);
+    } catch (e) { return false; }
+  }
+  // Avant de se déconnecter : sur un appareil préparé sans copie en ligne, on prévient que tout sera perdu.
+  function oublierPermis(lang) {
+    if (!configure() || copieActive()) return true;
+    return window.confirm((T[lang] || T.fr).sortirPerdu);
+  }
+  // Aller à l'appli au premier écran, en rechargeant même si on y est déjà (côté parent ouvert).
+  function versPremierEcran() {
+    var u = new URL('app/', RACINE);
+    if (u.pathname === location.pathname) { history.replaceState(null, '', u.pathname); location.reload(); }
+    else location.href = u.href;
+  }
+
+  // « Se déconnecter » depuis la barre : le même effet que sur la page du compte. Appareil préparé : il oublie tout et
+  // revient au premier écran de l'appli ; sinon, retour à l'accueil du site (à l'appli dans l'appli du store).
+  function seDeconnecter(accueil, lang, bouton) {
+    if (!oublierPermis(lang)) { if (bouton) bouton.disabled = false; return; }
+    var s = sessionCompte(), vider = configure();
+    try { localStorage.removeItem('ludiworld.envie'); } catch (e) { /* rien */ }
     function oublier() {
       try { ['ludiworld.session', 'ludiworld.synchro', 'ludiworld.liaison'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* rien */ }
     }
-    // Dans l'appli du store, il n'y a pas de site : on revient à l'appli.
-    function fini() { oublier(); location.href = natif() ? RACINE + 'app/' : new URL(accueil, document.baseURI).href; }
+    function fini() {
+      oublier();
+      if (vider) { oublierAppareil(); versPremierEcran(); return; }
+      location.href = natif() ? RACINE + 'app/' : new URL(accueil, document.baseURI).href;
+    }
     var fait;
     if (window.LudiNuage && window.LudiNuage.deconnecter) fait = window.LudiNuage.deconnecter();
     else if (s && s.jeton && s.expire > Date.now()) {
@@ -162,7 +196,7 @@
         // Dans l'appli du store, pas de site (Julien, 2026-12-05) : rien vers le site.
         dansAppli ? (natif() ? null : item(accueil, 'maison', D.leSite, false)) : item(lienMonLudi(b), 'fleche', D.ouvrirApp, false),
         item(b + 'compte/#espace', 'personne', D.compte, o.actif === 'compte'),
-        el('li', null, [el('button', { type: 'button', class: 'lw-qui-item lw-sortir', onclick: function () { this.disabled = true; seDeconnecter(accueil); } }, [svg('sortie'), D.sortir])])
+        el('li', null, [el('button', { type: 'button', class: 'lw-qui-item lw-sortir', onclick: function () { this.disabled = true; seDeconnecter(accueil, o.lang, this); } }, [svg('sortie'), D.sortir])])
       ])
     ]);
     bouton.addEventListener('click', function () {
@@ -339,7 +373,7 @@
   window.LudiBarre = {
     rendre: rendre, appli: appli, configure: configure, lienApp: lienApp, lienMonLudi: lienMonLudi, nouveauVenu: nouveauVenu, connecte: connecte,
     nuage: function () { return NUAGE; }, libelleEssai: function (lang) { var D = T[lang] || T.fr; return D.essayer; },
-    parentOuvert: parentOuvert, ouvrirParent: ouvrirParent, fermerParent: fermerParent
+    parentOuvert: parentOuvert, oublierAppareil: oublierAppareil, oublierPermis: oublierPermis, versPremierEcran: versPremierEcran, ouvrirParent: ouvrirParent, fermerParent: fermerParent
   };
   window.LudiSortie = { natif: natif, sortante: sortante, ouvrable: ouvrable, demander: demanderSortie, ouvrirDehors: ouvrirDehors };
 })();

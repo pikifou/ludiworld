@@ -2553,20 +2553,32 @@ def run():
             assert m["x"] >= 0 and m["x"] + m["width"] <= page.evaluate("innerWidth"), ("le menu déborde côté parent", name, m)
             page.wait_for_timeout(300)
             page.screenshot(path=str(OUT / f"{name}-20f-parent-menu-du-compte.png"))
-            # « Se déconnecter » : la session est fermée chez Supabase et oubliée ici ; retour à l'accueil du site.
+            # « Se déconnecter » (Julien, 2026-12-14) : la session est fermée chez Supabase, l'appareil préparé oublie tout
+            # et revient au premier écran de l'appli. Sans copie en ligne, un avertissement d'abord ; « Annuler » ne change rien.
             # Tablette : depuis le côté parent (client du compte chargé) ; téléphone : depuis une page qui ne le charge pas.
             if name == "telephone":
                 page.keyboard.press("Escape")
                 page.goto(BASE + "/ludiworld/aime-bien/")
                 page.wait_for_selector(".lw-qui .lw-pastille")
                 page.click(".lw-pastille")
+            avant = page.evaluate("localStorage.getItem('ludiworld.appareil')")
+            avertis = []
+            page.once("dialog", lambda d: (avertis.append(d.message), d.dismiss()))
             page.locator(".lw-qui-menu:visible .lw-sortir").click()
-            page.wait_for_url(BASE + "/ludiworld/")
-            page.wait_for_selector(".lw-compte")
+            page.wait_for_timeout(300)
+            assert avertis and "perdus" in avertis[0], avertis
+            assert page.evaluate("localStorage.getItem('ludiworld.session')") is not None, "Annuler : toujours connecté"
+            assert page.locator(".lw-qui-menu:visible .lw-sortir").is_enabled()
+            page.once("dialog", lambda d: d.accept())
+            page.locator(".lw-qui-menu:visible .lw-sortir").click()
+            page.wait_for_selector("#v-accueil:not([hidden]) .a-texte")
+            assert "/ludiworld/app/" in page.url, page.url
             assert page.evaluate("localStorage.getItem('ludiworld.session')") is None
             assert any(c.startswith("/auth/v1/logout") for c in nuage.appels), "la session est fermée chez Supabase"
-            assert page.locator(".lw-qui").count() == 0 and page.inner_text(".lw-compte") == "Se connecter"
-            assert page.evaluate("JSON.parse(localStorage.getItem('ludiworld.v1')).famille.pin") is not None, "l'appareil garde ce qui est à lui"
+            assert page.evaluate("localStorage.getItem('ludiworld.v1')") is None, "l'appareil a tout oublié"
+            assert page.evaluate("Object.keys(localStorage).filter(k => k.startsWith('ludiworld.') && !['ludiworld.lang','ludiworld.transfertJeux','ludiworld.demenagement','ludiworld.usage','ludiworld.appareil'].includes(k))") == [], page.evaluate("Object.keys(localStorage)")
+            # Le premier écran repart comme un appareil neuf : un autre numéro pour les statistiques sans nom.
+            assert avant is None or page.evaluate("localStorage.getItem('ludiworld.appareil')") != avant
             page.screenshot(path=str(OUT / f"{name}-20g-deconnecte.png"))
             ctx.close()
         # Connecté sur un appareil pas encore préparé : « Mon Ludiworld » ouvre l'appli (la préparation)

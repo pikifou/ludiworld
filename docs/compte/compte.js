@@ -685,15 +685,14 @@
       N.ecrireTable('comptes?id=not.is.null', { nouvelles: on }).catch(function (e) { boite.checked = !on; erreurEspace(e); });
     });
     $('e-sortir').addEventListener('click', function () {
-      // Pour que le côté parent dise vrai ensuite : la copie en ligne reste gardée si elle était active.
-      try { localStorage.setItem('ludiworld.copieVue', $('e-synchro').checked ? '1' : '0'); } catch (e) { /* rien */ }
+      // Un appareil préparé oublie tout et revient au premier écran de l'appli (Julien, 2026-12-14) ;
+      // sans copie en ligne, on prévient d'abord que tout sera perdu.
+      var vider = LudiBarre.configure();
+      if (vider && !LudiBarre.oublierPermis(LudiSite.langue())) return;
       N.deconnecter().then(function () {
         try { localStorage.removeItem(CLE_ENVIE); } catch (e) { /* rien */ }
-        // Un appareil préparé : on revient à Ludiworld (aux Réglages si le côté parent est ouvert), avec une phrase qui confirme.
-        if (LudiBarre.configure()) {
-          try { sessionStorage.setItem('ludiworld.toast', 'signedOut'); } catch (e) { /* rien */ }
-          location.href = LudiBarre.parentOuvert() ? '../app/#reglages' : '../app/';
-        } else location.href = '../';
+        if (vider) { LudiBarre.oublierAppareil(); LudiBarre.versPremierEcran(); }
+        else location.href = '../';
       });
     });
     $('e-exporter').addEventListener('click', function () {

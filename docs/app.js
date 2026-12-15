@@ -111,7 +111,8 @@
   })();
   if (!store.games) store.games = {};
   migrer();
-  function saveStore() { try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* rien */ } }
+  // Après « Se déconnecter » (LudiBarre.oublierAppareil), l'appareil est vidé : rien ne réécrit le foyer en quittant la page.
+  function saveStore() { if (window.LUDI_OUBLIE) return; try { localStorage.setItem(STORE, JSON.stringify(store)); } catch (e) { /* rien */ } }
   // Le foyer : le code parent et les enfants. Chaque enfant a son pseudo, ses jeux, ses règles et ses statistiques.
   function foyer() { return store.famille && store.famille.enfants ? store.famille : null; }
   var SON_CLES = ['musique', 'bruitages', 'voix']; // le son de la maison, voir sonMaison()
