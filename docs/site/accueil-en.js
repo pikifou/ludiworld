@@ -86,5 +86,7 @@ LudiSite.en({
   islandAlt: 'The Ludiworld island at night, its windows lit.',
   dodoAlt: 'The marmot is asleep, curled up in its scarf.',
   nTitle: 'The island is asleep. It wakes up when you open it.',
-  install: 'On the tablet, open Ludiworld, then the browser menu, and choose "Add to Home Screen": Ludiworld then opens like an app.'
+  nPlay: '<small>Get it on</small>Google Play',
+  nIos: '<small>iPhone and iPad</small>Coming soon to the App Store',
+  nNote: 'On a computer, Ludiworld opens in the browser: <a href="app/">open Ludiworld</a>. To get started, <a href="bien-commencer/">the step-by-step guide</a>.',
 });

@@ -94,7 +94,7 @@
 
 /* ce qu'on demande aux testeurs : trois cartes */
 .t-demandes { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 22px; }
-@media (min-width: 900px) { .t-demandes { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 900px) { .t-demandes { grid-auto-flow: column; grid-auto-columns: 1fr; } }
 .t-demandes li {
   background: var(--carte); padding: 24px 24px 22px; border-radius: var(--r-paper-3); box-shadow: var(--shadow-paper);
   border-left: 6px solid var(--soleil);
@@ -104,6 +104,7 @@
 .t-demandes h3 { font: 800 1.2rem/1.15 var(--f-display); margin-bottom: 8px; }
 .t-demandes .t-quand { font: 700 .8rem/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--encre-douce); margin-bottom: 10px; display: block; }
 .t-demandes p { margin: 0 0 12px; font-size: .98rem; }
+.t-demandes .t-sous { font-size: .88rem; color: var(--encre-douce); margin-top: 8px; }
 .t-demandes a { font-family: var(--f-display); font-weight: 800; color: var(--corail-encre); text-underline-offset: 4px; }
 
 /* bon à savoir */

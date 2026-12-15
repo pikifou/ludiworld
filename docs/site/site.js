@@ -136,6 +136,23 @@
       a.setAttribute('href', LudiBarre.lienApp(BASE));
       if (LudiBarre.nouveauVenu()) a.textContent = LudiBarre.libelleEssai(lang);
     });
+    // Sur un téléphone ou une tablette, le bouton du haut de l'accueil mène au store (Julien, 2026-12-15) ;
+    // sur ordinateur, dans l'appli du store ou sur un appareil déjà préparé, il ouvre l'appli comme avant.
+    var store = lienStore();
+    if (store) document.querySelectorAll('[data-store]').forEach(function (a) {
+      a.setAttribute('href', store);
+      a.removeAttribute('data-app');
+      a.textContent = lang === 'en' ? 'Install Ludiworld' : 'Installer Ludiworld';
+    });
+  }
+  function lienStore() {
+    if (window.LudiSortie && LudiSortie.natif()) return null;
+    if (LudiBarre.configure && LudiBarre.configure()) return null;
+    var ua = navigator.userAgent || '';
+    if (/Android/i.test(ua)) return 'https://play.google.com/store/apps/details?id=app.ludiworld';
+    // L'App Store viendra ; d'ici là, l'iPhone et l'iPad vont à l'invitation TestFlight de la page des testeurs.
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return BASE + 'testeurs/#installer';
+    return null;
   }
   function pied() {
     var f = document.getElementById('lw-pied');
