@@ -70,9 +70,13 @@ class LudiworldViewController: CAPBridgeViewController {
     }
 
     /// Pas de `server.url` sur l'iPhone : Capacitor sert le paquet rangé dans l'appli (ou celui de la mise à jour en direct).
+    /// Pas de page d'erreur non plus (`server.errorPath`, hors-ligne.html, celle d'Android quand internet manque) :
+    /// rangée, l'appli n'en a pas besoin, et une navigation interrompue (le passage à un paquet, le retour en arrière)
+    /// ouvrait cette page absente, puis encore, sans fin, sur un écran vide (construction de test du 15 décembre 2026).
     override func instanceDescriptor() -> InstanceDescriptor {
         let descripteur = super.instanceDescriptor()
         descripteur.serverURL = nil
+        descripteur.errorPath = nil
         return descripteur
     }
 
@@ -172,6 +176,12 @@ final class EssaiCadre: NSObject, WKScriptMessageHandler {
                 + ' ; zoom=' + (vp ? vp.content : 'pas de viewport'));
               setTimeout(function () {
                 dire('mise à jour en direct active : ' + !!(window.LudiPaquet && window.LudiPaquet.actif));
+                fetch('/paquet.json').then(function (r) { return r.json(); }).then(function (p) {
+                  var lu = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.LiveUpdate;
+                  var dit = function (b) { dire('version en service : ' + p.version + ' ; paquet : ' + (b || 'celui rangé dans l\\'appli')); };
+                  if (lu) lu.getCurrentBundle().then(function (r) { dit(r && r.bundleId); }, function (e) { dire('getCurrentBundle : ' + e); });
+                  else dit(null);
+                }, function (e) { dire('paquet.json illisible : ' + e); });
                 var f = document.createElement('iframe');
                 f.src = '\(jeu)';
                 f.style.cssText = 'position:fixed;left:0;bottom:0;width:20px;height:20px;opacity:0.01;border:0';

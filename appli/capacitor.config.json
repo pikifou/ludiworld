@@ -24,7 +24,7 @@
   },
   "plugins": {
     "LiveUpdate": {
-      "readyTimeout": 10000,
+      "readyTimeout": 30000,
       "autoDeleteBundles": true,
       "autoBlockRolledBackBundles": true,
       "publicKey": "-----BEGIN PUBLIC KEY-----MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAs/KC8dJlo29HlqOpahsRUKGaegqlk/eUj/M5UjT8sHxiiUz18+n7zW6N9oAfDilGO+F17c+Rd4FCJnxqv1/qFBiGtNqfUT9fqskmEMNWT7Vsl/Nlq5VgdzGn1IVIJSCgTqnkpcN2df6Tj50LGic8Gv76pzelid+tmgeW5F7NpDuViXKZyVEt7xs0l3Ns7+Cq0+USAuexm9FujNrX4GBkGWgFu4TIFMhutEHECFQMMB1qO2qNDxA4w8AhW94tZy+JqHt4DMwZFvyJmwPKVvm3XKgQe7rb9rHPT386p/qlNPNaMlAnO7hAuwtISZAdjRwViZmFYCMBY1qTWEmo9kdKrQIDAQAB-----END PUBLIC KEY-----"

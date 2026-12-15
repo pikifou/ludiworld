@@ -64,6 +64,13 @@ jobs:
       - name: Préparer le projet Xcode
         run: npx cap sync ios
 
+      - name: Construction de test seulement, une version d'avant pour essayer le passage à un paquet
+        # Le simulateur démarre avec un paquet.json à 0.0.1 : au premier lancement, l'appli trouve le dernier paquet
+        # publié, le télécharge et le pose ; au lancement suivant (banc d'essai), elle doit tourner dessus et dire
+        # « prête ». L'envoi sur TestFlight remet la vraie version avant de construire (étape « Envoyer sur TestFlight »).
+        run: |
+          echo '{"version": "0.0.1"}' > ios/App/App/public/paquet.json
+
       - name: La version de Xcode
         run: xcodebuild -version
 
@@ -108,6 +115,8 @@ jobs:
           xcrun simctl shutdown "$UDID"
           grep "Ludiworld essai" captures/essai-cadre.log || echo "Aucune ligne du banc d'essai."
           grep -q "le kit du jeu parle" captures/essai-cadre.log || echo "::warning::Le kit du jeu n'a rien envoyé à l'appli (capacitor://localhost refusé ?)"
+          grep -q "paquet : paquet-" captures/essai-cadre.log || echo "::warning::L'appli ne tourne pas sur le dernier paquet publié (passage raté, ou rien de téléchargé au premier lancement)"
+          if grep -q "Rolling back" captures/essai-cadre.log; then echo "::error::Le paquet n'a pas dit « prête » à temps : retour en arrière"; exit 1; fi
 
       - uses: actions/upload-artifact@v4
         with:
@@ -126,6 +135,8 @@ jobs:
           if [ -z "$TEAM" ] || [ -z "$CLE_ID" ] || [ -z "$EMETTEUR" ] || [ -z "$CLE" ]; then
             echo "Il manque un des quatre secrets d'Apple (voir en haut de ce fichier)."; exit 1
           fi
+          cp www/paquet.json ios/App/App/public/paquet.json  # la vraie version (la construction de test avait 0.0.1)
+          grep -q '"0.0.1"' ios/App/App/public/paquet.json && { echo "paquet.json est encore celui de l'essai"; exit 1; }
           CLE_FICHIER="$RUNNER_TEMP/AuthKey_$CLE_ID.p8"
           printf '%s\n' "$CLE" > "$CLE_FICHIER"
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$CLE_FICHIER"
