@@ -1,0 +1,177 @@
+/* Ludiworld : les pages du jalon 1 (maquettes du 14 décembre 2026) : « Parents testeurs » et « Bien commencer ».
+   Elles reprennent la tête de nuit et le papier des pages intérieures (site.css).
+   Parti pris : une invitation, pas une page de vente. Un billet d'entrée posé dans la nuit, une lettre de Julien,
+   puis trois gestes numérotés dans des soleils ; dans le guide, les vrais écrans de l'appli dans des tablettes de papier. */
+
+/* ---------- La tête : le billet ---------- */
+.t-tete { display: grid; gap: clamp(28px, 5vw, 60px); align-items: end; }
+@media (min-width: 900px) { .t-tete { grid-template-columns: 1.35fr .9fr; } }
+.t-billet {
+  position: relative; justify-self: start; max-width: 360px; margin: 0 0 6px;
+  background: var(--papier); background-image: var(--grain); color: var(--encre);
+  padding: 22px 26px 20px 30px; border-radius: 6px 10px 8px 12px; transform: rotate(2.4deg);
+  box-shadow: 6px 8px 0 rgba(0, 0, 0, .28);
+  animation: billet 1.1s cubic-bezier(.2, .8, .2, 1.2) .6s both;
+}
+/* les trous du billet, côté gauche */
+.t-billet::before {
+  content: ""; position: absolute; left: 10px; top: 14px; bottom: 14px; width: 6px;
+  background: radial-gradient(circle at 3px 6px, var(--nuit) 2.6px, transparent 3px) 0 0 / 6px 14px repeat-y;
+}
+.t-billet .t-billet-haut { font: 800 .78rem/1 var(--f-display); letter-spacing: .14em; text-transform: uppercase; color: var(--corail-encre); }
+.t-billet strong { display: block; font: 650 1.7rem/1.05 var(--f-edito); margin: 8px 0 12px; }
+.t-billet dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: .95rem; }
+.t-billet dt { font: 700 .95rem/1.4 var(--f-display); }
+.t-billet dd { margin: 0; }
+.t-billet .t-tampon {
+  position: absolute; right: -14px; bottom: -18px; width: 86px; height: 86px; display: grid; place-items: center; text-align: center;
+  border: 3px solid var(--corail); border-radius: 50%; color: var(--corail); transform: rotate(-14deg);
+  font: 800 .72rem/1.05 var(--f-display); letter-spacing: .04em; text-transform: uppercase; background: rgba(247, 238, 221, .86);
+}
+@keyframes billet { from { opacity: 0; transform: translateY(40px) rotate(-6deg); } to { opacity: 1; transform: rotate(2.4deg); } }
+
+/* ---------- La lettre de Julien ---------- */
+.t-lettre {
+  position: relative; display: grid; gap: clamp(18px, 4vw, 48px); align-items: center;
+  max-width: 1040px !important; margin-bottom: clamp(70px, 10vw, 130px);
+}
+@media (min-width: 760px) { .t-lettre { grid-template-columns: 220px 1fr; } }
+.t-lettre img { width: 180px; justify-self: center; transform: rotate(-4deg); filter: drop-shadow(6px 8px 0 rgba(29, 43, 79, .1)); }
+.t-lettre-papier {
+  background: var(--carte); padding: clamp(24px, 4vw, 48px) clamp(22px, 4.5vw, 56px); border-radius: var(--r-paper);
+  box-shadow: var(--shadow-paper); transform: rotate(-.5deg);
+  font-family: var(--f-edito); font-size: clamp(1.12rem, 1.8vw, 1.32rem); line-height: 1.55;
+}
+.t-lettre-papier p:first-child::first-letter { font-weight: 700; font-size: 3.1em; float: left; line-height: .82; margin: .06em .08em 0 0; color: var(--corail-encre); }
+.t-signe { font-style: italic; font-weight: 650; font-size: 1.5em; margin: .2em 0 0; color: var(--corail-encre); }
+
+/* ---------- Les gestes numérotés ---------- */
+.t-geste { display: grid; gap: clamp(18px, 3vw, 34px); margin-top: clamp(56px, 8vw, 100px); }
+@media (min-width: 900px) { .t-geste { grid-template-columns: 120px 1fr; } }
+.t-num {
+  width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50% 46% 52% 48%;
+  background: var(--soleil); box-shadow: 4px 5px 0 var(--soleil-fonce);
+  font: 800 2.6rem/1 var(--f-display); color: var(--encre);
+  background-image: radial-gradient(circle at 34% 30%, rgba(255, 255, 255, .45), transparent 55%);
+}
+.t-geste h2 { font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.9rem, 4.2vw, 3rem); line-height: 1.04; letter-spacing: -.01em; margin-bottom: .35em; }
+.t-geste h2 em { font-style: italic; color: var(--corail-encre); font-weight: 600; }
+.t-geste > div > p { max-width: 36em; }
+
+/* deux appareils, deux cartes de travers */
+.t-appareils { display: grid; gap: clamp(22px, 3vw, 34px); margin-top: 26px; align-items: start; }
+@media (min-width: 760px) { .t-appareils { grid-template-columns: 1.1fr 1fr; } }
+.t-appareil {
+  background: var(--carte); padding: clamp(22px, 3vw, 34px); border-radius: var(--r-paper-2); box-shadow: var(--shadow-paper);
+  border-top: 7px solid var(--feuille);
+}
+.t-appareil:nth-child(1) { transform: rotate(-.7deg); }
+.t-appareil:nth-child(2) { transform: rotate(.6deg) translateY(18px); border-top-color: var(--nuit); }
+.t-appareil h3 { font: 800 1.45rem/1.1 var(--f-display); margin-bottom: 4px; }
+.t-appareil .t-sous { color: var(--encre-douce); font-size: .95rem; margin-bottom: 16px; }
+.t-appareil ol { margin: 0 0 18px; padding-left: 1.2em; }
+.t-appareil li { margin-bottom: .5em; }
+.t-appareil li::marker { font: 800 1em var(--f-display); color: var(--corail-encre); }
+.t-boutons { display: flex; flex-wrap: wrap; gap: 14px; }
+.t-store { gap: .7em; font-size: 1.05rem; }
+.t-store svg { width: 22px; height: 22px; flex: none; }
+.t-store small { display: block; font: 600 .72rem/1 var(--f-body); letter-spacing: .02em; opacity: .8; margin-bottom: 3px; }
+.t-store span { text-align: left; }
+.t-plus-tard { margin: 16px 0 0; font-size: .92rem; color: var(--encre-douce); }
+.t-plus-tard strong { color: var(--encre); font-weight: 600; }
+
+/* l'écran de l'appli, dans une tablette de papier */
+.t-ecran {
+  margin: 0; background: #263b5e; padding: 12px; border-radius: 22px 26px 20px 24px;
+  box-shadow: 6px 8px 0 rgba(29, 43, 79, .18); transform: rotate(-1.2deg);
+}
+.t-ecran img { border-radius: 12px; width: 100%; }
+.t-ecran figcaption { color: #d9dfec; font-size: .85rem; padding: 10px 6px 2px; }
+.t-ecran.tel { max-width: 250px; border-radius: 30px; padding: 10px; transform: rotate(2deg); }
+.t-ecran.tel img { border-radius: 22px; }
+.t-cote { display: grid; gap: clamp(22px, 4vw, 48px); align-items: center; margin-top: 18px; }
+@media (min-width: 900px) { .t-cote { grid-template-columns: 1fr 1.15fr; } }
+
+/* ce qu'on demande aux testeurs : trois cartes */
+.t-demandes { list-style: none; padding: 0; margin: 26px 0 0; display: grid; gap: 22px; }
+@media (min-width: 900px) { .t-demandes { grid-template-columns: repeat(3, 1fr); } }
+.t-demandes li {
+  background: var(--carte); padding: 24px 24px 22px; border-radius: var(--r-paper-3); box-shadow: var(--shadow-paper);
+  border-left: 6px solid var(--soleil);
+}
+.t-demandes li:nth-child(2) { transform: translateY(14px) rotate(.4deg); border-left-color: var(--feuille); }
+.t-demandes li:nth-child(3) { transform: rotate(-.5deg); border-left-color: var(--corail); }
+.t-demandes h3 { font: 800 1.2rem/1.15 var(--f-display); margin-bottom: 8px; }
+.t-demandes .t-quand { font: 700 .8rem/1 var(--f-display); letter-spacing: .1em; text-transform: uppercase; color: var(--encre-douce); margin-bottom: 10px; display: block; }
+.t-demandes p { margin: 0 0 12px; font-size: .98rem; }
+.t-demandes a { font-family: var(--f-display); font-weight: 800; color: var(--corail-encre); text-underline-offset: 4px; }
+
+/* bon à savoir */
+.t-savoir { margin-top: clamp(64px, 9vw, 110px); display: grid; gap: 26px 48px; }
+@media (min-width: 900px) { .t-savoir { grid-template-columns: 260px 1fr; } }
+.t-savoir h2 { font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.05; }
+.t-savoir dl { margin: 0; display: grid; gap: 0; }
+.t-savoir dl > div { display: grid; gap: 4px 28px; padding: 16px 0; border-top: 2px dashed rgba(42, 58, 92, .2); }
+@media (min-width: 700px) { .t-savoir dl > div { grid-template-columns: 220px 1fr; } }
+.t-savoir dt { font: 800 1.08rem/1.3 var(--f-display); }
+.t-savoir dd { margin: 0; }
+.t-savoir dd a { color: var(--corail-encre); text-underline-offset: 3px; }
+
+/* ---------- Le guide ---------- */
+.g-sommaire {
+  position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none;
+  padding: 12px var(--gutter); margin: 0 calc(-1 * var(--gutter)); background: rgba(247, 238, 221, .94); backdrop-filter: blur(6px);
+  border-bottom: 2px solid rgba(42, 58, 92, .08);
+}
+.g-sommaire a {
+  flex: none; text-decoration: none; font: 700 .98rem/1 var(--f-display); padding: 10px 16px 9px;
+  background: var(--carte); border-radius: var(--r-paper-3); box-shadow: 2px 3px 0 rgba(29, 43, 79, .14);
+}
+.g-sommaire a span { color: var(--corail-encre); margin-right: .35em; }
+.g-partie { margin-top: clamp(60px, 9vw, 120px); scroll-margin-top: 80px; }
+.g-partie > header { display: flex; align-items: center; gap: 22px; margin-bottom: 22px; }
+.g-partie > header .t-num { width: 72px; height: 72px; font-size: 2rem; flex: none; }
+.g-partie > header h2 { font-family: var(--f-edito); font-weight: 650; font-size: clamp(1.9rem, 4.2vw, 3rem); line-height: 1.04; }
+.g-partie > header p { margin: 4px 0 0; color: var(--encre-douce); }
+
+/* la préparation : quatre écrans en bande, comme une pellicule */
+.g-bande { list-style: none; padding: 0 0 18px; margin: 0; display: grid; grid-auto-flow: column; grid-auto-columns: min(78%, 420px); gap: 26px; overflow-x: auto; scroll-snap-type: x mandatory; }
+@media (min-width: 1100px) { .g-bande { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); overflow: visible; } }
+.g-bande li { scroll-snap-align: start; }
+.g-bande li:nth-child(even) .t-ecran { transform: rotate(1deg); }
+.g-bande h3 { font: 800 1.15rem/1.2 var(--f-display); margin: 16px 0 4px; }
+.g-bande h3 span { color: var(--corail-encre); margin-right: .3em; }
+.g-bande p { margin: 0; font-size: .98rem; max-width: 30em; }
+
+.g-points { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; }
+.g-points li { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.g-points .g-pic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--papier-2); font-size: 1.1rem; }
+.g-points strong { font-family: var(--f-display); font-weight: 800; }
+.g-points .g-pic { color: var(--nuit); }
+.g-points .g-pic img { width: 26px; height: 26px; object-fit: contain; }
+.g-points li.g-onglet { grid-template-columns: 1fr; }
+.g-points li.g-onglet strong:first-child {
+  display: inline-block; background: var(--nuit); color: var(--papier); padding: 3px 12px 2px; margin-right: .4em;
+  border-radius: 10px 12px 4px 4px; font-size: .95rem;
+}
+.g-encadre {
+  margin-top: 22px; background: var(--papier-2); padding: 18px 22px; border-radius: var(--r-paper-2); font-size: .98rem;
+  border-left: 6px solid var(--nuit);
+}
+.g-encadre strong { font-family: var(--f-display); }
+
+.g-faq { max-width: 860px; }
+.g-faq details { background: var(--carte); border-radius: var(--r-paper-3); box-shadow: 2px 3px 0 rgba(29, 43, 79, .12); margin-bottom: 14px; }
+.g-faq summary { cursor: pointer; list-style: none; padding: 18px 22px; font: 800 1.12rem/1.3 var(--f-display); display: flex; justify-content: space-between; gap: 16px; }
+.g-faq summary::after { content: "+"; font-size: 1.5rem; line-height: .8; color: var(--corail-encre); }
+.g-faq details[open] summary::after { content: "–"; }
+.g-faq details > div { padding: 0 22px 18px; }
+.g-faq details p:last-child { margin-bottom: 0; }
+
+/* ---------- L'accueil : installer depuis les stores (dans la nuit) ---------- */
+.n-stores { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 26px; }
+.n-stores .btn { background: var(--papier); color: var(--encre); box-shadow: 4px 5px 0 rgba(0, 0, 0, .3); }
+.n-stores-note { margin-top: 16px; font-size: .95rem; color: #c8cfe0; max-width: 32em; }
+.n-stores-note a { color: var(--soleil); text-underline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) { .t-billet { animation: none; } }
