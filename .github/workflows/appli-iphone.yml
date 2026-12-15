@@ -111,7 +111,8 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           # Le jeu a posé son service worker au premier lancement. Sans la correction (LUDI_GARDER_SW=1), son cadre
-          # restait vide au lancement suivant ; avec, l'appli efface ce que les jeux ont posé et les en empêche.
+          # restait parfois vide au lancement suivant (2 fois sur 3) ; avec, l'appli efface ce que les jeux ont posé et
+          # les en empêche. Le deuxième lancement fait aussi le passage au paquet téléchargé, le troisième le vérifie.
           SIMCTL_CHILD_LUDI_ESSAI_CADRE=1 SIMCTL_CHILD_LUDI_GARDER_SW=1 xcrun simctl launch --stdout="$PWD/captures/essai-sans-correction.log" --stderr="$PWD/captures/essai-sans-correction.log" "$UDID" app.ludiworld
           sleep 60
           xcrun simctl terminate "$UDID" app.ludiworld || true

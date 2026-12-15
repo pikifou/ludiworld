@@ -112,8 +112,9 @@ class LudiworldViewController: CAPBridgeViewController {
 }
 
 /// Sur le site, chaque jeu pose un « service worker » pour marcher hors ligne. Dans l'appli iPhone (page sous
-/// capacitor://localhost), un jeu déjà ouvert une fois ne se chargeait plus au lancement suivant : son cadre restait
-/// vide (construction de test du 15 décembre 2026). Dans l'appli, les jeux viennent toujours d'internet : on efface
+/// capacitor://localhost), un jeu déjà ouvert une fois ne se chargeait parfois plus au lancement suivant : son cadre
+/// restait vide (deux constructions de test sur trois, le 15 décembre 2026 ; le service worker est le suspect, pas
+/// prouvé). Sans lui, le jeu se charge tout de suite. Dans l'appli, les jeux viennent toujours d'internet : on efface
 /// à chaque lancement ce que les jeux ont posé (service workers et leurs copies), et un jeu ne peut plus en poser.
 /// Le reste (les données de l'appli, ses réglages) ne bouge pas. Le site et Android ne changent pas.
 enum JeuxSansServiceWorker {
