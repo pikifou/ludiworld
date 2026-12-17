@@ -35,6 +35,12 @@ FICHIERS_RACINE = ['app.js', 'textes.js', 'temps.js', 'synchro.js', 'usage.js', 
 ICONES = re.compile(r'^ludiworld-(64|180|192)\.png$')
 # Rien de ce qui ne sert qu'au site en ligne, ni les fichiers cachés.
 IGNORES = re.compile(r'(^|/)(\.|__pycache__|.*\.md$)')
+# Les jeux qui ne vont pas dans l'appli iPhone (Julien, 2026-12-16 : l'appli est classée 4+ et rangée chez Apple
+# dans le rayon Enfants 6 à 8 ans ; un jeu qui la ferait passer en 9+ reste sur le site et sur Android).
+# Ni sa fiche, ni ses images, ni sa ligne dans jeux/index.json : l'appli ne le montre pas.
+HORS_IPHONE = {
+    'chasseur-dragons': 'un dragon reçoit des flèches : violence de dessin animé, 9+ chez Apple',
+}
 
 # La page de la racine : aussi celle de toute adresse sans page dans le paquet (une page du site), d'où « /app/ »
 # depuis la racine (« app/ » partirait du dossier demandé, sans fin).
@@ -53,6 +59,19 @@ def version():
     return m.group(1)
 
 
+def hors_iphone(rel):
+    """Vrai pour la fiche ou une image d'un jeu de HORS_IPHONE (jeux/<id>.json, jeux/img/<id>-1.webp…)."""
+    m = re.match(r'^jeux/(?:img/)?(.+?)(?:-\d+)?\.(?:json|webp|png|jpg)$', rel)
+    return bool(m) and m.group(1) in HORS_IPHONE
+
+
+def index_des_jeux():
+    """jeux/index.json sans les jeux de HORS_IPHONE."""
+    idx = json.loads((DOCS / 'jeux' / 'index.json').read_text(encoding='utf-8'))
+    idx['games'] = [g for g in idx['games'] if g.rsplit('.', 1)[0] not in HORS_IPHONE]
+    return json.dumps(idx, ensure_ascii=False, indent=2) + '\n'
+
+
 def fichiers():
     """(chemin dans le paquet, fichier de docs/) pour tout ce qui est rangé, trié."""
     liste = []
@@ -61,7 +80,7 @@ def fichiers():
     for d in DOSSIERS:
         for f in sorted((DOCS / d).rglob('*')):
             rel = f.relative_to(DOCS).as_posix()
-            if f.is_file() and not IGNORES.search(rel):
+            if f.is_file() and not IGNORES.search(rel) and not hors_iphone(rel):
                 liste.append((rel, f))
     for f in sorted((DOCS / 'icons').iterdir()):
         if ICONES.match(f.name):
@@ -80,6 +99,7 @@ def ranger(sortie):
         cible = sortie / rel
         cible.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(f, cible)
+    (sortie / 'jeux' / 'index.json').write_text(index_des_jeux(), encoding='utf-8', newline='\n')
     (sortie / 'index.html').write_text(ACCUEIL, encoding='utf-8', newline='\n')
     (sortie / 'paquet.json').write_text(json.dumps({'version': v}) + '\n', encoding='utf-8', newline='\n')
     return v, len(contenu) + 2

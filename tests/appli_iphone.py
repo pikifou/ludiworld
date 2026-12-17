@@ -118,6 +118,11 @@ def main():
     paquet = construire()
     v = json.loads((paquet / "paquet.json").read_text(encoding="utf-8"))["version"]
     print("paquet", v)
+    jeux = json.loads((paquet / "jeux/index.json").read_text(encoding="utf-8"))["games"]
+    verifier("chasseur-dragons.json" not in jeux and "tour-aimants.json" in jeux,
+             "Chasseur de Dragons n'est pas dans l'appli iPhone (classée 4+), les autres jeux oui")
+    verifier(not list(paquet.glob("jeux/chasseur-dragons*")) and not list(paquet.glob("jeux/img/chasseur-dragons*")),
+             "ni sa fiche ni ses images dans le paquet")
     neuf, tres_neuf, vieux = plus_un(v), plus_un(v, 2), plus_un(v, -1)
     liste = [
         release(tres_neuf, min_natif=999),                      # trop neuf pour cet iPhone (min_natif)
